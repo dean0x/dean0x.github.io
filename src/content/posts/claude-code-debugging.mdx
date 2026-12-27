@@ -2,7 +2,7 @@
 title: "Debugging with Claude Code: one agent per theory, each looks for evidence against it"
 date: 2026-02-25
 written: 2026-12-23
-updated: 2026-12-25
+updated: 2026-12-27
 theme: review-and-quality
 related: [multi-agent-orchestration-claude-code, claude-code-agents-talk-to-each-other]
 checkAgain: 2027-03-23
@@ -109,7 +109,7 @@ If you'd rather have agents that argue with each other, Claude Code's docs [desc
 
 ## From the report to the fix
 
-If there's a root cause, the session asks "Want me to implement this fix?". Say yes, and a separate agent writes the fix and commits it without a push, then another one cleans up the changed files.
+If there's a root cause, the session asks "Want me to implement this fix?". Say yes, and a separate agent writes the fix on a work branch and commits it, then another one cleans up the changed files. After that, the build and all tests run. If something is red, one repair follows, and they run again. The last message gives you the branch, the commits and the test result. Nothing is pushed: that step is yours.
 
 There's one more commit you might not expect. If the investigation turned up something lasting about that part of the code, or the fix touched an area that already has notes, the session has it written to `.devflow/features/` and committed. The next agent that works there can use it, and `devflow knowledge --disable` turns it off.
 

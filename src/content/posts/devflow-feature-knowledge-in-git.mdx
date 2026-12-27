@@ -2,7 +2,7 @@
 title: "Give the next agent what the last one learned about this code"
 date: 2026-08-23
 written: 2026-12-24
-updated: 2026-12-25
+updated: 2026-12-27
 theme: context
 related: [mds-open-knowledge-format-pages, claude-code-compact-vs-clear, devflow-rules-in-every-prompt]
 checkAgain: 2027-02-24
@@ -44,7 +44,7 @@ A second file, `index.md`, has one line for each of these files, with the senten
 
 When `/devflow:implement`, `/devflow:resolve`, `/devflow:self-review` or `/devflow:debug` has changed files in a part that has a knowledge file, an agent updates it, without asking. The same happens if the run found out something that you can't see in any single file. `/devflow:explore` and `/devflow:research` ask you first, and only for a part that has no file yet.
 
-The update is a commit of its own, `docs(knowledge): update hud-status-line feature knowledge base`, on the branch you're working on. So it's in the pull request, and you can read it, correct it or throw it out like any other change.
+The update is a commit of its own, `docs(knowledge): update hud-status-line feature knowledge base`, on the branch you're working on. So it's in the pull request, and you can read it, correct it or throw it out like any other change. `/devflow:implement` and `/devflow:resolve` make it before they push, so [your CI runs once for the code and the knowledge](/posts/coding-agent-runs-the-same-tests-again/).
 
 In a new project, `/devflow:implement` writes the first file, if the change turned up something worth keeping. If you don't want to wait for that, run `/devflow:explore` on the part you care about, and say yes when it offers to write one.
 
