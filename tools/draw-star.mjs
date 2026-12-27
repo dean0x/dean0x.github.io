@@ -11,8 +11,12 @@ import { makeStory } from '../src/scripts/star/word.ts';
 /** The strengths that the still picture knows, and the step of its places in pixels. More of them make a larger file. */
 const STRENGTHS = [0.35, 0.65, 1];
 const GRID = 4;
+/** The light of the hero ends at this part of its size. */
+const LIGHT_END = 0.8;
 const FAINT = { mark: 0.25, dust: 0.5 };
 const SIZE = 12.4;
+/** It stands on the element: in some browsers, a rule of the page does not reach text that `use` draws. */
+const DUST_SIZE = 1.89;
 /** The scripts put the middle of a mark on its place. Text stands on a line, so each mark goes down by a part of its size. */
 const DOWN = { '.': 0.06, ':': 0.26, '*': 0.42, '#': 0.36 };
 const nearest = (strength) => STRENGTHS.reduce((best, each) => (Math.abs(each - strength) < Math.abs(best - strength) ? each : best));
@@ -32,20 +36,22 @@ const textsOf = (pose) => {
     const [kind, strength] = key.split(' ');
     const sorted = marks.toSorted((a, b) => a.y - b.y || a.x - b.x);
     const steps = sorted.map(({ y }, index) => y - (sorted[index - 1]?.y ?? 0));
-    return `<text${kind === 'dust' ? ' class="d"' : ''} opacity="${strength}" x="${sorted.map(({ x }) => x).join(' ')}" dy="${steps.join(' ')}">${sorted.map(({ character }) => character).join('')}</text>`;
+    return `<text${kind === 'dust' ? ` font-size="${DUST_SIZE}"` : ''} opacity="${strength}" x="${sorted.map(({ x }) => x).join(' ')}" dy="${steps.join(' ')}">${sorted.map(({ character }) => character).join('')}</text>`;
   }).join('\n');
 };
 
 const room = roomOf(1440, 603);
 const box = [-room.wide, -room.high, room.wide * 2, room.high * 2].map((side) => side / GRID).join(' ');
-/** The colors change where the light of the hero ends, on a wide and on a narrow screen. */
-const lightOf = (id, { width, intro, x, y, unit }) => {
+const FAR = 999;
+/** The two sides of the line where the light of the hero ends, on a wide or on a narrow screen. A gradient on the text does the same, but WebKit then needs seconds for each picture. */
+const sidesOf = (name, { width, intro, x, y, unit }) => {
   const [step, places] = [unit * GRID, [(0.17 * width - x), -y, 0.71 * width, intro + 90]];
   const [left, top, wide, high] = places.map((place) => Math.round(place / step));
-  return `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(${left} ${top}) scale(${wide} ${high})"><stop offset=".8" stop-color="var(--glyph)"/><stop offset=".8" stop-color="var(--glyph-off)"/></radialGradient>`;
+  const [rx, ry] = [wide, high].map((side) => Number((side * LIGHT_END).toFixed(1)));
+  const line = `M${Number((left - rx).toFixed(1))} ${top}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0Z`;
+  return `<clipPath id="lit-${name}"><path d="${line}"/></clipPath><clipPath id="unlit-${name}"><path clip-rule="evenodd" d="M${-FAR} ${-FAR}H${FAR}V${FAR}H${-FAR}Z${line}"/></clipPath>`;
 };
-const lights = `<defs>${lightOf('light-wide', room)}${lightOf('light-narrow', roomOf(390, 590))}</defs>\n`;
 const texts = textsOf(starPose(makeStory(room, ['tokens'])));
 const file = new URL('../src/assets/star/star.svg', import.meta.url);
-await writeFile(file, `<svg viewBox="${box}">\n${lights}${texts}\n</svg>\n`);
+await writeFile(file, `<svg viewBox="${box}">\n<defs>${sidesOf('wide', room)}${sidesOf('narrow', roomOf(390, 590))}<g id="star-marks">\n${texts}\n</g></defs>\n<use href="#star-marks" class="unlit"/><use href="#star-marks" class="lit"/>\n</svg>\n`);
 console.log(`${file.pathname}: ${texts.length} characters`);

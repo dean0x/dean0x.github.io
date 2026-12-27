@@ -48,14 +48,19 @@ import still from '@/assets/star/star.svg?raw';
     max-width: none;
     overflow: visible;
     translate: -50%;
-    fill: url(#light-wide);
     /* The still picture counts in steps of 4 pixels. */
     font: 3.15px monospace;
     text-anchor: middle;
   }
 
-  .star :global(.d) {
-    font-size: 1.89px;
+  .star :global(.lit) {
+    fill: var(--glyph);
+    clip-path: url(#lit-wide);
+  }
+
+  .star :global(.unlit) {
+    fill: var(--glyph-off);
+    clip-path: url(#unlit-wide);
   }
 
   .star[data-moves] :global(svg) {
@@ -71,8 +76,15 @@ import still from '@/assets/star/star.svg?raw';
     .star :global(svg) {
       top: 138px;
       height: 376px;
-      fill: url(#light-narrow);
       font-size: 3.48px;
+    }
+
+    .star :global(.lit) {
+      clip-path: url(#lit-narrow);
+    }
+
+    .star :global(.unlit) {
+      clip-path: url(#unlit-narrow);
     }
   }
 </style>
