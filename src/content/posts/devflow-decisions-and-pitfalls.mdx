@@ -2,7 +2,7 @@
 title: "Let an agent keep your project's decisions and pitfalls, and take out the old ones"
 date: 2026-03-19
 written: 2026-12-24
-updated: 2026-12-25
+updated: 2026-12-27
 theme: context
 related: [devflow-feature-knowledge-in-git, devflow-rules-in-every-prompt, claude-code-compact-vs-clear]
 checkAgain: 2027-01-31
@@ -15,7 +15,9 @@ tags: [devflow, claude-code, context, decisions]
 draft: false
 ---
 
-You fix a bug and add a test, and that one script is safe. The test doesn't tell the next agent that's about to write the same line in another script. Here's such a line:
+Some bugs come back in a new place. An agent writes a shell line that looks right and isn't. You fix it and add a test, so that script is safe now. But the next agent works on a different script, and nothing tells it that the same line has already failed once.
+
+Here's a line like that. It should take the folder from the front of a text, up to the `|`:
 
 ```bash
 payload=$'~/code/shop|First line of the answer\nSecond line'
@@ -29,15 +31,17 @@ You'd expect `~/code/shop`. You get this:
 Second line
 ```
 
-`cut` works line by line, and a line without the separator comes out whole. That broke one of the scripts in [devflow](https://github.com/dean0x/devflow), my harness for Claude Code that can learn from its mistakes. The repair, in the terms of this example, was `${payload%%|*}`, which looks at the text as a whole.
+`cut` works line by line, and a line without the separator comes out whole. That broke one of the scripts in [devflow](https://github.com/dean0x/devflow), the set of commands, agents and checks that I made for Claude Code. In this example, the repair would be `${payload%%|*}`, which looks at the text as a whole.
 
-For traps like this, devflow can keep a list with two kinds of entries: decisions, numbered `ADR-001` and up, and pitfalls, numbered `PF-001` and up. [The `cut` one was PF-013](https://github.com/dean0x/devflow/blob/617f4c91754f192343fafa8cc530ac3f83745547/.devflow/decisions/pitfalls.md). You don't write the entries. An agent does, from what was said in your sessions, and the agents that plan and review your next change get the ones that fit.
+To warn the next agent, devflow can keep a list. It has two kinds of entries: decisions, numbered `ADR-001` and up ("architecture decision record"), and pitfalls, which are traps like this one, numbered `PF-001` and up. [The `cut` one was PF-013](https://github.com/dean0x/devflow/blob/617f4c91754f192343fafa8cc530ac3f83745547/.devflow/decisions/pitfalls.md). You don't write the entries yourself. An agent does, from what was said in your sessions, and the agents that plan and review your next change get the ones that fit.
+
+The list is part of devflow 3, and version 4 takes it out again. But entries like these also work as notes in your own repo, with any version. I'll show that at the end, along with devflow's session archive, which stays too.
 
 ## How an entry gets in
 
-While you work, three hooks write down what you type, the last answer of each turn, and your answers to questions. At the next session start, an agent called Curate reads that in the background. Its instructions begin with "Most runs produce nothing. If unsure, record nothing." A bug fix isn't a decision, and a typo isn't a pitfall. What a test or a rule already says stays out.
+While you work, three hooks, small scripts that Claude Code starts at fixed moments, write down what you type, the last answer of each turn, and your answers to questions. When your next session starts, an agent called Curate reads that in the background and decides what's worth keeping. Usually that should be nothing: "Most runs produce nothing. If unsure, record nothing," its instructions say. A bug fix isn't a decision, and a typo isn't a pitfall. What a test or one of your rules already covers stays out too. But a test that protects one script doesn't keep the `cut` trap out. A check for all scripts would.
 
-An entry is short. The rule has at most 400 characters and the reason 300, and it has to name the files or the area it's for. In that form, the one above could look like this:
+An entry is short: a rule, a reason, and where it applies. The trap from the top could look like this:
 
 ```text title="PF-013, rewritten by hand in this form"
 Rule:  Take a field from a text that can have several lines with ${var%%|*}, never with cut.
@@ -45,34 +49,26 @@ Why:   cut works line by line and prints every line without the separator in ful
 Scope: area:hooks
 ```
 
-Whether something is worth an entry is for the model to judge. Scripts check the form, give out the numbers and keep two sessions from writing at once.
+The last line names the files or the area that the entry is for, here devflow's hooks, because that helps it find the right agent later.
 
 ## How it gets out
 
-A list that only grows is soon useless, also one that you keep by hand. In [an audit of devflow's own list](https://github.com/dean0x/devflow/issues/413), about 84 of 110 entries added nothing: a test or `CLAUDE.md` covered them already, or they were out of date, or in there twice. They had been checked when they were written, and never again.
+But a list like this also fills up with entries that don't help. In [an audit of devflow's own list](https://github.com/dean0x/devflow/issues/413), about 84 of 110 entries added nothing. For example, a test or `CLAUDE.md` covered them already, or they were out of date, or in there twice. They had been checked when they were written, and never again.
 
-That's why every run of Curate also takes up to five old entries and compares them with the code. An entry leaves the list if a test or a rule covers it by now, if another one has replaced it, or if it no longer fits. It keeps its number in a table of inactive ones, so an old reference still leads somewhere.
-
-What hasn't become an entry goes to the archive after 30 days without a second sighting.
+That's why every run of Curate also takes up to five old entries and compares them with the code. An entry leaves the list if a test or a rule covers it by now, if another one has replaced it, or if it no longer fits.
 
 ## Who reads it
 
-A session starts with the number of entries, the path of the index and a short instruction, but not with the entries. When a command like `/devflow:plan` or `/devflow:code-review` starts its agents, the ones that check a plan or review code get the index lines that touch the files. They open an entry if they need the whole text.
-
-The list is on your machine and not in Git, so `PF-013` means nothing in your colleague's copy, or something else. That's why the agents don't write the numbers into commits or pull requests. They write the rule itself.
-
-## If the whole team needs it
-
-For decisions that belong to a team, there's an older form that works with any agent. Michael Nygard [wrote it down](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions) in 2011: one small text file per decision, in the repo, numbered, and never deleted, only marked as replaced. Everyone on the team gets it with `git pull`. Add one line to `CLAUDE.md` that names the folder and says when to look into it. You then do the clean-up yourself.
+A short list still has to reach the right agent at the right time. Your own session doesn't load the entries. They come in when a command like `/devflow:plan` or `/devflow:code-review` starts its own agents. The ones that check a plan or review code get one line for each entry that fits the files of your change. So if your change touches a hook script, the reviewer can get the line about `cut`.
 
 ## Before you switch it on
 
-This works in devflow 3. Version 4.0.0 removes the feature, which is called curation, and your entries stay on your disk. The [session archive](/posts/lessons-from-past-claude-code-sessions/) also learns from your sessions, and you have to turn it on yourself: `npx devflow-kit archive --enable --project` does it for the project you're in, and normally switches curation off there. It keeps a copy of your sessions on your machine and sends parts of them to Claude. With the archive on, `npx devflow-kit archive notes` finds the active entries of your list too.
+The list, which devflow calls curation, is off in a new install (an update keeps your setting). Two things to know first:
 
-The list is off in a new install. Two things happen when it's on:
+- **It costs a model run.** Curate works on Opus, once per session start if something is waiting. You can choose a smaller model with `curation --configure`, but in devflow's own test in October, Sonnet stayed well below the score it needed for these judgments.
+- **Your words are on the disk.** The hooks save them as they are, with anything you paste, until Curate has processed them. Curate then sends them to the model again.
 
-- **It costs a model run.** Curate works on Opus, once per session start if something is waiting. You can choose a smaller model with `curation --configure`. In our test in October, Sonnet stayed well below the bar for these judgments, and Opus at medium effort just missed it, so the default is Opus.
-- **Your words are on the disk.** The hooks save them as they are, with anything you paste, until Curate has processed them. The folder is `.devflow/curation/`, and Git ignores it. Curate then sends them to the model again.
+These are the commands. `--list` shows what devflow has kept so far:
 
 ```bash
 npx devflow-kit curation --enable
@@ -80,4 +76,12 @@ npx devflow-kit curation --list
 npx devflow-kit curation --disable
 ```
 
-An update doesn't change your setting, and `--list` shows what devflow has kept so far.
+The list is on your machine and no longer in Git, so your colleagues don't get it. Version 4.0.0 removes curation, but your entries stay on your disk.
+
+## If the whole team needs it
+
+For decisions that belong to a team, there's an older form that works with any agent. Michael Nygard [wrote it down](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions) in 2011: one small text file per decision, in the repo, numbered, and never deleted, only marked as replaced. Everyone gets it with `git pull`. Add one line to `CLAUDE.md` that names the folder and says when to look into it, and your agents can find it too. Writing and cleaning up is then your job.
+
+If it's only for you, devflow's [session archive](/posts/lessons-from-past-claude-code-sessions/) also learns from your sessions. It keeps a copy of them on your machine, sends parts of them to Claude, and is off until you turn it on. In a project where it's on, it normally switches curation off, but `npx devflow-kit archive notes` searches your old entries too.
+
+You can start with no tool at all. Take the last bug that came back in a new place, and write three lines like the ones above: rule, reason, files. Put them in your repo and name the file in `CLAUDE.md`. Then the next agent can find out that the line has already failed once, even if it works on a different script.
