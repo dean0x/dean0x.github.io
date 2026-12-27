@@ -72,7 +72,7 @@ It doesn't look into settings files, so check those yourself. If you don't want 
 { "providers": { "agy": { "enabled": false } } }
 ```
 
-If the file has other settings, add only the `agy` part to `providers`.
+If the file has other settings, add only the `agy` part to `providers`. The relay that devflow starts has a config of its own, so there the command is `npx devflow-kit proxy --provider agy --off`.
 
 ## Does Google allow it?
 
@@ -96,7 +96,9 @@ subswitch init
 subswitch serve --detach
 ```
 
-`init` connects Claude Code in this project to the relay. If you started an older subswitch yourself and it's still running, run `subswitch stop` before the last line. If you use the relay that devflow set up, stay with that one for now: devflow 3.35.0 brings subswitch 0.17.0, where this route is off by default.
+`init` connects Claude Code in this project to the relay. If you started an older subswitch yourself and it's still running, run `subswitch stop` before the last line.
+
+If you use [devflow](https://github.com/dean0x/devflow) with its relay, skip these three commands. From 3.36.0 on, devflow brings a relay that has this route, and your reviewer file works as it is. It's on for every project, so an agent file in a cloned repo needs no connection either. For one of devflow's own agents, [pick the model in devflow](/posts/devflow-agents-on-several-providers/).
 
 From now on, Claude's own requests from this project go through the relay as well, so it has to keep running. Anthropic [doesn't support](https://code.claude.com/docs/en/gateways) sending Claude Code to other companies' models, so if something breaks, that's between you and the relay.
 
