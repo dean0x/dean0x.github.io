@@ -2,7 +2,7 @@
 title: "You rewrote a prompt that came with factory. The next update works around it"
 date: 2026-12-22
 written: 2026-12-25
-updated: 2026-12-26
+updated: 2026-12-28
 theme: prompts-as-code
 related: [agent-tools-need-a-packet-apply-command, run-several-claude-code-sessions, agent-software-must-be-malleable]
 checkAgain: 2027-03-25
@@ -17,9 +17,9 @@ draft: false
 
 Some of the instructions that your agent follows came with a tool. One sentence in there doesn't fit the way you work, so you rewrite it. Then the tool gets an update, and you can choose: install it and lose your sentence, or keep your sentence and stop updating.
 
-In factory you don't have to choose. `factory upgrade` puts the changes of the new version into the text that you've edited. If you and the new version changed the same line, yours stays. The other one is kept for you until you have time to look.
+In [factory](https://github.com/dean0x/factory), my command-line tool for teams of Claude Code sessions, you don't have to choose. `factory upgrade` puts the changes of the new version into the text that you've edited. If you and the new version changed the same line, yours stays. The other one is kept for you until you have time to look.
 
-With [factory](https://github.com/dean0x/factory), my command-line tool, you [run a whole team of Claude Code sessions from one conversation](/posts/run-several-claude-code-sessions/). The session you talk to, the coordinator, hands out the work, and the text you can edit is the one that tells it how. This works for the text that factory writes, not for every `CLAUDE.md`. For other files, there's [a way with Git](/posts/agent-tools-need-a-packet-apply-command/).
+With factory, you [run a whole team of Claude Code sessions from one conversation](/posts/run-several-claude-code-sessions/). The session you talk to, the coordinator, hands out the work, and the text you can edit is the one that tells it how. This works for the text that factory writes, not for every `CLAUDE.md`. For other files, there's [a way with Git](/posts/agent-tools-need-a-packet-apply-command/).
 
 ## Pick a sentence you disagree with
 
@@ -38,7 +38,7 @@ If your rule only adds something, put it in `setup/coordinator.md`. An update do
 
 ## An update that leaves your line alone
 
-You need factory 0.8.0 or later. If you made your factory with an older version, the first update of an edited block may give you [a packet](#you-both-rewrote-it) even if nothing overlaps, because factory has no copy of the text that you started from.
+You need factory 0.8.0 or later. If you made your factory with an older version, the first update of an edited block may give you [a packet](#you-both-rewrote-it), a file with both texts to join, even if nothing overlaps, because factory has no copy of the text that you started from.
 
 Say the next version of factory has better rules for the board, much further down in the same block. I made that version up for this post, and the one after it too, so the output below is example data. Look first:
 
@@ -110,7 +110,7 @@ If it's right, run it without `--dry-run`:
 factory packet apply coordinator
 ```
 
-It shows the same text again and asks. Only a yes writes it, and your old block goes to the backups first. With any other answer nothing changes, and the draft is still there tomorrow. After a yes, `factory refresh` gives the coordinator the new text.
+It shows the same text again and asks. Only a yes writes it, and your old block goes to the backups first. After a yes, `factory refresh` gives the coordinator the new text.
 
 An agent can run this step too. With `--yes`, the command applies the draft and asks nobody. If you want to read these instructions before your coordinator follows them, ask only for the draft, as in the prompt above, and apply it yourself.
 

@@ -2,7 +2,7 @@
 title: "Run each devflow agent on the provider you want"
 date: 2026-08-23
 written: 2026-12-24
-updated: 2026-12-27
+updated: 2026-12-28
 theme: agents-together
 related: [claude-code-subagent-model, run-a-claude-code-subagent-on-an-openai-model, antigravity-in-claude-code]
 checkAgain: 2027-02-24
@@ -31,7 +31,7 @@ You only need the ones you want to use. The sign-in is all it takes, with no ent
 
 ## Move one agent
 
-This puts the review agent on a GPT model:
+This puts the review agent on a GPT model. The second command turns on the relay, a small program on your machine that passes on the requests of all agents and of your main conversation:
 
 ```bash
 codex login
@@ -46,8 +46,6 @@ There's a form without the list, too:
 ```bash
 npx devflow-kit agents --set review --provider codex --model sol
 ```
-
-It checks the name against a saved list of models. If that list is still empty and the relay runs, the command fills it first.
 
 All other agents stay where they are. The code agent is three entries, `code`, `fix` and `refactor`, so set each one that you want to move. The only entry that can't leave Claude is `memory`, a background job.
 
@@ -69,13 +67,13 @@ npx devflow-kit agents --set review --provider agy --model hydrogen
 
 Take `agy` from [Google's installer](https://antigravity.google/docs/getting-started?tab=cli), version 1.6.1 or later, because the one from Homebrew doesn't work here. Devin's CLI has to be 3000.17.27 or later. devflow doesn't check either version, so an old one only shows when the first request fails.
 
-All three are experimental. The relay, the small local program that passes the requests on, has passed its check against the real Antigravity. Its check with Devin isn't complete, and the one with GLM hasn't been run. devflow's own side was only tested with stand-ins for all three, so a real request from the released devflow to Devin or GLM hasn't been checked. Start with a review that you can compare with one from Claude.
+All three are experimental. The relay has passed its check against the real Antigravity. Its check with Devin isn't complete, and the one with GLM hasn't been run. devflow's own side was only tested with stand-ins for all three, so a real request from the released devflow to Devin or GLM hasn't been checked. Start with a review that you can compare with one from Claude.
 
 On Devin and Antigravity, a tool call can't take long, and the time you need to answer a permission prompt counts too. Devin waits about 90 seconds, Antigravity 150. The whole job has 30 minutes on Devin and ten on Antigravity. An agent that runs a long test suite is better off somewhere else.
 
 Look at the terms before you connect your account. Google's allow Antigravity [as a subagent of another tool](/posts/antigravity-in-claude-code/). Cognition doesn't say if it allows this use of Devin. Z.ai keeps its Coding Plan [for the tools that it supports](https://docs.z.ai/devpack/usage-policy). Claude Code is one of them, but the relay isn't named, so Z.ai could limit your plan or ban the account.
 
-If you accept that for GLM, this stores the key of your Coding Plan on a Mac:
+If you accept that for GLM, this command of subswitch, the relay program, stores the key of your Coding Plan on a Mac:
 
 ```bash
 npx subswitch@0.18.0 login zai
@@ -93,7 +91,7 @@ npx devflow-kit proxy --provider zai --off
 
 ## Everything goes through the relay
 
-Claude Code has one address for its requests, and it's the same for the main conversation and all agents. `proxy --enable` points it to a small program on your own machine, at `127.0.0.1:4141`. That program is [subswitch](/posts/claude-code-subagent-on-kimi-cursor-or-together/), and devflow installs it for you. It looks at the model name of each request. Claude models go on to Anthropic, `sol` goes to OpenAI.
+Claude Code has one address for its requests, and it's the same for the main conversation and all agents. `proxy --enable` points it to the relay, at `127.0.0.1:4141`. That program is [subswitch](/posts/claude-code-subagent-on-kimi-cursor-or-together/), and devflow installs it for you. It looks at the model name of each request. Claude models go on to Anthropic, `sol` goes to OpenAI.
 
 So your main conversation passes through it as well, even if only one agent uses another provider. If the program isn't running, no request gets out, whether it's for Claude or not. devflow starts it again at the beginning of a session, not in the middle of one.
 
@@ -143,4 +141,4 @@ npx devflow-kit agents --set review --model default
 npx devflow-kit proxy --disable
 ```
 
-Sessions that are still open keep sending to the relay, which `--disable` has stopped, so restart them. After that, every agent is back on the Claude model it came with.
+Sessions that are still open keep sending to the relay, which `--disable` has stopped, so restart them. After that, every agent is back on the Claude model it came with, and Claude reviews its own code again.

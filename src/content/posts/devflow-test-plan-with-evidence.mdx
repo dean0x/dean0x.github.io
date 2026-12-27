@@ -2,7 +2,7 @@
 title: "A test plan where a script sets the ticks, not the model"
 date: 2026-09-27
 written: 2026-12-24
-updated: 2026-12-25
+updated: 2026-12-28
 theme: review-and-quality
 related: [devflow-commands-from-plan-to-release, ai-code-review-bottleneck, devflow-code-review-many-angles]
 checkAgain: 2027-03-24
@@ -15,9 +15,9 @@ tags: [devflow, claude-code, testing, compliance]
 draft: false
 ---
 
-An agent that writes code can also write "all tests pass" under it, and in a normal pull request you can't tell if that's true. So I took the tick away from the model. With [devflow](https://github.com/dean0x/devflow), my harness for Claude Code, you can see what's behind an "all tests pass". The model writes the lines of the test plan. A script looks at the commit and the CI runs, and only the script sets a tick. When the code under a line changes, the tick goes away again.
+An agent that writes code can also write "all tests pass" under it, and in a normal pull request you can't tell if that's true. So I took the tick away from the model. In [devflow](https://github.com/dean0x/devflow), my harness for Claude Code, the model writes the lines of the test plan. A script looks at the commit and the CI runs, and only the script sets a tick. When the code under a line changes, the tick goes away again.
 
-You read the lines without a tick, and you know what's left to check before you merge. Here are two lines from [a real pull request](https://github.com/dean0x/devflow/pull/672):
+You read the lines without a tick, and you know what's left to check before you merge. By default the lines stay on your machine, and a switch puts them into the pull request too. Here are two from [a real one](https://github.com/dean0x/devflow/pull/672):
 
 ```markdown title="Pull request 672 in dean0x/devflow, from the description"
 - [x] TP-8 (AC-3) Phase 8 Requires lists BASE_REF and GATE_LEVEL in both builds; a probe that drops either is reported — method:ci [files: tests/guards/validate-lint-pack.test.ts, tests/evidence/implement-flow.test.ts]
@@ -72,7 +72,7 @@ It's called that because it started as a review for rules like GDPR and HIPAA. Y
 - The code review gets one more reviewer when the diff touches things like personal data, logins, payments or logs.
 - Before a release, every commit since the last one is matched to an issue. For a commit without one, devflow asks you for a reason, or it stops.
 
-A team can ask for the stricter rules with one line in `.devflow/project.json`, `{"version":1,"evidence":"required"}`. It counts from the main branch, so a feature branch can't lower it. But it doesn't switch on the posts. For those, each person needs the command above.
+A team can ask for the stricter rules with one line in `.devflow/project.json`, `{"version":1,"evidence":"required"}`. It counts from the main branch, so a feature branch can't lower it. But for the lines in the pull request, each person needs the command above.
 
 If a person ticks a box by hand, the next update by the script sets it back.
 

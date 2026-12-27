@@ -2,7 +2,7 @@
 title: "From a request to a merged change: the devflow commands in one run"
 date: 2026-08-23
 written: 2026-12-24
-updated: 2026-12-27
+updated: 2026-12-28
 theme: agents-together
 related: [devflow-code-review-many-angles, multi-agent-orchestration-claude-code, dark-factory-ai-software-development]
 checkAgain: 2027-03-24
@@ -15,6 +15,8 @@ tags: [devflow, claude-code, workflow]
 draft: false
 ---
 
+Claude Code can plan a change, review it and fix what the review found. But by default, you carry the plan and the findings from step to step yourself, or keep them all in one conversation. Here's another way:
+
 ```text title="One change, from the issue to the fixes (example file name)"
 /devflow:plan #42
 /devflow:implement .devflow/docs/design/42-jwt-auth.2026-04-07_1430.md
@@ -22,7 +24,7 @@ draft: false
 /devflow:resolve
 ```
 
-These four lines take an issue to a pull request that's been reviewed and repaired. You approve the plan at the start and read the result at the end. In between, agents write the code, test it, review it and fix what the review found.
+These four lines take an issue to a pull request that's been reviewed and repaired. You approve the plan at the start and read the result at the end.
 
 They're commands of [devflow](https://github.com/dean0x/devflow), my harness for Claude Code: each change gets tested and compared with your request before the pull request opens, and you don't have to ask for it. What makes them a workflow is the hand-over: what the next one needs is in a file, in Git or on GitHub, and not in the conversation. So you can run `/clear` between any two, stop for the day, or start in the middle.
 
@@ -58,7 +60,7 @@ It stops and gets you when an agent reports that it can't finish, when a mismatc
 
 With several worktrees, both commands take every one that has work in it, unless you name one with `--path`.
 
-Between the two, there's nothing to approve. An agent gives each finding a verdict, like fix now, false positive, that's on purpose, or later. Other agents fix the first kind, and the result is pushed. If the tests are still red after the last try, it pushes anyway and writes `FAILED` into the summary. Read that file before you merge, because none of the four commands does that for you. It also lists what was put off, and in the default setup that file is only on your machine. The last message of the run names those findings too, up to 20 of them.
+Between the two, there's nothing to approve. An agent gives each finding a verdict, like fix now, false positive, that's on purpose, or later. Other agents fix the first kind, and the result is pushed. If the tests are still red after the last try, it pushes anyway and writes `FAILED` into the summary. Read that file before you merge, because none of the four commands merges for you. The summary also lists what was put off, and in the default setup it's only on your machine. The last message of the run names those findings too, up to 20 of them.
 
 ## One that you can look at
 
@@ -88,7 +90,7 @@ If you wrote the code yourself, start at the review. If you want a plan for some
 
 The size of the task makes the biggest difference to the bill, and [our own tasks show how much](/posts/claude-code-pricing-what-a-task-costs/). [Which checks you can switch off](/posts/multi-agent-orchestration-claude-code/) in a full run depends on the level you set.
 
-Claude Code has some of the parts too: a [plan mode](https://code.claude.com/docs/en/permission-modes), and a [`/code-review`](https://code.claude.com/docs/en/code-review-local) that can fix what it finds with `--fix`. There, you carry the plan and the findings from one step to the next yourself, or keep them all in one conversation.
+Claude Code's own steps, from the start of this post, are [plan mode](https://code.claude.com/docs/en/permission-modes) and [`/code-review`](https://code.claude.com/docs/en/code-review-local), which can fix what it finds with `--fix`.
 
 ## The other six
 

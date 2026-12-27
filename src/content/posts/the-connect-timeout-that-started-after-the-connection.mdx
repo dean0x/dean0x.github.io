@@ -2,6 +2,7 @@
 title: "The connect timeout that only started once the connection was there"
 date: 2026-08-20
 written: 2026-12-23
+updated: 2026-12-28
 theme: agents-together
 related: [claude-code-and-codex-together, run-a-claude-code-subagent-on-an-openai-model]
 description: "Node's request.setTimeout() waits for the connection before it starts. In subswitch, that cut off slow answers and let a dead address hang for 75 seconds."
@@ -12,14 +13,14 @@ tags: [subswitch, nodejs, timeouts]
 draft: false
 ---
 
-Here's one timeout of 700 milliseconds in two situations. The first server works and needs two seconds to answer. At the second address, nothing is there.
+A connect timeout should give up on a dead address and leave a slow server alone. Here's one of 700 milliseconds that gets both wrong. The slow server needs two seconds to answer. At the dead address, nothing is there.
 
-| | What a connect timeout should do | What happened |
+| Case | What a connect timeout should do | What happened |
 | --- | --- | --- |
 | Slow server | leave it alone | cut off after 709 ms |
 | Dead address | stop after 700 ms | gave up after 75,008 ms |
 
-It's wrong in both rows, and the cause is one line of Node:
+One line of Node causes both faults:
 
 ```js
 req.setTimeout(700);
@@ -37,7 +38,7 @@ It's worse for a proxy, because a proxy keeps its connections open and uses them
 
 ## Every failure took ten seconds
 
-That's how it was found. [Issue 27](https://github.com/dean0x/subswitch/issues/27) has the log evidence: the requests to Anthropic that failed with a 504 all took between 10,004 and 10,098 ms. In the same log, other requests took 25 seconds and more and came back fine. An overloaded server would fail at all kinds of times. A band of 94 milliseconds, right above a default of 10,000, is a timer.
+In subswitch, the log showed the fault. [Issue 27](https://github.com/dean0x/subswitch/issues/27) has the evidence: the requests to Anthropic that failed with a 504 all took between 10,004 and 10,098 ms. In the same log, other requests took 25 seconds and more and came back fine. An overloaded server would fail at all kinds of times. A band of 94 milliseconds, right above a default of 10,000, is a timer.
 
 The error text pointed the wrong way. It said "upstream timed out", but it was the proxy that had stopped waiting.
 
@@ -45,11 +46,11 @@ The error text pointed the wrong way. It said "upstream timed out", but it was t
 
 The first commit changed what happens after the connection. As soon as the socket connected, it replaced the 10 seconds with a longer limit. Slow answers worked again, and the commit has three new tests.
 
-It also meant that the connect timeout now did nothing at all. Node started the clock at the moment of the connection, and the new code replaced it at the same moment. In between, there was no time in which it could fire.
+It also meant that the connect timeout now did nothing at all. Node started the clock at the moment of the connection, and the new code replaced it at the same moment.
 
 A test with a slow server can't show that. You need an address that never answers. `192.0.2.1` is reserved for documentation, so packets go out and nothing comes back. With the limit at 700 ms, the request to it still failed only after 75 seconds.
 
-So a connect timeout needs two tests, one with a server that answers late and one with an address that never does. The second one is in subswitch's test suite now.
+So a connect timeout needs two tests, one with a server that answers late and one with an address that never does.
 
 ## Put the clock on the socket
 
@@ -88,7 +89,7 @@ What the timer covers is the DNS lookup and the TCP connection. The TLS handshak
 
 If the connection is up and the server is silent, how long should a proxy wait? For requests to Anthropic, subswitch has no limit there. The [subswitch docs](https://github.com/dean0x/subswitch/blob/main/docs/configuration.md#config-reference) give the reason: a proxy that makes up a 504 sends a status that the server never sent. A model that thinks for a long time is left alone, and so is a stream that pauses.
 
-A server that accepts the connection and then says nothing keeps the request open until Claude Code gives up. Without the proxy, the same request would hang in the same way.
+A server that accepts the connection and then says nothing keeps the request open until Claude Code gives up.
 
 ## Check your own code
 
@@ -143,3 +144,5 @@ connect ETIMEDOUT 192.0.2.1:80 after 75008 ms
 ```
 
 Keep the `agent` line if you copy this. Node's own global agent has a timeout of 5,000 ms, so without that line the last case ends after five seconds, and the fault is harder to see.
+
+With the timer on the socket, the slow server answers, and the wait for the dead address ends after 717 ms.

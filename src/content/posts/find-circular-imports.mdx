@@ -2,7 +2,7 @@
 title: "Find circular imports, and see which ones can break at load"
 date: 2026-12-13
 written: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-28
 theme: context
 related: [claude-code-grep-vs-lsp, skim-heatmap-what-breaks-with-a-file, claude-code-large-codebase]
 checkAgain: 2027-03-25
@@ -23,7 +23,7 @@ ReferenceError: Cannot access 'defaultRole' before initialization
 
 Two files import each other, and now the wrong one loads first. You could go and hunt down every circular import in the repo. But in TypeScript, some of them can never do this: they only carry types, and the types are gone when the program runs.
 
-`skim graph cycles` lists the circular imports it finds and marks the groups that can fail at load. So you, or your agent, can fix those and leave the others for later. It works for TypeScript, JavaScript and Python, and it only reads your files. The command is part of [skim](https://github.com/dean0x/skim), my tool that shows coding agents the shape of a codebase for a fraction of the tokens.
+`skim graph cycles` lists the circular imports it finds and marks the groups that can fail at load. So you, or your agent, can fix those and leave the others for later. It works for TypeScript, JavaScript and Python, and it only reads your files. In TypeScript and JavaScript, it doesn't follow aliases such as `@/user`, but further down there's a tool that can read them. The command is part of [skim](https://github.com/dean0x/skim), my tool that shows coding agents the shape of a codebase for a fraction of the tokens.
 
 ## Three groups, and one that matters
 
@@ -105,7 +105,7 @@ Then run the command again and show me what changed.
 
 The JSON matters in a larger repo. The normal output stops after four groups, sorted by path and not by danger. The example line also shows only the shortest cycle through the first file, and in a mixed group that can be a harmless one.
 
-A normal import of something that's only a type counts as `value`, because skim reads the import line and not the type. So a `true` can also be a missing `type`. The fix is the same word.
+A normal import of something that's only a type counts as `value`, because skim reads the import line and not the type. So a `true` can also be a missing `type`.
 
 ## A fix in subswitch
 
@@ -135,6 +135,6 @@ cd ~/work/web
 skim graph cycles
 ```
 
-The plain list stops after four groups. If skim says that there are more, add `--json`. With no cycle at all, the exit code is 1, like `grep` without a match.
+With no cycle at all, the exit code is 1, like `grep` without a match.
 
 If you do get a `load_time: true`, open the files in that group and look for a value that's used outside of any function. [`skim search <name>`](/posts/skim-search-definition-first/) shows you where each one is used.
