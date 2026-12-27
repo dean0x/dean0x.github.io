@@ -180,13 +180,13 @@ html:not(.js) .needs-js {
   mask: var(--icon) center / contain no-repeat;
 }
 
-/* Links to other sites carry a small mark. The word joiner keeps it on the line of the last word. */
+/* Links to other sites carry a small mark. The word joiner keeps it on the line of the last word. Safari needs the empty second mask: with only one, it fills the box around the mark. */
 a.out::after {
   content: '\2060';
   --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5M15 3h6v6M10 14 21 3'/%3E%3C/svg%3E");
   padding-left: 0.92em;
   background: currentColor;
-  mask: var(--icon) right 32% / 0.68em 0.68em no-repeat;
+  mask: var(--icon) right 32% / 0.68em 0.68em no-repeat, linear-gradient(transparent, transparent);
 }
 
 /* The system keeps text colors but not the background that draws an icon. */
