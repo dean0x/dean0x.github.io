@@ -6,15 +6,14 @@ export interface Figure {
   stage: HTMLElement;
   scene: (canvas: HTMLCanvasElement) => Scene;
   isInView: (box: DOMRect) => boolean;
-  /** While true, the figure moves with more frames and more poses. */
+  /** While true, the figure needs more poses. */
   isBusy: (time: number) => boolean;
 }
 
-/** Milliseconds between two draws, and seconds between two poses. */
-const QUIET = { draw: 120, pose: 0.5 };
-const BUSY = { draw: 41, pose: 0.12 };
-/** Without WebGL 2, a draw costs more. */
-const SLOW = { quiet: 205, busy: 90 };
+/** Milliseconds between two draws. It is the same at rest: a lower rate there looks like a fault. Without WebGL 2, a draw costs more. */
+const DRAW = { fast: 41, slow: 90 };
+/** Seconds between two poses. */
+const POSE = { quiet: 0.5, busy: 0.12 };
 const LONGEST_STEP = 0.22;
 
 const root = document.documentElement;
@@ -37,18 +36,13 @@ export const animate = ({ stage, scene, isInView, isBusy }: Figure): void => {
     clearTimeout(timer);
     timer = 0;
   };
-  const paint = (): boolean => {
-    const busy = isBusy(clock);
-    painter?.paint(clock, busy ? BUSY.pose : QUIET.pose);
-    return busy;
-  };
+  const paint = (): void => painter?.paint(clock, isBusy(clock) ? POSE.busy : POSE.quiet);
   const step = (): void => {
     const now = performance.now();
     clock += Math.min(LONGEST_STEP, (now - last) / 1000);
     last = now;
-    const busy = paint();
-    const wait = surface.isFast ? (busy ? BUSY : QUIET).draw : busy ? SLOW.busy : SLOW.quiet;
-    due = Math.max(now - 5, due) + wait;
+    paint();
+    due = Math.max(now - 5, due) + (surface.isFast ? DRAW.fast : DRAW.slow);
     timer = window.setTimeout(step, Math.max(0, due - performance.now()));
   };
   const sync = (): void => {
