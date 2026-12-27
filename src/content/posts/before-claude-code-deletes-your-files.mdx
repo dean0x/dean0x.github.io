@@ -2,7 +2,7 @@
 title: "Before Claude Code deletes your files, make rm go to the trash"
 date: 2026-02-25
 written: 2026-12-23
-updated: 2026-12-25
+updated: 2026-12-27
 theme: safety
 related: [security-recap-nov-27-dec-11-2026, claude-code-hooks-example]
 checkAgain: 2027-03-23
@@ -39,7 +39,7 @@ Same command, same exit code, and both are still there.
 
 ## The whole trick is a shell function
 
-There's no daemon and no wrapper binary. `devflow safe-delete --enable` adds one block to your shell profile. You can also copy it from here. This is what devflow writes on a Mac:
+`devflow safe-delete --enable` adds one block to your shell profile. You can also copy it from here. If you use fish, you need both blocks, and devflow only writes the second one. This is what it writes on a Mac:
 
 <CodeGroup label="The block that devflow adds to the shell profile">
 
@@ -94,7 +94,9 @@ end
 
 </CodeGroup>
 
-It works in an agent session because Claude Code takes a snapshot of your shell functions and loads it for each command it runs. Ask it for `type rm` and it answers `rm is a shell function from …/shell-snapshots/…`.
+It works in an agent session because Claude Code takes a snapshot of the functions in your `~/.zshrc` or `~/.bashrc` and loads it for each command it runs. [It doesn't read the fish file](https://code.claude.com/docs/en/tools-reference#what-persists-between-commands). If your shell is fish, Claude Code runs its commands in zsh, or in bash if you have no zsh, and its `rm` still deletes for good. So put the first block into `~/.zshrc`, or into `~/.bashrc` if you have no zsh.
+
+Whatever your shell is, ask a new Claude Code session for `type rm` before you rely on this. If it says that `rm` is a function, a plain `rm` goes to the trash. With any other answer, your files aren't safe yet.
 
 The second function is there for `command rm`, the usual way to skip a shell function. In bash and zsh, that goes to the trash too.
 
