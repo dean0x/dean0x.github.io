@@ -45,6 +45,8 @@ const structured = schema && serializeSchema(schema);
     <meta name="author" content={site.author} />
     {indexed && <link rel="canonical" href={canonical} />}
     <meta name="robots" content={indexed ? 'max-image-preview:large' : 'noindex'} />
+    {/* Google Search Console reads this tag again and again. Without it, Dean loses the access. */}
+    {to === '/' && <meta name="google-site-verification" content="Na6pLEv9X1kd-uPR-eyzbnQi1AFBmCTgouwqWrXDqoo" />}
     <script is:inline>
       document.documentElement.className = 'js';
       try {

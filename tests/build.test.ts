@@ -125,6 +125,12 @@ test('the home page and indexes list only themes with public posts', () => {
   }
 });
 
+test('the home page has the one tag that gives Dean access to Google Search Console', () => {
+  const home = readFileSync(join(copy, 'dist/index.html'), 'utf8');
+  const tags = home.slice(0, home.indexOf('</head>')).match(/<meta name="google-site-verification"[^>]*>/g);
+  assert.deepEqual(tags, ['<meta name="google-site-verification" content="Na6pLEv9X1kd-uPR-eyzbnQi1AFBmCTgouwqWrXDqoo">']);
+});
+
 test('a theme page gives readers and search engines the public articles', () => {
   const html = readFileSync(join(copy, 'dist/themes/context/index.html'), 'utf8');
   assert.match(html, /<title>What a coding agent reads<\/title>/);
