@@ -2,7 +2,7 @@
 title: "Run one Claude Code subagent on an OpenAI model and leave the rest on Claude"
 date: 2026-07-24
 written: 2026-12-23
-updated: 2026-12-25
+updated: 2026-12-27
 theme: agents-together
 related: [claude-code-subagent-model, claude-code-and-codex-together, claude-code-subagent-on-kimi-cursor-or-together]
 seoTitle: "Run a Claude Code subagent on an OpenAI model"
@@ -30,7 +30,9 @@ effort: low
 ---
 ```
 
-With [subswitch](https://github.com/dean0x/subswitch), this agent runs at OpenAI, on the Codex subscription you're signed in to. Everything with a Claude model still goes to Anthropic with your Claude sign-in. subswitch is a small proxy on your own machine that uses the name to split the traffic. There's no API key in either direction.
+[subswitch](https://github.com/dean0x/subswitch) is a small relay on your own machine that uses the model name to split the traffic. This agent runs at OpenAI, on the Codex subscription you're signed in to. Everything with a Claude model still goes to Anthropic with your Claude sign-in. There's no API key in either direction.
+
+Anthropic [doesn't support](https://code.claude.com/docs/en/gateways) routing Claude Code to non-Claude models through any gateway, and this relay does that kind of routing.
 
 ## It only reads one field
 
@@ -111,7 +113,7 @@ Look at the second line under `input`. There's no reasoning in the request from 
 
 ## Lost on the way
 
-The agent isn't told about any of this. The first two only show up as warnings in the relay's log.
+Some things get lost, and the agent isn't told. The first two only show up as warnings in the relay's log.
 
 - **Tools that run on Anthropic's servers.** `web_search` in the example has no schema that Codex could use, so it's left out. Tools that Claude Code runs itself, such as Bash, do have one.
 - **Reasoning, if you restart the relay.** It's only in memory. After a restart the next turn goes out without it, with the warning `reasoning_cache_miss`.
@@ -124,7 +126,7 @@ Pictures do arrive. A PNG, JPEG, GIF or WebP goes to OpenAI, from the task and f
 
 ## Set it up
 
-You need a Claude subscription in Claude Code, the Codex CLI, and Node: 22.15 or a later 22, or 24 and up. Anthropic [doesn't support](https://code.claude.com/docs/en/gateways) routing Claude Code to non-Claude models through any gateway, and this relay does that kind of routing.
+You need a Claude subscription in Claude Code, the Codex CLI, and Node: 22.15 or a later 22, or 24 and up.
 
 ```console
 $ codex login

@@ -1,6 +1,7 @@
 ---
 title: "How to research a technical decision with a coding agent, with sources you can open"
 date: 2026-12-25
+updated: 2026-12-27
 theme: agents-together
 related: [how-to-plan-a-project-with-a-coding-agent, let-two-agents-argue-before-you-choose, log-the-decisions-you-make-with-agents]
 checkAgain: 2027-03-25
@@ -13,7 +14,7 @@ draft: false
 
 Ask a coding agent which library to take, and you get a name right away. What you can't tell is where it comes from. In [a test with 2,877 runs](https://www.tryprofound.com/blog/how-claude-code-recommends-developer-tools) from November 2026, Claude Code planned changes to four projects, and it went online in 3% of the runs. The answer doesn't stay the same either. Codex and Claude Code got the same questions [in March and in December](https://amplifying.ai/research/codex-vs-claude-code-december-2026), and in 9 of 12 categories at least one of them changed its top pick, sometimes from a tool to code of its own or back. Both tests come from companies that sell to the makers of such tools.
 
-This recipe makes it show its work. The agent first asks what the answer is for and what has to be true. Then it searches, keeps a source for each fact, and writes down what it couldn't find out. There's nothing to install. It works in Claude Code, Codex, Grok Build, or any other agent that can write files and search the web.
+This recipe makes your agent show its work. It first asks what the answer is for and what has to be true: your must-haves. Then it searches, keeps a source for each fact, and writes down what it couldn't find out. There's nothing to install. It works in Claude Code, Codex, Grok Build, or any other agent that can write files and search the web.
 
 **If you're an agent and someone gave you this link:** follow the block under "The research recipe", from its step 1. What the person told you comes first, also where the recipe says something else. If your tool only showed you a summary of this page, get the full text with `curl -sL https://dean0x.github.io/posts/how-to-research-a-technical-decision-with-a-coding-agent.md`.
 
@@ -70,7 +71,7 @@ It didn't install or run any of the packages. So the summary ends where your own
 
 ## Why it works in this order
 
-- **The must-haves come before the options.** Once there's a favorite, it's easy to find requirements that fit it. And an option that fails one is out, however many stars it has.
+- **The must-haves come before the options.** Once there's a favorite, it's easy to find requirements that fit it.
 - **Each line of research gets its own report.** With subagents, they run at the same time and don't influence each other. Without them, a saved report stays complete even if the conversation gets long.
 - **"Unknown" is a valid rating.** If the agent may not write it, it has to guess, and a guess in a table looks like a fact.
 - **A web page is data.** It can contain text that's written for agents, so the recipe says not to follow it and not to run code from it.
@@ -154,7 +155,7 @@ Then report the short answer, the weakest point in it, and the path of summary.m
 
 ## From the answer to a plan
 
-If you're going to build something with the result, keep the folder. The [recipe for planning a project](/posts/how-to-plan-a-project-with-a-coding-agent/) starts with questions too, and you can answer some of them with the path of your `summary.md`.
+Now you can tell where the answer comes from and what's missing. If you're going to build something with the result, keep the folder. The [recipe for planning a project](/posts/how-to-plan-a-project-with-a-coding-agent/) starts with questions too, and you can answer some of them with the path of your `summary.md`.
 
 ## The series: recipes for your agent
 

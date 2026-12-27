@@ -2,7 +2,7 @@
 title: "Run several Claude Code sessions, and talk to only one of them"
 date: 2026-12-17
 written: 2026-12-24
-updated: 2026-12-26
+updated: 2026-12-27
 theme: agents-together
 related: [multi-agent-orchestration-claude-code, claude-code-agents-talk-to-each-other, ai-code-review-bottleneck]
 checkAgain: 2027-02-16
@@ -33,7 +33,7 @@ factory fits when the work needs your own machine and goes on for longer than on
 
 ## From one repo to the first worker
 
-Start in a project that you already have, here `~/work/web`. Push it first, because factory clones it from its remote:
+Check [what you need](#what-you-need) before you install anything. Start in a project that you already have, here `~/work/web`. Push it first, because factory clones it from its remote:
 
 ```bash
 npm install --global @dean0x/factory
@@ -113,7 +113,7 @@ The agents can use `factory decide` too, and `--made-by` holds whatever name som
 
 ## Everything on one screen
 
-`factory board` prints the workers with their state, the open questions, and whether the machine still has memory and disk space for another worker. `factory status` is the short version, with one line per worker.
+`factory board` prints the workers with their state, the open questions, and whether the machine still has memory and disk space for another worker.
 
 If you also use [tokenmeter](/posts/claude-code-weekly-limit-what-will-this-task-use/), the board shows how much of your Claude and Codex limits was gone at the last count. Every worker is one more session on your subscription, and four of them use it up faster than one.
 
@@ -121,7 +121,7 @@ If you also use [tokenmeter](/posts/claude-code-weekly-limit-what-will-this-task
 
 Run `factory start` again in the factory folder. It brings back tmux, the coordinator and the workers, and their old conversations continue. Claude Code may ask the coordinator or a worker again whether it can use a folder. That session waits for your answer in its pane, and from version 0.8.1 on, `factory look` shows you which one it is. In an older version, look at each pane once. For the end of the day there's `factory shutdown`.
 
-A clear or a compact is a smaller loss. From version 0.9.0 on, a session can save short notes with `factory note "..."`, and factory's instructions tell it to read the last ones afterwards. The notes of a worker last until you dismiss it.
+From version 0.9.0 on, a session can also save short notes with `factory note "..."`, and factory's instructions tell it to read the last ones after a clear or a compact. The notes of a worker last until you dismiss it.
 
 When a worker is done, `factory dismiss alpha` shows what it would remove, and `factory dismiss alpha --yes` does it. If the work isn't pushed yet, or its item on the list is still open, it asks you first, and files with changes that aren't committed stop it. The branch stays in the clone. The worker's copy goes, and with it the files that Git ignores, such as a local `.env`.
 

@@ -1,6 +1,7 @@
 ---
 title: "How do I understand a codebase I didn't write? Let a coding agent trace it, step by step"
 date: 2026-12-25
+updated: 2026-12-27
 theme: agents-together
 related: [how-to-plan-a-project-with-a-coding-agent, claude-code-large-codebase, claude-code-grep-vs-lsp]
 checkAgain: 2027-03-25
@@ -43,11 +44,11 @@ The answer starts with something that you wouldn't guess from the name of the co
 13. `src/cli.ts:622`: it reads `status.json`. With no snapshot, the answer is `not_collected` (`src/cli.ts:624`).
 ```
 
-There are 17 steps like these two, in two groups: `collect` counts the tokens, and `tasks` prints them. Only two percents are worked out again when it prints. If a token count looks wrong, you now know that the first group is the place to search.
+There are 17 steps like these two, in two groups: `collect` counts the tokens, and `tasks` prints them. Only two percentages are worked out again when it prints. If a token count looks wrong, you now know that the first group is the place to search.
 
 ## The part about surprises
 
-Read this part even if you skip the rest. It's where the agent puts what it didn't expect. This one is from the test:
+The answer has a part for what the agent didn't expect. Read it even if you skip the rest. This one is from the test:
 
 > **The edges are 15 minutes wide.** If a task covers part of a slot, it gets the row of the whole slot (`src/tasks.ts:893-895`).
 
