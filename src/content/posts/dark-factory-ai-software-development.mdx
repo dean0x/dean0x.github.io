@@ -2,7 +2,7 @@
 title: "The dark factory in AI software development: one decision, from a person to a rule"
 date: 2026-12-23
 written: 2026-12-23
-updated: 2026-12-25
+updated: 2026-12-28
 theme: agents-together
 related: [ai-code-review-bottleneck, multi-agent-orchestration-claude-code, ai-kills-research-in-2027]
 seoTitle: "Dark factory AI software development: one decision"
@@ -14,15 +14,15 @@ draft: false
 
 In AI software development, a dark factory is a setup where agents write the code, test it and review it, and no person has to be there while it runs. In the strict sense, "[code ships that no human has read](https://addyo.substack.com/p/software-factories-light-and-dark), verified only by other machines", as Addy Osmani puts it. The name comes from plants with nobody on the floor, so the lights can stay off. Agents can do that work already. What keeps a person there is that the agents stop and ask.
 
-So the way there goes through the decisions, one at a time. This is one of them.
+So the way there goes through the decisions, one at a time. This post follows one of them.
 
-In November 2025, devflow asked you what to do with the comments on a pull request. Implement, defer, or reply? It asked again when a comment was unclear, and when two reviewers disagreed, and once more before the commit.
+In November 2025, [devflow](https://github.com/dean0x/devflow), my set of commands and agents for Claude Code, asked you what to do with the comments on a pull request. Implement, defer, or reply? It asked again when a comment was unclear, and when two reviewers disagreed, and once more before the commit.
 
 Today the same kind of question gets an answer without a person. I picked it because I think this is the next big topic for anyone who runs agents: how do you hand over decisions, step by step, until the whole thing runs on its own?
 
 ## The same decision, three times
 
-After a review, [devflow](https://github.com/dean0x/devflow), my set of commands and agents for Claude Code, can sort the findings for you. The decision behind that: a reviewer says that something is wrong. Fix it now, fix it later, or ignore it?
+After a review, devflow can sort the findings for you. The decision behind that: a reviewer says that something is wrong. Fix it now, fix it later, or ignore it?
 
 **0.6.0, November 2025: ask.** The command was called `/resolve-comments`. It fetched the comments, and a person picked the ones to address.
 
@@ -40,7 +40,7 @@ After a review, [devflow](https://github.com/dean0x/devflow), my set of commands
 | Technical debt | it needs a complete redesign | "touches many files" doesn't count as a reason |
 | No effect | only the last check, below, gives this one | why normal use can't give a wrong result |
 
-At the default level, a second list then moves the less severe findings from "fix now" to "fix separately". The last check is for low and medium findings that the reviewer was less than 80% sure of, also when they stayed at "fix now": can normal use give a wrong result? If it can, the finding is fixed now. If it can't, it's "no effect", with no fix and no ticket. Security findings never move.
+By default, a second list then moves the less severe findings from "fix now" to "fix separately". The last check is for low and medium findings that the reviewer was less than 80% sure of, also when they stayed at "fix now": can normal use give a wrong result? If it can, the finding is fixed now. If it can't, it's "no effect", with no fix and no ticket. Security findings never move.
 
 ## Four things that made it possible
 
@@ -66,7 +66,7 @@ The same goes for the merge and the release. Who may do them, the owner or an ag
 
 ## Where devflow still stops
 
-Most of the questions are at the start. `/devflow:plan` has three gates: you confirm what you want, you agree on the scope and the gaps, and you approve the final plan.
+Most of devflow's questions are at the start. `/devflow:plan` has three gates: you confirm what you want, you agree on the scope and the gaps, and you approve the final plan.
 
 After the plan, they mostly end. `/devflow:implement` writes the code, checks it, opens the pull request and waits for CI. It comes back to you when the tests keep failing, when the result doesn't match the request and can't be repaired, or when your team requires a ticket or a test plan and there isn't one. `/devflow:code-review` and `/devflow:resolve` have no question at all.
 

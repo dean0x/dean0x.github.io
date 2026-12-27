@@ -2,6 +2,7 @@
 title: "How big will this change get? Ask Claude before it writes the first line"
 date: 2026-11-07
 written: 2026-12-25
+updated: 2026-12-28
 theme: agents-together
 related: [devflow-commands-from-plan-to-release, ai-code-review-bottleneck, claude-code-pricing-what-a-task-costs]
 checkAgain: 2027-03-25
@@ -98,9 +99,9 @@ These are plans from devflow's agents, for one repo. Yours will be off in its ow
 
 ## What `/devflow:plan` does on top
 
-With the text in `CLAUDE.md`, you depend on Claude remembering it. If you use the command, take that text out again, because devflow has its own form of the line. `/devflow:plan` asks an agent for the line, asks once more if it's missing, and has a script check its form in the finished plan. If there's still none, the report says `Size forecast: missing`.
+With the text in `CLAUDE.md`, you depend on Claude remembering it. If you use devflow's command `/devflow:plan` instead, take that text out again, because devflow has its own form of the line. The command asks an agent for the line, asks once more if it's missing, and has a script check its form in the finished plan. If there's still none, the report says `Size forecast: missing`.
 
-You see the forecast before you approve, under a short overview in plain words: the problem, what changes for the user, the approach, and what's left out. If the work is meant for several pull requests, each of them can have a forecast of its own.
+You see the forecast before you approve, under a short overview in plain words: the problem, what changes for the user, the approach, and what's left out.
 
 The plan itself has more behind it. Other agents have read the code, looked for gaps and reviewed the design before you get to see it. When it goes to `/devflow:implement`, the agents that write the code are told to work without the forecast line, so it's no target for them. There's [another post](/posts/devflow-commands-from-plan-to-release/) on what the command asks you, and where the plan goes next.
 
@@ -120,4 +121,4 @@ Then open a new Claude Code session in your project and give it an issue number 
 /devflow:plan #42
 ```
 
-Before you look at the forecast, write down your own guess. Then see which of you was closer when it's merged.
+Before you look at the forecast, write down your own guess. If you thought of three files and it says thirty, you can still split the plan or drop it.

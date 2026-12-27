@@ -2,7 +2,7 @@
 title: "A Claude Code status line with your limits, context and cost in it"
 date: 2025-10-03
 written: 2026-12-24
-updated: 2026-12-25
+updated: 2026-12-28
 theme: limits-and-cost
 related: [claude-code-weekly-limit-what-will-this-task-use, claude-code-compact-vs-clear, claude-code-pricing-what-a-task-costs]
 checkAgain: 2027-03-24
@@ -15,7 +15,7 @@ tags: [devflow, claude-code, limits]
 draft: false
 ---
 
-A Claude Code status line is a command of your choice. Claude Code sends it a JSON text about the session, and whatever the command prints appears under the prompt. This one shows the folder, the branch, the model and how full the context is:
+How full is the context, how much of your limit is left, and what have you changed on this branch? You'd look that up in `/context`, `/usage` and `git status`. A Claude Code status line can keep the answers under your prompt. It's a command of your choice: Claude Code sends it a JSON text about the session, and whatever the command prints appears there. This one shows the folder, the branch, the model and how full the context is:
 
 ```bash title="~/.claude/statusline.sh (needs jq)"
 #!/bin/bash
@@ -45,7 +45,7 @@ You don't have to write it yourself, either. `/statusline` followed by a descrip
 
 ## What devflow puts there
 
-How much is left, when does it reset, and what's different on this branch? You'd look that up in `/usage`, `/context` and `git status`. The HUD keeps the answers under your prompt. It's the bigger status line that comes with [devflow](https://github.com/dean0x/devflow), my set of commands and agents for Claude Code, and you can install it without the rest.
+The script above says nothing about your limits or your changes on the branch. The HUD shows both. It's the bigger status line that comes with [devflow](https://github.com/dean0x/devflow), my set of commands and agents for Claude Code, and you can install it without the rest.
 
 ```text title="devflow 3.32.0, colors removed, folder name shortened"
 skim · fix/git-exit-code* · 1↑ 1↓ · v3.14.0 +6 · 5 worktrees · 9 files · +88 -58
@@ -64,7 +64,7 @@ The third line has the model, the files and settings that shape the session, and
 
 The `Curation` line counts what devflow has recorded about the project so far: 11 decisions and 40 pitfalls. The feature behind it, [curation](/posts/devflow-decisions-and-pitfalls/), is off in a new install, and devflow 4.0.0 removes it. Without a record there's no such line.
 
-A part with nothing to say stays away. Outside a Git repo, the first line is only the folder name. There can be more lines, too: one for the limits of Gemini or Kimi if you turn that check on, and one when a new version of devflow is out.
+A part with nothing to say stays away. Outside a Git repo, the first line is only the folder name.
 
 ## 116k, and a percentage that disagrees
 
@@ -102,3 +102,5 @@ npx devflow-kit hud --forecast
 ```bash title="Take it out again"
 npx devflow-kit hud --disable
 ```
+
+Without a status line, you're back to `/context`, `/usage` and `git status`.

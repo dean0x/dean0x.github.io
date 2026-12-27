@@ -2,7 +2,7 @@
 title: "Why did we choose that? Keep the decisions you make with your agents"
 date: 2026-12-24
 written: 2026-12-24
-updated: 2026-12-25
+updated: 2026-12-28
 theme: context
 related: [devflow-decisions-and-pitfalls, search-claude-code-session-history, lessons-from-past-claude-code-sessions]
 checkAgain: 2027-03-24
@@ -46,15 +46,15 @@ The last line is the one you'd miss. A year from now there is a second server, a
 
 ## You don't have to write it
 
-When Claude Code asks you something in its question dialog, a hook saves the question, all the options and your choice as soon as you've answered. If you add a note to your answer, that's the reason. You just answer, as you do today.
+When Claude Code asks you something in its question dialog, a hook saves the question, all the options and your choice as soon as you've answered. If you add a note to your answer, that's the reason.
 
 Plenty of questions come up in the middle of a conversation instead. For those, a short text in `CLAUDE.md` or `AGENTS.md` tells the agent to save them with `decided log`, and to add the context: what was known at that moment. That part depends on the agent doing it. It works for any agent that can run a command, so Codex and Claude can write to the same log. Codex asks you before it writes there, unless you've allowed the folder in its settings.
 
-The [notes that archive makes](/posts/lessons-from-past-claude-code-sessions/) are something else. Those are what a model took from your sessions. An entry here is the question itself, with the option that you picked.
+[Notes from past sessions](/posts/lessons-from-past-claude-code-sessions/) are something else. Those are what a model took from your sessions. An entry here is the question itself, with your answer.
 
 ## The next agent can ask it
 
-That's where it starts to pay off. Add one line to `CLAUDE.md`: look in `decided list` before you suggest a change to the design. An agent that's about to move the images then finds this:
+To send the next agent to the log, add one line to `CLAUDE.md`: look in `decided list` before you suggest a change to the design. An agent that's about to move the images then finds this:
 
 ```console title="Example data, shortened"
 $ decided list --project shop
@@ -67,7 +67,7 @@ dec_1PA2J6HE2A0WD1W60ZH5QP2V5V  2026-12-24  shop
 
 `decided show` with that ID gives it the other option and your reason. If it still suggests the bucket, it can say what has changed since then.
 
-An answered decision stays as it was. If you change your mind, that's a new entry, and an agent can link it to the old one with `replaces`. Both reasons are still there. `decided list --open` shows the questions that an agent saved and you haven't answered yet.
+An answered decision stays as it was. If you change your mind, that's a new entry, and an agent can link it to the old one with `replaces`. `decided list --open` shows the questions that an agent saved and you haven't answered yet.
 
 ## Who said yes?
 
@@ -88,3 +88,5 @@ When I choose between options, add an entry to ~/decisions.md:
 the date, the question, all the options, my choice and my reason.
 If I gave no reason, ask for it once.
 ```
+
+Next month, that file can tell you why you picked an option, and what the others were.
