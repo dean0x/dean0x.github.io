@@ -1,6 +1,7 @@
 ---
 title: "Which code review findings should you fix? Let your agent check each one first"
 date: 2026-12-25
+updated: 2026-12-27
 theme: review-and-quality
 related: [how-to-review-a-branch-with-a-coding-agent, ai-code-review-false-positives, claude-code-says-tests-passed]
 checkAgain: 2027-03-25
@@ -43,7 +44,7 @@ S-1 is the kind that costs you something if you wave it through. When tokenmeter
 
 ## A test that can fail
 
-When a fix changes what the code does, the order is known: write a test, see it fail, fix the code, see it pass. R-2 was different. Each saved estimate carries a version number, and the branch raised it from 2 to 3. The tests compared that number with itself, so they couldn't notice a wrong one. The code was right and only the test was too weak, so there was nothing to see fail.
+R-2, the other row, didn't fit the usual order for a fix that changes what the code does: write a test, see it fail, fix the code, see it pass. Each saved estimate carries a version number, and the branch raised it from 2 to 3. The tests compared that number with itself, so they couldn't notice a wrong one. The code was right and only the test was too weak, so there was nothing to see fail.
 
 Then the agent has to break the code itself. In the test run, it wrote the real number into the test:
 
@@ -53,9 +54,11 @@ Then the agent has to break the code itself. In the test run, it wrote the real 
 +  assert.deepEqual(fresh, [{ [...] estimator: 3, typical: null }]);
 ```
 
-After that, it set the number in the code back to 2 and ran the test, which failed as it should. It took the 2 out again by hand and committed the test only. Without that round trip, you'd have one more green test and no idea if it guards anything. (The real tokenmeter has had such a test since 0.12.0.)
+After that, it set the number in the code back to 2 and ran the test, which failed as it should. It took the 2 out again by hand and committed the test only. Without that round trip, you'd have one more green test and no idea if it guards anything.
 
 ## What each verdict needs
+
+Most verdicts that change no code have a rule, and so do security findings:
 
 - **WRONG needs proof.** A file and a line, or a command, that shows it. "Probably fine" isn't a verdict.
 - **ON PURPOSE needs a place** where somebody wrote it down. If there's none, it gets another verdict.
@@ -130,7 +133,7 @@ STOP 2. Show the counts, the result of the checks, what's still to decide, what'
 
 ## Give the result to the next review
 
-The result file sits next to the review. A next review with [the review recipe](/posts/how-to-review-a-branch-with-a-coding-agent/) reads it and doesn't raise again what was fixed, wrong or on purpose, unless that code has changed since. So write your reason into it when you overrule a verdict.
+The result file sits next to the review. A next review with [the review recipe](/posts/how-to-review-a-branch-with-a-coding-agent/) reads it and doesn't raise again what was fixed, wrong or on purpose, unless that code has changed since. So write your reason into the file when you overrule a verdict.
 
 ## The series: recipes for your agent
 

@@ -138,6 +138,6 @@ $ npx devflow-kit security --enable
 
 The last one installs the deny list. Both commands have a `--disable`.
 
-If you installed it with a 1.x version, delete the old block from your profile first. It starts with `# >>> DevFlow safe-delete >>>`, with a capital F. The spelling changed in 2.0.0, and today's version doesn't recognize the old one. It reports `absent` and adds a second block below the first.
+If a 1.x version installed the function, delete the old block from your profile first. It starts with `# >>> DevFlow safe-delete >>>`, with a capital F. The spelling changed in 2.0.0, and today's version doesn't recognize the old one. It reports `absent` and adds a second block below the first.
 
-Then open a new shell, and a new Claude Code session, because the old one still has the old snapshot.
+Then open a new shell, and a new Claude Code session, because the old one has the old snapshot. If `type rm` names a function there, the next plain `rm` goes to the trash.

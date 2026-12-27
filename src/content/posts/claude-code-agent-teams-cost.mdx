@@ -2,7 +2,7 @@
 title: "What many Claude Code agents cost, from 173 finished tasks"
 date: 2026-12-24
 written: 2026-12-24
-updated: 2026-12-25
+updated: 2026-12-27
 theme: agents-together
 related: [multi-agent-orchestration-claude-code, claude-code-subagent-model, claude-code-pricing-what-a-task-costs]
 checkAgain: 2027-02-24
@@ -54,8 +54,6 @@ If you do start a team, three things keep the price down:
 - **A cheaper model for them.** Without an instruction, they usually run on the model of your main session. Say "use Sonnet for each teammate" in the prompt.
 - **Switch it off afterwards.** Teams are off by default, and `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` turns them on. From then on, a subagent that Claude gives a name starts as a teammate, even if you never asked for a team. Set it to `0` to get plain subagents back.
 
-With `claude -p`, no team forms at all, so a script can't start one by accident.
-
 ## Count your own
 
-`/usage` shows an estimate for the session you're in. To see what each agent costs, use the [telemetry of Claude Code](https://code.claude.com/docs/en/monitoring-usage): with `CLAUDE_CODE_ENABLE_TELEMETRY=1` and a log exporter, every request becomes an event with a `cost_usd`, and its `query_source` tells you if it came from the main session or from an agent. Group a feature by that field, and you have your own version of the 69 and 31 percent.
+`/usage` shows an estimate for the session you're in. To see what each agent costs, use the [telemetry of Claude Code](https://code.claude.com/docs/en/monitoring-usage): with `CLAUDE_CODE_ENABLE_TELEMETRY=1` and a log exporter, every request becomes an event with a `cost_usd`, and its `query_source` tells you if it came from the main session or from an agent. Group the events of a session by that field, and you have your own version of the 69 and 31 percent before you cut anything.

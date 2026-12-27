@@ -2,7 +2,7 @@
 title: "See the context of all your active Claude Code sessions in one table"
 date: 2026-12-12
 written: 2026-12-24
-updated: 2026-12-26
+updated: 2026-12-27
 theme: context
 related: [claude-code-compact-vs-clear, devflow-claude-code-status-line, run-several-claude-code-sessions]
 checkAgain: 2027-03-24
@@ -42,7 +42,7 @@ You get the table without asking any session: [tokenmeter](https://github.com/de
 
 For Claude, the table stops at the tokens. You can add the percent yourself, because you know your own limit.
 
-By default, the current models with a window of a million tokens [have a limit of 400,000](https://code.claude.com/docs/en/model-config#default-auto-compact-thresholds), and Claude Code compacts a little before it, at about 367,000. So in this list, a session has until about 92%. `jq` turns the JSON output into percents, with the fullest session on top:
+By default, the current models with a window of a million tokens [have a limit of 400,000](https://code.claude.com/docs/en/model-config#default-auto-compact-thresholds), and Claude Code compacts a little before it, at about 367,000. `jq` turns the JSON output into percents, with the fullest session on top:
 
 ```bash
 tokenmeter sessions | jq -r --argjson full 400000 '
@@ -58,7 +58,7 @@ tokenmeter sessions | jq -r --argjson full 400000 '
 629e2196582a  80%
 ```
 
-If you moved the limit with `/autocompact 500k`, write `500000`. That size counts only for the model you set it on, and `/autocompact` without a number shows the one you have now. For Opus 4.6 and Sonnet 4.6 without the 1M window, write `200000`.
+With the default limit, a session in this list has until about 92%. If you moved the limit with `/autocompact 500k`, write `500000`. That size counts only for the model you set it on, and `/autocompact` without a number shows the one you have now. For Opus 4.6 and Sonnet 4.6 without the 1M window, write `200000`.
 
 ## From the row to the window
 
@@ -85,7 +85,7 @@ The folder is enough if each session has its own. For two in the same folder, ty
 
 ## Who gets a row
 
-tokenmeter goes by the time of the last write to the log, not by open windows. A session that you closed ten minutes ago is still listed, but `rows.sh` doesn't show it. One that has waited for you since before lunch isn't. `rows.sh` still names it while it runs, so go there and type `/context`.
+tokenmeter goes by the time of the last write to the log, not by open windows. A session that you closed ten minutes ago still has a row, but `rows.sh` doesn't show it. A session that has waited for you since before lunch has no row, but `rows.sh` names it while it runs, so go there and type `/context`.
 
 The tokens are those of the last request. Right after a `/compact` you still see the old, high number, until Claude answers again. `no_recent_usage` means that tokenmeter found no request near the end of the log, for example because you haven't asked anything yet. Claude's subagents don't get rows.
 
@@ -99,11 +99,11 @@ Codex  023722fb6c87   <1m   207k   258k          80.0% -
 Codex  d92985b15978    6m  64.6k   258k          25.0% -
 ```
 
-`incomplete: Codex` below the table means that tokenmeter read only the 14 newest day folders. An older Codex session that you still use isn't in the list. Kimi rows are like Claude's: tokens, and no percent.
+`incomplete: Codex` below your table means that tokenmeter didn't read every Codex log. One cause is its limit: the 14 newest day folders. An older Codex session that you still use then isn't in the list. Kimi rows are like Claude's: tokens, and no percent.
 
 ## Try it on what's open now
 
-You need Node 22 or later, and `jq` for the percent and the script. There's nothing to set up, because the logs are already there:
+You need Node 22 or later, and `jq` for the percent and the script:
 
 ```bash
 npm install --global @dean0x/tokenmeter@0.16.0

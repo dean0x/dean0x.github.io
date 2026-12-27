@@ -15,7 +15,7 @@ tags: [tokenmeter, claude-code, codex, limits]
 draft: false
 ---
 
-Will your week last? Take the percentage that you've used, divide it by the hours since the week began, and multiply by 168. With 62% after three days that's 145%, so at this speed the limit comes about two days before the reset.
+Three days into the week, 62% of your weekly limit is gone. Will the rest last? Divide the percentage by the hours since the week began, and multiply by 168. That's 145%, so at this speed the limit comes about two days before the reset.
 
 You can do that by hand, with `/usage` in Claude Code and `/status` in Codex. With two subscriptions it's two programs, two weeks that start on different days, and a five-hour limit on top. [tokenmeter](https://github.com/dean0x/tokenmeter) shows you in one place where your limits stand and when each week runs out. It's a command line tool of mine that gets the numbers from both programs:
 
@@ -53,7 +53,7 @@ After the first `tokenmeter collect`, the line ends with a count of today's Clau
 
 ## Where the percentages come from
 
-It doesn't guess the percentages from tokens. Both programs already know them.
+tokenmeter doesn't guess the percentages from tokens. Both programs already know them.
 
 Claude Code hands them to its status line command, as part of a JSON text. So tokenmeter has to be that command, or stand in front of the one you have. Without this, it knows nothing about your Claude limit.
 
@@ -71,7 +71,7 @@ The table has the limit for the whole plan. If your Claude plan also has a weekl
 
 ## When to believe the forecast
 
-It's the formula from the top and nothing else: the latest percentage, and the guess that you go on like that. So it counts on you to work through every night and weekend.
+The forecast is the formula from the top and nothing else: the latest percentage, and the guess that you go on like that. So it counts on you to work through every night and weekend.
 
 If you don't, it's off in a way that you can predict. With 14% on each of five working days, starting on Monday, you'd end the week at 70%. At the end of each of those days the forecast says 98%, and it only starts to fall on Saturday. So with a free weekend still ahead of you, the real number will be lower. With the weekend already behind you, it'll be higher.
 
@@ -100,3 +100,5 @@ If Claude Code can't find the command, write the full path. If you already have 
 After the next reply from Claude, run `tokenmeter collect` once, and then `tokenmeter status`. Before the first `collect`, `status` only gives you an error. The setup page has [a line for cron](https://github.com/dean0x/tokenmeter/blob/main/docs/setup.md#keep-the-numbers-fresh) that runs `collect` and `hud` every five minutes.
 
 `collect`, `status` and the status line read files on your disk and make no network requests. `tokenmeter hud` can lead to some, because it starts a refresh in the background. By default, that refresh can run two programs, if you have them. The Codex CLI asks OpenAI for the current limits, and `tokenmeter config app_server off` stops it. `grok` asks its own service, and `tokenmeter config grok_limits off` stops that.
+
+The next time you wonder if your week will last, `tokenmeter status` does the math.

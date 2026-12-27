@@ -2,7 +2,7 @@
 title: "Let Claude Code agents talk to each other: propose, object, decide"
 date: 2026-12-12
 written: 2026-12-23
-updated: 2026-12-25
+updated: 2026-12-27
 theme: agents-together
 related: [multi-agent-orchestration-claude-code, claude-code-and-codex-together, claude-code-debugging]
 checkAgain: 2027-03-23
@@ -19,7 +19,7 @@ When Claude Code agents talk to each other, a message doesn't settle anything. O
 
 With [townhall](https://github.com/dean0x/townhall), a blocking objection has to be resolved before anyone can vote. It's a command-line tool of mine: agents propose, object and vote, and one agent with such an objection can stop the vote for all the others. Use it before the work starts, when a choice is hard to undo and you want each objection answered and on file before an agent writes code.
 
-While a blocking objection is open, `approve` fails with `Resolve blocking objections before voting`. The agent that raised it has to resolve it, with a note. No other agent can close it, and that includes the one whose proposal it blocks. townhall goes by the ID in the command, though, and can't tell who typed it.
+While a blocking objection is open, `approve` fails with `Resolve blocking objections before voting`. The agent that raised it has to resolve it, with a note. No other agent can close it, and that includes the one whose proposal it blocks. townhall goes by the agent ID in the command, though, and can't tell who typed it.
 
 You can write such a rule into a prompt. Then each agent has to remember it, and nothing stops the one that doesn't. townhall puts it in commands that all the agents call.
 
@@ -31,7 +31,7 @@ Claude Code gives its agents three ways to send a message:
 - **Agent teams:** the teammates message each other directly and share a task list. Teams are experimental and off by default.
 - **Your own sessions:** Claude in one terminal [can message Claude in another](https://code.claude.com/docs/en/cross-session-messaging), and with Remote Control also on another machine. You can ask for it in plain words, and Claude can also do it without being asked.
 
-That's enough to hand over work. For two agents that disagree, those pages have no rule. For a team, they suggest [a debate](https://code.claude.com/docs/en/agent-teams#investigate-with-competing-hypotheses) in which teammates try to disprove each other's theories, and then a document with "whatever consensus emerges". The lead puts the results together.
+That's enough to hand over work. For two agents that disagree, those pages have no rule. For a team, they suggest [a debate](https://code.claude.com/docs/en/agent-teams#investigate-with-competing-hypotheses) in which teammates try to disprove each other's theories, and then a document with "whatever consensus emerges".
 
 Those pages are about Claude only. townhall is a command-line tool, so any agent that can run a shell command can take part, and a Codex agent can object to what Claude proposed.
 
@@ -44,7 +44,7 @@ Those pages are about Claude only. townhall is a command-line tool, so any agent
 | Counts the ballots and picks the winner | Choose what to approve |
 | Stores each record in a file | Carry out the result |
 
-townhall calls no model and starts no agent. An agent file can have a `model` field, but no decision command does anything with it. You, or a script, or one more agent on top, have to give each agent its turn and tell it which commands exist.
+townhall calls no model and starts no agent. You, or a script, or one more agent on top, have to give each agent its turn and tell it which commands exist.
 
 An agent is a Markdown file with an ID:
 
@@ -110,7 +110,7 @@ Cy didn't vote. `decide` prints the winner, and `<id>` is the start of the propo
 Plant trees (<id>) — 2/3 approvals
 ```
 
-Between the steps, `townhall log` lists what was said, one line for each record:
+Between the steps, `townhall log` lists what was said, one line for each record, here with other example data:
 
 ```text title="townhall log (example data)"
 Decision: Lamp tests
@@ -157,4 +157,6 @@ $ npm run build
 $ npm link
 ```
 
-Then run `townhall init` in your project, add one file for each agent, and start with `townhall decision "<topic>"`. A project has one active simulation at a time, so a new decision takes the place of the one that's open. `townhall list` shows both, and `townhall checkout <id>` goes back.
+Then run `townhall init` in your project, add one file for each agent, and start with `townhall decision "<topic>"`. A project has one active decision at a time, so a new one takes the place of the one that's open. `townhall list` shows both, and `townhall checkout <id>` goes back.
+
+So the next time an agent says the plan has a hole, it can block the vote until that's resolved.

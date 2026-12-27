@@ -1,6 +1,7 @@
 ---
 title: "How to make a coding agent review its own code before you have to read it"
 date: 2026-12-25
+updated: 2026-12-27
 theme: review-and-quality
 related: [how-to-review-a-branch-with-a-coding-agent, claude-code-says-tests-passed, multi-agent-orchestration-claude-code]
 checkAgain: 2027-03-25
@@ -32,7 +33,7 @@ Claude Code has commands for parts of this: [`/code-review --fix`](https://code.
 
 ## What it repairs, and what it leaves to you
 
-For a test, five faults went into a small change on purpose, and the two test cases that would have caught some of them came out. The change is the first part of a text table for [tokenmeter](https://github.com/dean0x/tokenmeter), my tool that counts what your coding agents use, in a copy of the project. (The released tokenmeter doesn't have this table.) The type check and all 10 tests of the change still passed. A fresh agent got this recipe and one sentence that named the plan, without a word about the faults. It found all five, and this is from its report:
+For a test, five faults went into a small change on purpose, and the two test cases that would have caught some of them came out. The change is the first part of a text table for [tokenmeter](https://github.com/dean0x/tokenmeter), my tool that counts what your coding agents use, in a copy of the project. The type check and all 10 tests of the change still passed. A fresh agent got this recipe and one sentence that named the plan, without a word about the faults. It found all five, and this is from its report:
 
 ```text title="From the report of the test run, shortened" nonum wrap
 Result: OPEN, 1 open point (minor; stored data cannot cause it today)
@@ -58,7 +59,7 @@ On the same change without the faults, the recipe found nothing to repair and ch
 
 ## Six questions, in this order
 
-The first one is the most important: does the code do everything that you asked for, and nothing else? Then come parts that only pretend to work, strange input, errors halfway, everything that uses the changed code, and tests that would pass without the change.
+The recipe has six questions, and the first is the most important: does the code do everything that you asked for, and nothing else? Then come parts that only pretend to work, strange input, errors halfway, everything that uses the changed code, and tests that would pass without the change.
 
 An agent that has just written the code tends to remember what it meant. So if your tool can start a second agent, the recipe gives these questions to a fresh one. It gets your request and the diff, without the story of how it came about. It only reports, and the first agent decides and repairs.
 
@@ -118,7 +119,7 @@ STOP. Ask what to do with the open points, and if you should commit. Name the fi
 
 ## What it doesn't replace
 
-This is a repair of the agent's own work, and it ends with changed code. For a branch that you want to merge, take the [review recipe](/posts/how-to-review-a-branch-with-a-coding-agent/) in a new session after it. That one changes nothing and gives you the whole list.
+The self-check repairs the agent's own work, and it ends with changed code. For a branch that you want to merge, take the [review recipe](/posts/how-to-review-a-branch-with-a-coding-agent/) in a new session after it. That one changes nothing and gives you the whole list.
 
 ## The series: recipes for your agent
 

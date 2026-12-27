@@ -2,7 +2,7 @@
 title: "Claude Code in a large codebase: let it read what a file offers, not every line"
 date: 2025-10-15
 written: 2026-12-23
-updated: 2026-12-25
+updated: 2026-12-27
 theme: context
 related: [claude-code-grep-vs-lsp, skim-token-budget-cap-what-a-read-costs, skim-symbol-read-one-declaration]
 checkAgain: 2027-03-23
@@ -19,7 +19,7 @@ import Clip from '@post/Clip.astro';
 import clip from '../assets/skim/signatures.mp4?url';
 import poster from '../assets/skim/signatures-poster.webp?url';
 
-In a large codebase, let Claude Code look at what the files offer before it reads one of them in full. Here's the source folder of a compiler, 94 Rust files with 81,395 lines:
+An agent that only wants to call a function needs the name, the parameters and the return type. It doesn't need every line that runs behind them, and in a large codebase those add up. So let Claude Code look at what the files offer before it reads one in full. Here's the source folder of a compiler, 94 Rust files with 81,395 lines:
 
 | What the agent reads | Tokens | Smaller by |
 | --- | ---: | ---: |
@@ -27,7 +27,7 @@ In a large codebase, let Claude Code look at what the files offer before it read
 | everything except the function bodies | 283,961 | 63% |
 | function signatures only | 60,820 | 92% |
 
-An agent that only wants to call a function needs the name, the parameters and the return type. It doesn't need every line that runs behind them. The signatures tell it what exists and where. Then it opens the one file that it needs, whole. A big context window doesn't change that: a focused context [gets you better answers and costs less](https://code.claude.com/docs/en/best-practices).
+The signatures tell the agent what exists and where. Then it opens the one file that it needs, whole. A big context window doesn't change that: a focused context [gets you better answers and costs less](https://code.claude.com/docs/en/best-practices).
 
 The folder is `crates/mds-core/src` in [Markdown Script](https://github.com/dean0x/markdown-script). The view comes from [skim](https://github.com/dean0x/skim). I made it so that a coding agent can see the shape of a whole codebase for a fraction of the tokens, and it takes one command:
 
@@ -53,9 +53,7 @@ The [official guide for large codebases](https://code.claude.com/docs/en/large-c
 
 ## What a view can hide
 
-The comment says 500 bytes. The code reads 512.
-
-Both are in `frontmatter.ts`, a 64-line file in Markdown Script that decides which files are templates. Read the file through a view that cuts the function bodies, and you get the comment's number. So a view like this is for finding a function, and it's the wrong thing to read before you change one.
+A shortened view can mislead. In `frontmatter.ts`, a 64-line file in Markdown Script that decides which files are templates, a comment says 500 bytes and the code reads 512. Read the file through a view that cuts the function bodies, and you get the comment's number. So a view like this is for finding a function, and it's the wrong thing to read before you change one.
 
 ## The default view
 
@@ -88,7 +86,7 @@ export function shouldTransform(id: string): boolean | Promise<boolean>  {...}
 [skim] 653 tokens → 229 tokens (64.9% reduction)
 ```
 
-That's structure mode. Imports, comments, types and signatures stay, and each function body turns into `{...}`.
+That's structure mode.
 
 `--mode=signatures` goes further and keeps nothing but the functions:
 
@@ -160,4 +158,4 @@ $ skim src/app.ts --mode=signatures
 $ skim src/app.ts --mode=full
 ```
 
-The last one prints the whole file, and it's the one to use before an edit. The package is called `rskim` on npm and crates.io, and the command is `skim`.
+The package is called `rskim` on npm and crates.io, and the command is `skim`. The views show what a file offers. Before an edit, use the last command, which prints the whole file.

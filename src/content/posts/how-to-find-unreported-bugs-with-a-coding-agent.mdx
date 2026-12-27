@@ -1,6 +1,7 @@
 ---
 title: "How to find bugs that nobody has reported yet, with a coding agent"
 date: 2026-12-25
+updated: 2026-12-27
 theme: review-and-quality
 related: [how-to-review-a-branch-with-a-coding-agent, claude-code-debugging, ai-code-review-false-positives]
 checkAgain: 2027-03-25
@@ -32,7 +33,7 @@ If you already have an error message or a wrong result, this is the wrong recipe
 
 ## First, it says what's right
 
-An agent can't call something wrong if it doesn't know what right is. So the first stop is about that. In a test, a fresh agent got this recipe, the code of [tokenmeter](https://github.com/dean0x/tokenmeter), my tool that counts what your coding agents use, and the sentence "look for bugs in this project". It came back without a single bug, but with this:
+An agent can't call something wrong if it doesn't know what right is, so it first shows you what it assumes, and stops. In a test, a fresh agent got this recipe, the code of [tokenmeter](https://github.com/dean0x/tokenmeter), my tool that counts what your coding agents use, and the sentence "look for bugs in this project". It came back without a single bug, but with this:
 
 ```text title="From the first stop of the test run, shortened" nonum wrap
 What I assume it should do
@@ -48,13 +49,13 @@ My own assumptions, not written down:
 [...]
 ```
 
-Read the second group with care. If one of these is wrong, you'd get "bugs" that work as planned, or miss real ones. Correcting it takes one sentence now.
+Read the second group with care. If one of these is wrong, you'd get "bugs" that work as planned, or miss real ones.
 
 The same stop named the files. The agent had put the 41 source files into three groups, and first came the code that can lose or change data. It proposed 12 of those files, and got a yes for five.
 
 ## A bug that shows no error
 
-Codex writes each session into a folder with the date on which it started. If you resume that session weeks later, the new lines go into the same old file. In tokenmeter, the command `collect` reads those files, and it only looked back to 7 days before the start of the month. Here is what the agent wrote about that:
+The agent found a bug in how tokenmeter counts Codex sessions. Codex writes each session into a folder with the date on which it started. If you resume that session weeks later, the new lines go into the same old file. tokenmeter's command `collect` reads those files, and it only looked back to 7 days before the start of the month. Here is what the agent wrote:
 
 ```text title="From the bug list of the test run, shortened" nonum wrap
 ### B-1, HIGH, READ, src/collect.ts:547: a Codex session that goes on into a new month is not counted any more
@@ -70,7 +71,7 @@ The agent had found it by reading alone, so the entry says READ, not SHOWN. A te
 
 ## How sure is each one?
 
-Each entry in the file has one of three marks, and they tell you what to do next:
+Each entry in the bug list has one of three marks, and they tell you what to do next:
 
 | Mark | What the agent did | What you do |
 | --- | --- | --- |
@@ -80,11 +81,11 @@ Each entry in the file has one of three marks, and they tell you what to do next
 
 The scripts go into a temporary folder and use invented data. The recipe forbids real data and live services for that.
 
-At the end of the file is a part that's easy to skip: where the agent looked and found nothing, and what it didn't read. An empty list for five files says nothing about the sixth.
+At the end of the list is a part that's easy to skip: where the agent looked and found nothing, and what it didn't read. An empty list for five files says nothing about the sixth.
 
 ## Why the recipe is strict
 
-- **Up to six ways to look at the same files.** One follows the values, one asks what happens when a write fails, one looks for two runs at the same time, and so on. With subagents they run side by side.
+- **Up to six ways to look at the same files.** One follows the values, one asks what happens when a write fails, one looks for two runs at the same time, and so on.
 - **Most candidates have to go.** For each one, the agent looks for the check that already prevents it. Then a fresh agent, if your tool can start one, tries to refute the serious ones and those that weren't run.
 - **Style isn't a bug.** Neither is a missing test or slow code, unless something comes out wrong because of it.
 - **No bugs is a valid result.** If the agent has to deliver some, it will.
