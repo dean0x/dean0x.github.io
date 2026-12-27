@@ -2,6 +2,7 @@
 title: "Put Antigravity on your Claude Code team, with the sign-in you already have"
 date: 2026-12-26
 written: 2026-12-27
+updated: 2026-12-27
 theme: agents-together
 related: [run-a-claude-code-subagent-on-an-openai-model, claude-code-subagent-on-kimi-cursor-or-together, claude-code-and-codex-together]
 checkAgain: 2027-02-27
@@ -14,19 +15,23 @@ tags: [subswitch, claude-code, antigravity, subagents]
 draft: false
 ---
 
-Antigravity sits in one terminal and Claude Code in another, and you carry the text between them. With one line in an agent file, Antigravity comes over and works as a subagent of Claude Code:
+Claude has finished a branch, and you'd like a model from another company to look for what Claude missed. Antigravity could do that, but it sits in another terminal, so you carry the text over and the answer back.
+
+With one line in the file that describes a subagent, Antigravity does that review inside Claude Code:
 
 ```yaml title="One line in .claude/agents/<name>.md"
 model: agy:hydrogen
 ```
 
-This agent now runs on your Antigravity plan, and the free one will do. Your conversation and all the other agents stay on Claude. The relay starts `agy`, Google's command-line program for Antigravity, and `agy` uses its own sign-in, so you need no second login and no API key.
+This agent then runs on your Antigravity plan, and the free one will do. Your conversation and all the other agents stay on Claude.
 
-The best first job for it is a review. Claude wrote the code, so let a model from another company look for what Claude missed.
+What connects the two is [subswitch](https://github.com/dean0x/subswitch), my relay that puts other companies' models on your Claude Code team. It runs on your machine, reads the model name in each request and sends it to the right place. For the name above, it starts `agy`, Google's command-line program for Antigravity. `agy` uses its own sign-in, so you need no second login and no API key.
 
-The part in the middle is [subswitch](https://github.com/dean0x/subswitch), my relay that puts other companies' models on your Claude Code team. It runs on your own machine, reads the model name in each request and sends it to the right place. The Antigravity route is new and still experimental. It passed its check against the real service with `agy` 1.6.4 on a Mac. That check had the route written into the config file. The start without an entry, as you see it here, has only been tested with a simulated `agy`.
+Before you start: what the agent reads goes to Google, and the route to Antigravity is still experimental. It passed its check against the real service with `agy` 1.6.4 on a Mac, but with an entry for it in subswitch's config file. The way shown here has no such entry and has only been tested with a simulated `agy`.
 
 ## A reviewer in one file
+
+The whole reviewer is one Markdown file, and its `model` line sends it to Antigravity:
 
 ```markdown title=".claude/agents/antigravity-reviewer.md"
 ---
@@ -40,11 +45,13 @@ Review the changes on this branch. Report only bugs you can prove,
 each with the file, the line and an input that shows it.
 ```
 
-Then ask for it like for any other subagent: "Use the antigravity-reviewer agent on this branch."
+Then ask for it like any subagent: "Use the antigravity-reviewer agent on this branch."
 
-It reads your files and runs commands through Claude Code, so your permission rules and your hooks count for it too. Antigravity also has tools of its own, such as a web search. The relay tells it to leave those alone, and if it tries one anyway, the turn ends with an error. The stop can come late, though, so a tool may already have run by then.
+The reviewer reads your files and runs commands through Claude Code, so your permission rules and your hooks count for it too. Antigravity also has tools of its own, such as a web search. The relay tells it to leave those alone, and if it tries one anyway, the turn ends with an error, but a tool may already have run by then.
 
 ## Three names, two of them on a paid plan
+
+The name in that file, `agy:hydrogen`, works on every Antigravity plan. The other two don't:
 
 | Write this | You need |
 | --- | --- |
@@ -52,13 +59,21 @@ It reads your files and runs commands through Claude Code, so your permission ru
 | `agy:neon` | a paid plan |
 | `agy:carbon` | a paid plan |
 
-`agy models` shows what your account has. The review itself uses your Antigravity limit. Claude only spends tokens on giving the task and reading the report.
+`agy models` shows what your account has. The review itself uses your Antigravity limit, and Claude only spends tokens on giving the task and reading the report.
+
+## Two clocks to keep in mind
+
+Whichever name you write, the whole job has ten minutes. A single command has two and a half, and if Claude Code asks you for permission first, your answer has to come in that time too. After that, the agent stops with an error.
+
+So give it one branch of a normal size, allow the commands it needs beforehand, and leave the long test suite to Claude. It doesn't take images either.
 
 ## Google gets what the agent sees
 
-That's the full text of its requests: your task, your `CLAUDE.md`, the descriptions of the tools and everything it reads. [Google's terms](https://antigravity.google/terms) say that it can use this to improve its products, and that people who work for Google may look at it. For the first part there's a switch: type `/config` in `agy` and turn off Enable Telemetry. The terms don't say that this keeps people from looking, so don't give it code that Google mustn't see.
+To review your code, the agent has to read it, and the full text of its requests goes to Google: your task, your `CLAUDE.md`, the descriptions of the tools and everything it reads. [Google's terms](https://antigravity.google/terms) say that it can use this to improve its products, and that people who work for Google may look at it. For its products there's a switch: type `/config` in `agy` and turn off Enable Telemetry. The terms don't say that this keeps people from looking, so don't give it code that Google mustn't see.
 
-The route is on without a setting, also for agent files that you didn't write. If you clone a repo that has one with an `agy:` line, connect it to the relay and that agent starts, its text goes to Google with your sign-in. Nothing asks you first. `subswitch doctor` shows such files:
+The route is on without a setting, so this is also true for agent files that you didn't write. If you clone a repo that has one with an `agy:` line and connect it to the relay, that agent's text goes to Google with your sign-in as soon as it starts. Nothing asks you first.
+
+`subswitch doctor` shows such files. Here, `auto (no block)` means that the route is on without an entry in the config:
 
 ```console title="subswitch 0.18.0, path shortened, other lines left out"
 $ subswitch doctor
@@ -66,29 +81,23 @@ $ subswitch doctor
   agent model:        info "[...]/.claude/agents/antigravity-reviewer.md": model "agy:hydrogen" uses your agy sign-in in auto mode. Set providers.agy.enabled to false to turn it off.
 ```
 
-It doesn't look into settings files, so check those yourself. If you don't want the route at all, this turns it off for every project:
+`doctor` doesn't look into settings files, so check those yourself for an `agy:` name. If you don't want the route, this turns it off for every project:
 
 ```json title="~/.config/subswitch/config.json"
 { "providers": { "agy": { "enabled": false } } }
 ```
 
-If the file has other settings, add only the `agy` part to `providers`. The relay that devflow starts has a config of its own, so there the command is `npx devflow-kit proxy --provider agy --off`.
+If the file has other settings, add only the `agy` part to `providers`. If [devflow](https://github.com/dean0x/devflow) starts your relay, it has its own config, and the command is `npx devflow-kit proxy --provider agy --off`.
 
 ## Does Google allow it?
 
-The terms name this case. You may call the unmodified Antigravity "as a tool or subagent from another harness". You may not take its sign-in into other software, or use it as a bare model behind someone else's agent.
+Google's terms name this case, where another program uses Antigravity for you. You may call the unmodified Antigravity "as a tool or subagent from another harness", a harness being a program like Claude Code. You may not take its sign-in into other software, or use it as a bare model behind someone else's agent.
 
 subswitch starts the `agy` that you installed, leaves it as it is, and never reads its sign-in. Google can still see that differently, and then it's your Antigravity account that's at risk. If you can't do without that account, weigh that first.
 
-## Two clocks to keep in mind
-
-The whole job has ten minutes. A single command has two and a half, and if Claude Code asks you for permission first, your answer has to come in that time too. After that, the agent stops with an error.
-
-So give it one branch of a normal size, allow the commands it needs beforehand, and leave the long test suite to Claude. It doesn't take images either.
-
 ## Set it up
 
-You need Node 22.15 or a later 22, or 24 and up, and a Claude subscription in Claude Code. Get `agy` with [Google's installer](https://antigravity.google/docs/getting-started?tab=cli), because the relay doesn't accept the one from Homebrew. Start `agy` once and sign in. Then, in your project folder:
+If the data and the risk are fine with you, you need Node 22.15 or a later 22, or 24 and up, and a Claude subscription in Claude Code. Get `agy` with [Google's installer](https://antigravity.google/docs/getting-started?tab=cli), because the relay doesn't accept the one from Homebrew. Start `agy` once and sign in. Then, in your project folder:
 
 ```bash
 npm install -g subswitch
@@ -96,10 +105,10 @@ subswitch init
 subswitch serve --detach
 ```
 
-`init` connects Claude Code in this project to the relay. If you started an older subswitch yourself and it's still running, run `subswitch stop` before the last line.
+`init` connects Claude Code in this project to the relay, and `serve` starts it. If an older subswitch that you started is still running, run `subswitch stop` before that last line.
 
-If you use [devflow](https://github.com/dean0x/devflow) with its relay, skip these three commands. From 3.36.0 on, devflow brings a relay that has this route, and your reviewer file works as it is. It's on for every project, so an agent file in a cloned repo needs no connection either. For one of devflow's own agents, [pick the model in devflow](/posts/devflow-agents-on-several-providers/).
+From now on, Claude's own requests from this project go through the relay too, so it has to keep running. Anthropic [doesn't support](https://code.claude.com/docs/en/gateways) sending Claude Code to other companies' models, so if something breaks, that's between you and the relay.
 
-From now on, Claude's own requests from this project go through the relay as well, so it has to keep running. Anthropic [doesn't support](https://code.claude.com/docs/en/gateways) sending Claude Code to other companies' models, so if something breaks, that's between you and the relay.
+If you use devflow with its relay, skip the three commands. From 3.36.0 on, devflow brings a relay that has this route, and your reviewer file works as it is. The route is on for every project there, so an agent file in a cloned repo needs no connection either. For one of devflow's own agents, [pick the model in devflow](/posts/devflow-agents-on-several-providers/).
 
-Save the reviewer file, open a new Claude Code session, and give it the last branch that Claude finished.
+Now save the reviewer file, open a new Claude Code session, and give it the last branch that Claude finished. The answer comes to you there, with no text to carry over.

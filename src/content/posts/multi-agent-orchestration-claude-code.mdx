@@ -2,7 +2,7 @@
 title: "Multi-agent orchestration in Claude Code: which agents can you leave out?"
 date: 2026-10-16
 written: 2026-12-23
-updated: 2026-12-25
+updated: 2026-12-27
 theme: agents-together
 related: [claude-code-subagent-model, ai-code-review-bottleneck, claude-code-agents-talk-to-each-other]
 checkAgain: 2027-03-23
@@ -15,54 +15,52 @@ tags: [devflow, claude-code, code-review]
 draft: false
 ---
 
-In my own chain of Claude Code agents, one agent made no fix that mattered in 70 runs. You can leave out an agent like that. But you only find it when you count what each one did, because the names and the labels don't tell you.
+In a chain of Claude Code agents, each one has a job that sounds useful. One writes the code, one makes it cleaner, and several review it. Each one also costs money. So which ones can you leave out? The names don't tell you, and neither do the labels on what they find. You only find out when you count what each agent did.
 
-The one with zero out of 70 is called Polish. Its job is to read the code that another agent just wrote and make it cleaner, and in a third of those runs it changed nothing at all. So I took it out of the default. The useful part of its checklist went into the rules of the agent that writes the code, as one line.
+In my own chain, that count found an agent called Polish. Its job is to clean up the code that another agent just wrote. In 70 runs it made no fix that mattered, and in a third of them it changed nothing at all. So I took it out of the default.
 
-That chain is [devflow](https://github.com/dean0x/devflow). It takes a change from your plan to a pull request that's been tested and checked, and it's my meta harness for Claude Code. Agents add up in such a chain: our median full task runs 46 of them, and [each one is on the bill](/posts/claude-code-agent-teams-cost/).
-
-Claude Code has [five ways](https://code.claude.com/docs/en/agents) to run tasks in parallel: subagents, agent view, agent teams (off by default), projects and dynamic workflows. A workflow is a script, and you can [save it as a command](https://code.claude.com/docs/en/workflows) that runs the same steps on every branch. devflow is a chain that's already built. The question in the title fits all of them.
-
-In devflow, you pick how many checks you want with one of three levels. `full` runs every one, `standard` is the default, and `lean` runs the fewest.
+The chain is [devflow](https://github.com/dean0x/devflow), my meta harness for Claude Code. It takes a change from your plan to a pull request that's been tested and checked. Our median full task runs 46 agents, and [each one is on the bill](/posts/claude-code-agent-teams-cost/). Here's what the count said about the reviewers, what devflow now leaves out and what it always runs, and how to do the same with your own agents.
 
 ## Which reviewers found the severe bugs
 
-You can ask the same about the reviewers. `/devflow:code-review` sends out several agents, each with one focus. In 13 of our reviews, all of large pull requests, they marked 189 findings as critical or high.
+With Polish, there were fixes to count. A reviewer gives you findings instead, with a label that says how bad each one is. `/devflow:code-review` sends out several reviewers, each with one focus, such as security or documentation. In 13 of our reviews, all of large pull requests, they marked 189 findings as critical or high.
 
-The label is only the reviewer's opinion, so a sample was also sorted by what the defect really was. 67 findings in it were severe: a bug you can reach, a check that passes when it should fail, a test that tests nothing. Here are two groups of three reviewers:
+But the label is only the reviewer's opinion, so a sample was also sorted by what the defect really was. 67 findings in it were severe: a bug you can reach, a check that passes when it should fail, a test that tests nothing. Here are two groups of three reviewers, and the two counts disagree about them:
 
 | Reviewers | Marked critical or high (of 189) | Really severe (of 67) |
 | --- | ---: | ---: |
 | Security, Testing, Reliability | 54 | 45 |
 | Security, Documentation, Consistency | 72 | 19 |
 
-If you go by the labels, you keep the second group. It has more findings that sound bad, and fewer than half as many that are.
+If you go by the labels, you keep the second group, because it has more findings that sound bad. But it has fewer than half as many that are.
 
-TypeScript and Dependencies made 6 of the 189 together, so the default leaves TypeScript out, and starts Dependencies only when a file like `package.json` changed.
+Two other reviewers hardly got even the labels: TypeScript and Dependencies together made 6 of the 189. So the default leaves TypeScript out, and starts Dependencies only when a file like `package.json` changed.
 
 ## What each level drops
 
-For a normal code change:
+You can change that default with one of three levels. `full` runs nearly every check, `standard` is the default, and `lean` runs the fewest.
+
+The table shows what that means for a normal code change. `plan` and `implement` make the plan and the code, `code-review` looks for problems, and `resolve` fixes what the review found. `lean` differs from `standard` in only two rows:
 
 | Command | `full` | `standard` | `lean` |
 | --- | --- | --- | --- |
-| `/devflow:plan` | two rounds of four explorers, four agents that look for gaps, three planners | two explorers, two gap agents, one planner | same as `standard` |
+| `/devflow:plan` | two rounds of four agents that explore the code, four that look for gaps, three planners | two that explore, two that look for gaps, one planner | same as `standard` |
 | `/devflow:code-review` | every focus | no TypeScript focus, and Dependencies only if a file like `package.json` changed | Security, Testing and Reliability |
 | `/devflow:implement`, Polish | runs | off | off |
 | `/devflow:implement`, check against the request | up to two rounds of fixes, each checked again | one check, one round of fixes, a second check only for security points | same as `standard` |
 | `/devflow:implement`, self-review | runs | runs | skipped if only the README, the changelog or Markdown files in `docs/` changed |
 | `/devflow:resolve`, Polish | runs | off | off |
-| `/devflow:resolve`, fixes | everything that triage marks as "fix now" | security, critical and high findings; from 80% confidence, medium ones that are severe or only need a text change; below 80%, medium and low ones with a real effect | same as `standard` |
+| `/devflow:resolve`, fixes | everything that its Triage agent sorts under "fix now" | security, critical and high findings, but only some of the medium and low ones | same as `standard` |
 
-Two notes on `/devflow:resolve`. A fault that was there before your branch isn't fixed at `standard` or `lean`, unless it's a security finding. And the real findings that stay unfixed are listed in a summary file on your machine. With compliance on, they also go into one backlog issue, except the ones with the verdict No Effect.
+The last row means that at `standard` and `lean`, real findings can stay unfixed, and a fault that was there before your branch does, unless it's a security finding. They're listed in a summary file on your machine. If you've turned on a compliance framework in devflow, they also go into one backlog issue, except the ones that were judged to have no effect.
 
-`lean` also adds something. If your project has a script named `lint-pack`, the validation step runs it at that level. It's your script, and devflow has a template for it that you can copy.
+For a small fix, `/devflow:plan` can propose the depth `small`, with fewer agents than any level, and you confirm it or change it. And `lean` has one check of its own: it runs your project's `lint-pack` script, if there is one. devflow has a template for it.
 
-`/devflow:plan` has a dial of its own. For a small fix it can propose the depth `small`, with fewer agents than any level, and you confirm it or change it.
+So a lot can go, but some checks don't depend on the level.
 
 ## What stays
 
-These run at every level:
+These checks run at every level:
 
 - the Security focus in `/devflow:code-review`, for docs and lockfiles too
 - the search for security gaps in `/devflow:plan`, and the review of the finished design
@@ -70,13 +68,15 @@ These run at every level:
 - the build, the type check, the linter and the tests, then the scenario tests, then the wait for CI
 - the rule in `/devflow:resolve` that a security finding is fixed or handed to you, even a small or an old one
 
-If you've turned on a compliance framework, that focus keeps its own trigger at every level. It also keeps the self-review on for docs.
+With a compliance framework on, the review for it isn't tied to the level either, and the self-review runs for docs too.
+
+What's left to decide is how much you're ready to miss.
 
 ## When to pick which
 
-The three focuses for `lean` are the first group in the table above. They had 45 of the 67 severe findings, about two thirds, so in those reviews, `lean` would've missed about a third. Take it for the changes where you can live with that.
+At `lean`, a code change gets three reviewers: Security, Testing and Reliability, the first group from the count above. They had 45 of the 67 severe findings, so in those reviews, `lean` would've missed about a third. Take it for the changes where you can live with that.
 
-Take `full` when a wrong result is expensive. It's the only level that checks the code against the whole request again after a fix. At the other two, only the security points get that, and any other wrong fix has to be caught by the build, the tests or the code review.
+Take `full` when a wrong result is expensive, because it's the only level that checks the code against the whole request again after a fix. At the other two, only the security points get that, and any other wrong fix has to be caught by the build, the tests or the code review.
 
 This sets the default for your machine:
 
@@ -84,9 +84,9 @@ This sets the default for your machine:
 $ npx devflow-kit gates --set lean
 ```
 
-A `gateLevel` in `.devflow/config.json` inside a repo wins over it, and if neither is there, it's `standard`. The setting is personal. A `gateLevel` in the team's `project.json` is ignored, also in a repo with compliance on, so agree on a level with your team. Each report names the one that it ran at.
+For a single repo, a `gateLevel` in its `.devflow/config.json` wins over that. If you set neither, you get `standard`. The setting is personal. A `gateLevel` in the team's `project.json` is ignored, even in a repo with compliance on, so agree on a level with your team. Each report names the one that it ran at.
 
-If you mistype the level, you get every check. Here's a config file with `Lean`, with a capital L:
+If you mistype the level, you get `full`. Here's a config file with `Lean`, with a capital L. Look at the line `Effective`:
 
 ```console title="gateLevel is Lean"
 $ devflow gates --status
@@ -101,10 +101,14 @@ $ devflow gates --status
 ▲  gateLevel in .devflow/config.json is not one of full, standard, lean, so full is in effect. The value is not shown.
 ```
 
+The last line says why. The levels belong to devflow, but the count works without it.
+
 ## Which of your agents would you miss?
 
-You can do the same with any agent in your own setup. Go through its last 20 runs and put each one in a column: changed nothing, changed the style, fixed something that matters. If the third column is empty, take the agent out of the default, unless it looks for something rare and expensive, like a security hole.
+Claude Code has [five ways](https://code.claude.com/docs/en/agents) to run tasks in parallel: subagents, agent view, agent teams (off by default), projects and dynamic workflows. A workflow is a script, and you can [save it as a command](https://code.claude.com/docs/en/workflows) that runs the same steps on every branch. Whichever you use, you can count what each agent did.
 
-If you have a set of test tasks, [Anthropic's version of this](https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop) gives you a score. Run them with the subagent, then with its job moved into the main agent, and keep the subagent only if the second run scores worse. Ten tasks are enough to start, but run each one more than once. Look at which ones flip, too: in Anthropic's own sample, the merged version was faster and broke a process that had passed before, and that showed up in only one run out of two.
+Take one agent, go through its last 20 runs and put each run in a column: changed nothing, changed the style, fixed something that matters. If the third column is empty, take the agent out of the default, unless it looks for something rare and expensive, like a security hole.
 
-Whatever you take out, put the one thing it was good at into the prompt of the agent before it.
+If you have a set of test tasks, [Anthropic's version of this](https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop) gives you a score. Run them with the subagent, then with its job moved into the main agent, and keep the subagent only if the second run scores worse. Ten tasks are enough to start, but run each one more than once, and look at which ones pass in one version and fail in the other. In Anthropic's own sample, the merged version was faster, but it broke a process that had passed before, and that showed up in only one run out of two.
+
+Whatever you take out, put the one thing it was good at into the prompt of the agent before it. With Polish, that was one line: the useful part of its checklist is now in the rules of the agent that writes the code.

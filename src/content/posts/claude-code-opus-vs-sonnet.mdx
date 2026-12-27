@@ -2,7 +2,7 @@
 title: "Claude Code, Opus vs Sonnet: let Opus plan and review, and Sonnet write the code"
 date: 2026-12-23
 written: 2026-12-23
-updated: 2026-12-25
+updated: 2026-12-27
 theme: limits-and-cost
 related: [reduce-claude-code-token-usage, claude-code-subagent-model]
 checkAgain: 2027-02-23
@@ -13,7 +13,9 @@ tags: [claude-code, opus, sonnet, devflow]
 draft: false
 ---
 
-Opus or Sonnet for the coding itself? My agents split it by job: Opus plans and reviews, and Sonnet writes the code, for half the price per token. In Claude Code, one command gives you a simple form of it:
+Sonnet costs half as much per token as Opus, so it's tempting to let it write all your code. But if the cheaper model leaves more bugs behind, what have you saved?
+
+My agents split the work by job: Opus plans and reviews, and Sonnet writes the code. Here's what the checks caught in 318 coding runs, what the split saves, and when to stay on Opus. In Claude Code, one command gives you a simple form of it:
 
 ```text title="In a Claude Code session"
 /model opusplan
@@ -21,26 +23,30 @@ Opus or Sonnet for the coding itself? My agents split it by job: Opus plans and 
 
 That uses Opus while you plan and Sonnet when the plan is carried out. For a subagent, put `model: sonnet` or `model: opus` into its Markdown file.
 
+Whether that pays off depends first on Sonnet's code.
+
 ## What the checks caught
 
-I have 318 coding runs from [devflow](https://github.com/dean0x/devflow), my set of commands and agents for Claude Code. In each one, an agent wrote the code and other agents checked it: the build and the tests, a few test scenarios, and a comparison with the request. These are the real bugs that they caught:
+The 318 runs come from [devflow](https://github.com/dean0x/devflow), my set of commands and agents for Claude Code. In each one, an agent wrote the code and other agents checked it: the build and the tests, a few test scenarios, and a comparison with the request. These are the real bugs that they caught, and the last column is the one to compare:
 
 | Written by | Coding runs | Real bugs caught | Per 100 runs |
 | --- | ---: | ---: | ---: |
 | Opus, mostly 5.5 | 239 | 16 | 6.7 |
 | Sonnet, mostly 5.5 | 79 | 4 | 5.1 |
 
-The two models had different tasks, the checks changed in between, and it's 20 bugs in all, so this isn't a ranking. But the checks didn't catch more per run when Sonnet wrote the code, and with either model, other agents look at it before the merge.
+So the checks didn't catch more per run when Sonnet wrote the code. The two models had different tasks, the checks changed in between, and it's 20 bugs in all, so this isn't a ranking. But with either model, other agents look at the code before the merge.
 
-Those runs are from September and October. For the 5.6 models, [Anthropic's own numbers](https://www.anthropic.com/news/claude-opus-5-6) put Opus ahead: 56% against 47% at medium effort on FrontierCode 2.0, which asks whether a maintainer would merge the change. Opus 5.5 gets 31% there. As reviewers, they're closer. In a test by [CodeRabbit](https://www.coderabbit.ai/blog/claude-opus-sonnet-5-6-code-review), which sells code reviews, Sonnet 5.6 found 3 to 5 points less of the known issues than Opus 5.6.
+Those runs are from September and October. For the 5.6 models, [Anthropic's own numbers](https://www.anthropic.com/news/claude-opus-5-6) put Opus ahead: 56% against 47% at medium effort on FrontierCode 2.0, which asks whether a maintainer would merge the change. Opus 5.5 gets 31% there, less than the new Sonnet.
+
+The first count of my own runs looked bad for Sonnet, though.
 
 ## Read a red test before you blame the model
 
-The first count looked bad for Sonnet. The build check had failed after its code 10 times out of 25, and after Opus only 10 times out of 155.
+The build check had failed after Sonnet's code 10 times out of 25, and after Opus only 10 times out of 155.
 
-Then every failure got read. Seven of Sonnet's ten weren't new bugs. The usual case was a full test suite that timed out on a busy machine, with tests that passed when they ran alone. Three were real. After Opus it was also three, in many more checks, but back then the check didn't run the full suite every time.
+Then every failure got read, and seven of Sonnet's ten weren't new bugs. The usual case was a full test suite that timed out on a busy machine, with tests that passed when they ran alone. The other three were real. After Opus it was also three, in many more checks, but back then the check didn't run the full suite every time.
 
-If you compare two models by how often the tests go red, you may be measuring your machine.
+So if you compare two models by how often the tests go red, you may be measuring your machine. That leaves the price.
 
 ## What you save with Sonnet
 
@@ -48,12 +54,18 @@ You save on the price, and hardly on the number of tokens. In an October week wh
 
 With `opusplan`, switch only once: each switch [reads the whole conversation again](https://code.claude.com/docs/en/prompt-caching) without the cache. A subagent doesn't cause that.
 
+Some work still belongs on Opus.
+
 ## When to stay on Opus
 
 The Claude Code docs [recommend Opus](https://code.claude.com/docs/en/model-config) for "most coding and other complex, multi-step work", and Sonnet for "lighter, well-scoped tasks". So if there's no plan yet, or the task is hard to cut into small steps, leave it on Opus.
 
-devflow follows the same line. Its rule is "Opus for analysis, Sonnet for execution, Haiku for I/O": the agent that writes the code ships on Sonnet, and the one that reviews it ships on Opus. The number of checks doesn't depend on which model wrote the code. [All 21 agents and their models](/posts/claude-code-subagent-model/) are in a post of their own.
+devflow follows the same line: the agent that writes the code ships on Sonnet, and the one that reviews it ships on Opus. Here are [all 21 agents and their models](/posts/claude-code-subagent-model/).
+
+As reviewers, Opus 5.6 and Sonnet 5.6 are closer than on FrontierCode: in a test by [CodeRabbit](https://www.coderabbit.ai/blog/claude-opus-sonnet-5-6-code-review), which sells code reviews, Sonnet 5.6 found 3 to 5 points less of the known issues than Opus 5.6. But none of this was measured on your code.
 
 ## Try it on your own repo
 
-Take ten tasks that are already done, so you know what the right result is, and go back to the commit before each one. Give both models the same prompt, three times each. Those 60 runs will show you a large difference between the two, if there is one, though not a small one. Then run your tests, and read every failure before you count it.
+Take ten finished tasks, so you know what the right result is, and go back to the commit before each one. Give both models the same prompt, three times each. Then run your tests, and read every failure before you count it.
+
+Those 60 runs will show you a large difference between the two, if there is one, though not a small one. My own agents stay with the split from the top: Opus plans and reviews, and Sonnet writes the code.

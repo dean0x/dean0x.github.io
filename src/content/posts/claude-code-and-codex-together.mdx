@@ -2,7 +2,7 @@
 title: "Claude Code and Codex together: at the Claude limit, Codex can take over"
 date: 2026-11-18
 written: 2026-12-23
-updated: 2026-12-25
+updated: 2026-12-27
 theme: limits-and-cost
 related: [claude-code-weekly-limit-what-will-this-task-use, run-a-claude-code-subagent-on-an-openai-model]
 checkAgain: 2027-01-23
@@ -17,13 +17,19 @@ draft: false
 
 import Aside from '@post/Aside.astro';
 
-When your Claude limit is reached, you [wait for the reset](https://code.claude.com/docs/en/interactive-mode#wait-for-a-usage-limit-to-reset) or buy usage credits, even if the Codex subscription next to it is barely used. With Claude Code and Codex together behind a small relay, the same session can carry on with a GPT model. You keep the conversation and carry on in the same window. Without it, you'd open Codex in the same folder and bring it up to date yourself.
+Your Claude limit is reached, and the Codex subscription next to it is barely used. In Claude Code, that doesn't help you: you [wait for the reset](https://code.claude.com/docs/en/interactive-mode#wait-for-a-usage-limit-to-reset) or buy usage credits. Or you open Codex in the same folder and bring it up to date yourself.
 
-The relay is [subswitch](https://github.com/dean0x/subswitch). It lets Claude Code use other subscriptions that you already pay for, such as Codex. It's a small proxy that runs on your own machine, between Claude Code and the model providers. It looks at the model name in each request and sends that request to Claude or to Codex, with the sign-in you already have for each. For the switch, you give it a list: try this one first, then that one.
+With Claude Code and Codex together behind a small relay, the same session can carry on with a GPT model instead. You keep the conversation and the window. The relay is [subswitch](https://github.com/dean0x/subswitch), a proxy that runs on your own machine, between Claude Code and the model providers. It looks at the model name in each request and sends that request to Claude or to Codex, with the sign-in you already have for each. This post shows the rule for that, when the relay switches, and what it can cost you.
+
+Two things may decide whether you want this. Anthropic [doesn't support](https://code.claude.com/docs/en/gateways) routing Claude Code to non-Claude models through any gateway, and this relay does that. The other is about your data:
+
+<Aside kind="warning" title="Where the text goes">
+After a switch to Codex, OpenAI gets the conversation and the results of the tools. That includes the pictures, also the ones from before the switch.
+</Aside>
 
 ## One rule for one model
 
-The list is a `primary` rule on a model name. This one says that Opus 5.6 runs on Claude, and on `gpt-6.2-sol` when the Claude limit is reached:
+You give the relay a list: try this one first, then that one. The list is a rule on a model name, in a few lines of JSON. This one says that Opus 5.6 runs on Claude first (`primary`), and on `gpt-6.2-sol` when the Claude limit is reached (`fallbacks`):
 
 ```json title="~/.config/subswitch/config.json"
 {
@@ -38,9 +44,11 @@ The list is a `primary` rule on a model name. This one says that Opus 5.6 runs o
 }
 ```
 
-Write the model name exactly as Claude Code sends it. A rule for `opus` doesn't match `claude-opus-5-6`, and a rule for 5.5 doesn't match 5.6 either. The list can hold up to three targets, on Codex, Kimi, Together or a local Ollama. Only Codex has had a live check so far. Kimi and Ollama also need an entry under `providers` in the same file, `"kimi": {}` or `"ollama": {}`. Without it, the relay doesn't start with a Kimi target. An Ollama target ends in an error when its turn comes, and only `subswitch doctor` warns you about that. Agents on another model need a rule of their own.
+Write the model name exactly as Claude Code sends it. A rule for `opus` doesn't match `claude-opus-5-6`, and a rule for 5.5 doesn't match 5.6 either. Agents on another model need a rule of their own. Keep the rule in your home folder: in a project folder it's refused, so a repo that you clone can't reroute your requests.
 
-You can check a rule before any request goes out. This only reads the config:
+The list can hold up to three targets, on Codex, Kimi, Together or a local Ollama, but only Codex has had a live check so far. Kimi and Ollama also need an entry under `providers` in the same file, `"kimi": {}` or `"ollama": {}`. Without it, the relay doesn't start with a Kimi target. An Ollama target ends in an error when its turn comes, and only `subswitch doctor` warns you about that.
+
+You can check a rule before any request goes out. This only reads the config. Look at `triggers`, which says what sets off the switch, and at `status`:
 
 ```console title="subswitch 0.15.1, with the rule above"
 $ subswitch models --client claude-code --json | jq '.modelRedirects'
@@ -66,40 +74,37 @@ $ subswitch models --client claude-code --json | jq '.modelRedirects'
 ]
 ```
 
+The rule is on, and its only trigger is `limit`. But not every error that stops you counts as one.
+
 ## When it switches
 
-By default, only on a usage limit. For Claude that means HTTP 429 with at least one of Claude's limit status headers, for example `anthropic-ratelimit-unified-status`, and each one that's there has to say `rejected`. Any other 429 stays an error. So does a sign-in problem, a refused model or a broken connection.
+By default, the relay switches only on a usage limit. For Claude that's HTTP 429 with at least one of Claude's limit status headers, for example `anthropic-ratelimit-unified-status`, and each one that's there has to say `rejected`. Any other 429 stays an error, and so does a sign-in problem, a refused model or a broken connection. The switch also has to happen before the first byte of the answer reaches Claude Code. Once an answer has started, a failure in the middle of it stays a failure.
 
-The switch has to happen before the first byte of the answer reaches Claude Code. Once an answer has started, a failure in the middle of it stays a failure.
+After a switch, the next tool turn goes to Codex first, so one piece of work doesn't bounce between two models. When you type a new message, the relay may try Claude again. That depends on a cooldown, which is never longer than an hour.
 
-After a switch, the next tool turn goes to Codex first, so one piece of work doesn't bounce between two models. When you type a new message, the relay may try Claude again. A cooldown decides whether it does, and that's never longer than an hour.
+If a session must never go back and forth, there's a stricter form, a [named route](https://github.com/dean0x/subswitch/blob/main/docs/configuration.md#wave-1-explicit-routes): once the work has moved to Codex, it stays there until the session ends. It refuses pictures, though, and its Claude side hasn't run against the real service yet, so start with the rule.
 
-The switch to Codex, the next tool turn there and the way back have run with the real services, but with a made-up limit reply to set them off. So don't leave a long job alone on your first limit day. If you see Claude Code's limit message and you expected a switch, this shows what the provider sent:
+The rule has run with the real services: the switch to Codex, the next tool turn there and the way back. But the limit reply that set them off was a made-up one, so don't leave a long job alone on your first limit day. If you see Claude Code's limit message and you expected a switch, this shows what the provider sent:
 
 ```console
 $ subswitch limits --json
 ```
 
-It leaves out prompts, tool contents and sign-ins.
-
-If a session must never go back and forth, there's a stricter form, a [named route](https://github.com/dean0x/subswitch/blob/main/docs/configuration.md#wave-1-explicit-routes): once the work has moved to Codex, it stays there until the session ends. It refuses pictures, though, and its Claude side hasn't run against the real service yet, so start with the rule.
+The output leaves out prompts, tool contents and sign-ins. And a switch that works has its price.
 
 ## What it can cost you
 
-- **The same work twice.** You can also let a rule switch on HTTP 500 and 503 with `"triggers": ["limit", "server_error"]`. A 500 can arrive after the model has done all its thinking. Then the request runs again on the other side, and you've used both.
-- **A cold cache.** The second provider gets the full conversation, except Claude's signed thinking blocks, and it starts with nothing in its cache.
-- **Your ChatGPT allowance.** On Pro, and on the Plus accounts and Business workspaces that have shared usage, [ChatGPT and Codex draw on one allowance](https://help.openai.com/en/articles/20001275), except for text chats on Instant. What Claude Code uses after a switch is gone there too.
-- **Money, if you allow it.** A paid target like Together needs its own `"metered": true`. For a rule with a Together target and without that line, the report above says `"status": "invalid"` with the reason `metered_opt_in_required`.
-- **A different model.** The agent that finishes the task isn't the one that started it, and the new one can have a smaller context window.
-- **Support from Anthropic.** Anthropic [doesn't support](https://code.claude.com/docs/en/gateways) routing Claude Code to non-Claude models through any gateway, and this relay does that kind of routing.
+The first three points come with a switch to Codex, the last two with settings that you add to the rule.
 
-<Aside kind="warning" title="Where the text goes">
-After a switch to Codex, OpenAI gets the conversation and the results of the tools. That includes the pictures, also the ones from before the switch.
-</Aside>
+- **A cold cache.** The second provider gets the full conversation, except Claude's signed thinking blocks, and it starts with nothing in its cache.
+- **A different model.** The agent that finishes the task isn't the one that started it, and the new one can have a smaller context window.
+- **Your ChatGPT allowance.** On Pro, and on the Plus accounts and Business workspaces that have shared usage, [ChatGPT and Codex draw on one allowance](https://help.openai.com/en/articles/20001275), except for text chats on Instant. What Claude Code uses after a switch is gone there too.
+- **The same work twice.** You can also let a rule switch on HTTP 500 and 503 with `"triggers": ["limit", "server_error"]`. A 500 can arrive after the model has done all its thinking. Then the request runs again on the other side, and you've used both.
+- **Money, if you allow it.** A paid target like Together needs its own `"metered": true`. Without that line, the check above says `"status": "invalid"` with the reason `metered_opt_in_required`.
 
 ## Try the rule
 
-Put it in `~/.config/subswitch/config.json`. A rule in a project folder is refused, so a repo that you clone can't reroute your requests. Then set up the relay, start it and check it:
+If you can live with that, save the rule in `~/.config/subswitch/config.json`, set up the relay, start it and check it:
 
 ```console
 $ npx subswitch init
@@ -108,3 +113,5 @@ $ npx subswitch doctor
 ```
 
 `init` connects Claude Code to the relay for the project folder you're in, and `doctor` lists the rule with its targets. Use one Claude account per relay: two accounts on one relay share a cooldown, so when the first one is used up, the second one waits too. On a Mac, `npm install -g subswitch` and then `subswitch service install` starts the relay at each login.
+
+At your next Claude limit, a session in that folder, on the model in your rule, can carry on with Codex in the same window.
