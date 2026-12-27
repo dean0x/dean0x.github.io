@@ -1,0 +1,88 @@
+---
+title: "Your coding agent waits for the same tests again and again. Two rules stop that"
+date: 2026-12-26
+written: 2026-12-27
+theme: review-and-quality
+related: [claude-code-says-tests-passed, parallel-agents-one-test-suite-at-a-time, devflow-feature-knowledge-in-git]
+checkAgain: 2027-03-27
+seoTitle: "Claude Code runs all tests again after every small fix?"
+description: "After a small repair, run only the tests it touches. Before the push, put everything on the branch. Two rules to paste, so your agent stops waiting for tests it has passed."
+kind: feature
+project: devflow
+version: "3.35.0"
+tags: [devflow, claude-code, testing, ci]
+draft: false
+---
+
+Your agent finishes a change, and all tests pass. It repairs one more line, and all of them run again. It pushes, and GitHub runs them too. Then it adds a note about what it learned, pushes that as well, and GitHub starts from the beginning.
+
+Two of those four runs told you little, and you waited for them all the same. These two rules take them out:
+
+1. After a small repair, run only the tests that the repair touches.
+2. Put everything on the branch before you push, notes and docs too.
+
+You can give both to any agent, and there's a block to paste below. [devflow](https://github.com/dean0x/devflow), my set of commands and agents that takes a change in Claude Code from the plan to the pull request, follows both.
+
+## Seven minutes for a note
+
+devflow writes down what an agent learned about a part of the code, [in a file in the same repo](/posts/devflow-feature-knowledge-in-git/). In devflow's own repo, that commit used to come last. So here's the count for four months of pull requests: 72 runs of the whole CI started for a push that changed nothing but these notes. For 67 of them, the run before was already green. A typical one took seven minutes.
+
+Now the note is written first, and `/devflow:implement` and `/devflow:resolve` push it together with the code. One run covers both.
+
+You may want to solve this on GitHub, with `paths-ignore` for the notes. In a pull request, that doesn't help: GitHub [compares the whole branch with its base](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax), not only the last push. There's code in the branch, so the tests run. The order of the commits is the easier thing to change.
+
+## Which tests does a repair touch?
+
+Your test runner can answer that. It follows the imports from the changed file to the tests:
+
+```bash title="Vitest"
+npx vitest related --run src/price.ts
+```
+
+```bash title="Jest"
+npx jest --findRelatedTests --passWithNoTests src/price.ts
+```
+
+It only sees imports, though. A test that starts the finished program, or reads a Markdown file and checks what's in it, isn't on that list. So search for the name of the changed file as well:
+
+```bash
+git grep -lFw 'price' -- '*.test.ts'
+```
+
+Run the tests from both lists, and every test file that was changed itself. The build, the type check and the linter run in any case, because they're quick and look at everything.
+
+How much time that saves depends on the file. In [factory](https://github.com/dean0x/factory), another tool of mine, the imports lead from the file behind one command to 66 of the 174 unit test files. Those took 23 seconds, and all of them 91. For a file that more of the program uses, it was 103 files and 38 seconds.
+
+Can a repair still break a test that neither search finds? Yes. That's what the full run on GitHub is for, so don't merge before it's green.
+
+## Paste this
+
+```markdown title="CLAUDE.md or AGENTS.md" wrap
+## When to run tests
+- When a change is finished, run the build, the type check, the linter and all tests once.
+- After a small repair, run the build, the type check and the linter again, and only these tests: the ones that import a changed file, the ones that name it, and each test file that you changed.
+- Never repeat a test run if nothing has changed since the last one.
+- Commit notes, docs and the changelog before you push. Push once, then wait for CI.
+- In your report, say which tests ran: all, or only the ones for the repair.
+```
+
+The last line is there for you. "Tests pass" after a small run doesn't mean the same as after a full one, and [you can't tell from the sentence](/posts/claude-code-says-tests-passed/).
+
+## What `/devflow:implement` runs, and when
+
+| When | What runs |
+| --- | --- |
+| The change is finished | everything |
+| That run was red and got a repair | everything again |
+| The trial run needed a repair | build, types, linter, and the tests that cover the repair |
+| After the push | your CI, for code and notes together |
+
+In the trial run, an agent tries out the finished change, step by step from your plan. If it finds a fault, another agent repairs it, and that's where the small run comes in. If no test covers the repair, the report says `SKIPPED (no affected tests)`, so you see that none ran. `/devflow:self-review` uses the small run too.
+
+It all comes with the default install:
+
+```bash
+npx devflow-kit init
+```
+
+If you have devflow already, update it and run the same line. Then open a new Claude Code session and type `/devflow:implement` with the next change on your list.

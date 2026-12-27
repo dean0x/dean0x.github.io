@@ -2,7 +2,7 @@
 title: "From a request to a merged change: the devflow commands in one run"
 date: 2026-08-23
 written: 2026-12-24
-updated: 2026-12-25
+updated: 2026-12-27
 theme: agents-together
 related: [devflow-code-review-many-angles, multi-agent-orchestration-claude-code, dark-factory-ai-software-development]
 checkAgain: 2027-03-24
@@ -58,7 +58,7 @@ It stops and gets you when an agent reports that it can't finish, when a mismatc
 
 With several worktrees, both commands take every one that has work in it, unless you name one with `--path`.
 
-Between the two, there's nothing to approve. An agent gives each finding a verdict, like fix now, false positive, that's on purpose, or later. Other agents fix the first kind, and the result is pushed. If the tests are still red after the last try, it pushes anyway and writes `FAILED` into the summary. Read that file before you merge, because none of the four commands does that for you. It also lists what was put off, and in the default setup that list is only on your machine.
+Between the two, there's nothing to approve. An agent gives each finding a verdict, like fix now, false positive, that's on purpose, or later. Other agents fix the first kind, and the result is pushed. If the tests are still red after the last try, it pushes anyway and writes `FAILED` into the summary. Read that file before you merge, because none of the four commands does that for you. It also lists what was put off, and in the default setup that file is only on your machine. The last message of the run names those findings too, up to 20 of them.
 
 ## One that you can look at
 
