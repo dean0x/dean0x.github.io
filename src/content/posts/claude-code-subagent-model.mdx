@@ -2,7 +2,7 @@
 title: "Which model for which Claude Code subagent: the choice for 21 agents"
 date: 2026-08-23
 written: 2026-12-23
-updated: 2026-12-25
+updated: 2026-12-27
 theme: agents-together
 related: [claude-code-opus-vs-sonnet, run-a-claude-code-subagent-on-an-openai-model, multi-agent-orchestration-claude-code]
 checkAgain: 2027-02-23
@@ -114,7 +114,7 @@ $ npx devflow-kit proxy --enable
 $ npx devflow-kit agents --set review --provider codex --model sol
 ```
 
-`sol` is a family name, so it moves when a new generation comes out. Kimi and Grok Build (formerly Cursor) work the same way, [each with its own sign-in](/posts/devflow-agents-on-several-providers/). For Grok Build, the provider name is `cursor`.
+`sol` is a family name, so it moves when a new generation comes out. Kimi, Grok Build (formerly Cursor), Antigravity, Devin and GLM work the same way, [each with its own sign-in or key](/posts/devflow-agents-on-several-providers/). The provider names are `cursor` for Grok Build, `agy` for Antigravity and `zai` for GLM.
 
 <Aside kind="warning" title="Who gets your code">
 An agent on another provider sends its conversation there, with the results of its tools. For Codex, that's OpenAI, and it gets the pictures too.

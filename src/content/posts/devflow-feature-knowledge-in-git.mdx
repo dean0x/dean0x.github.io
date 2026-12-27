@@ -56,7 +56,7 @@ The small portion comes from [a count of 446 agent runs](https://github.com/dean
 
 ## Keep a file true and short
 
-- **If the file and the code differ, the code is right.** The agents are told so. If you see a wrong line in a pull request, correct it there, because no script looks for old ones.
+- **If the file and the code differ, the code is right.** The agents are told so. When `/devflow:plan` finds a wrong line, it notes that in the plan file. Start `/devflow:implement` from this file, and it checks the note against the code and corrects the knowledge, one knowledge file per run. A rule about security or data loss is never weakened this way. No script looks for old lines, so if you see one in a pull request, correct it there.
 - **Stay well below 40,000 bytes.** The step that loads the rules reports a larger file and skips it. If one grows, split it by topic.
 - **Two branches that both add a file conflict in `index.md`.** Keep both lines.
 
