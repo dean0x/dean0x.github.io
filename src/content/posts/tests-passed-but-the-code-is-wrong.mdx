@@ -2,6 +2,7 @@
 title: "98% of the tests passed. A quarter of the real inputs matched"
 date: 2026-12-25
 written: 2026-12-25
+updated: 2026-12-28
 theme: review-and-quality
 related: [claude-code-says-tests-passed, how-to-make-a-coding-agent-check-its-own-code, ai-code-review-bottleneck]
 checkAgain: 2027-03-25
@@ -64,7 +65,7 @@ It's a request and not a lock. Compare the list at the end of the report with th
 
 ## 2. Run the old tests on the new code
 
-Now put the tests back to where they were before the agent started, in a second folder, so your branch stays as it is. This takes what's committed, so commit first. Run the lines one at a time, and stop if one fails. Otherwise `git restore` could work in your own folder, or the agent's new tests could run in place of the old ones:
+The first check doesn't say if the new code passes the old tests. So put them back to where they were before the agent started, in a second folder, so your branch stays as it is. This takes what's committed, so commit first. Run the lines one at a time, and stop if one fails. Otherwise `git restore` could work in your own folder, or the agent's new tests could run in place of the old ones:
 
 ```bash title="The new code with the old tests"
 git worktree add --detach ../old-tests HEAD
@@ -77,7 +78,7 @@ Replace `tests` with your test folder, and the last line with your own install a
 
 A red test has one of three reasons: the agent broke something, you asked for the new behavior, or a function has moved and the old test can't find it. For the second one, you should be able to name the sentence in your request. Then go back to your repo, where `git worktree remove --force ../old-tests` cleans up.
 
-If the code moves to another language, tests that call its functions can't come along. Tests that only talk to the program from outside can. Bun's tests were in TypeScript, so the same ones could judge the Zig version and the Rust version.
+If the code moves to another language, tests that call its functions can't come along. Tests that only talk to the program from outside can. When Bun moved from Zig to Rust, its tests were in TypeScript, so they could judge both versions.
 
 ## 3. Give both versions real input
 
@@ -100,7 +101,7 @@ diff -r "$OUT/old" "$OUT/new"
 
 Change `bin/tool` in both lines, and fill `real-inputs` with files from actual use. No output means no difference on these files. Open one result in `$OUT/new` first: if both versions stopped with the same error, there's no difference either. If your tool wants a file name, write `"$f"` in place of `<"$f"`. Dates and random IDs will show up as differences, so fix or remove them first. And use it only for code that reads: a program that sends mail or charges a card would do it twice. Real inputs can hold customer data, so keep the folder out of the repo and out of the agent's context.
 
-That's roughly how Anthropic closed its gap, on a much larger scale. It ran the model once for each request, sent both versions through the same steps and compared them. Agents looked for the causes, and engineers reviewed the fixes. In August, its chart ends with 99.6% of the inputs matching, on a wider sample of traffic than at the start. Public traffic moved to Rust in September. In the one region that Anthropic shows, each request now takes about 70% less CPU.
+Such a comparison is roughly how Anthropic closed its gap, on a much larger scale. It ran the model once for each request, sent both versions through the same steps and compared them. Agents looked for the causes, and engineers reviewed the fixes. In August, its chart ends with 99.6% of the inputs matching, on a wider sample of traffic than at the start. Public traffic moved to Rust in September.
 
 Even that check can be pleased the cheap way. One agent made the prompts match by copying a text into files, where the Rust version should have asked another service for it. The outputs were the same, and an engineer still said no.
 

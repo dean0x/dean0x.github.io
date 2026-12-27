@@ -2,7 +2,7 @@
 title: "MCP server security: what a local server can see before you use it once"
 date: 2026-12-23
 written: 2026-12-23
-updated: 2026-12-25
+updated: 2026-12-28
 theme: safety
 related: [claude-code-skip-permissions, before-claude-code-deletes-your-files]
 checkAgain: 2027-01-06
@@ -24,11 +24,11 @@ Here's what a harmless test server found in four setups. On start it writes down
 | `CLAUDE_CODE_MCP_ALLOWLIST_ENV=1` | 0 of 4 | read, and one written |
 | the allowlist, and Node's permission model | 0 of 4 | refused |
 
-This page is about local servers, the ones that Claude Code starts with a command. For a remote server, the questions are about sign-in and tokens, and the [MCP documentation](https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices) covers those. It also has [a guide for local servers](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/local-server-security), for every client.
+The allowlist is a setting that keeps the keys in your shell from a server. The files need another limit. This page is about local servers, the ones that Claude Code starts with a command. For a remote server, the questions are about sign-in and tokens, and the [MCP documentation](https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices) covers those. It also has [a guide for local servers](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/local-server-security), for every client.
 
 ## When it starts
 
-It depends on who added it:
+When a server starts depends on who added it:
 
 - **A server from the project's `.mcp.json`** doesn't start until you approve it. Until then, `claude mcp list` shows it as `Pending approval`.
 - **A server you added with `claude mcp add`** has no such step. Adding it doesn't start it, but the next `claude mcp list` does, because that command checks if each server answers. It does so even in a folder that you never told Claude Code to trust. With `--scope project`, the command writes to `.mcp.json`, and then the first rule counts.
@@ -52,7 +52,7 @@ After that, a server gets its basics, like `PATH` and `HOME`, and none of the fo
 claude mcp add shop -e 'SHOP_API_KEY=${SHOP_API_KEY}' -- node /path/to/server.mjs
 ```
 
-The single quotes matter. With them, the configuration file holds the name of the variable, and not the key itself. This server sees `SHOP_API_KEY` and none of the other three.
+The single quotes matter. With them, the configuration file holds the name of the variable, and not the key itself.
 
 The other setting in the table, `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`, removes what looks like a credential, also for shell commands and hooks. It leaves GitHub tokens in place, as the docs say, and that's the one secret of four that the server still saw. On Linux and WSL2, it also [turns off the sandbox's default list](https://code.claude.com/docs/en/env-vars#what-the-subprocess-environment-scrub-removes) of hidden credentials.
 
@@ -69,11 +69,11 @@ claude mcp add shop -- node --permission \
   --allow-fs-read=/path/to/server.mjs /path/to/server.mjs
 ```
 
-The test server got `ERR_ACCESS_DENIED` for both files and for the write in the home folder. This line does nothing about the secrets, so it goes together with the allowlist. A real server also needs its own `node_modules` and the folder it works on, so expect to add a few paths. In Node 22 this doesn't limit the network, and a server that you start with `npx` needs more than this line.
+This line does nothing about the secrets, so it goes together with the allowlist. A real server also needs its own `node_modules` and the folder it works on, so expect to add a few paths. In Node 22 this doesn't limit the network, and a server that you start with `npx` needs more than this line.
 
 ## Check your own setup
 
-This script is a server that isn't one. It writes down the names of the variables it was given, never the values, and stops:
+This script writes down the names of the variables it was given, never the values, and stops:
 
 ```bash title="~/names.sh"
 #!/bin/sh
@@ -92,4 +92,4 @@ Rename the list, then do it again with `CLAUDE_CODE_MCP_ALLOWLIST_ENV=1`, and co
 - Pin the version. `npx some-server` without a version can fetch different code tomorrow. With one, the packages below it can still change.
 - Give it a key that can do only what it needs, and not the one you use yourself.
 - Expect more than tools. A server can also bring [skills](https://code.claude.com/docs/en/mcp#use-skills-from-mcp-servers). They can direct Claude to run code, and the server can change them at any time. For a server named `shop`, a `deny` rule for `Skill(mcp__shop__*)` blocks them (Claude Code 2.1.331 or later).
-- Remove the servers you no longer use, with `claude mcp remove`. In a folder you work in, they start with every session.
+- Remove the servers you no longer use, with `claude mcp remove`. In a folder you work in, they start with every session, and without the two limits, each one gets your keys and files again.

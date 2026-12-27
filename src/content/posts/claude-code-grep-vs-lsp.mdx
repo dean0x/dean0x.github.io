@@ -2,7 +2,7 @@
 title: "Claude Code: grep, LSP or a call graph? It depends on what you ask"
 date: 2026-12-04
 written: 2026-12-23
-updated: 2026-12-25
+updated: 2026-12-28
 theme: context
 related: [claude-code-large-codebase, skim-symbol-read-one-declaration, skim-heatmap-what-breaks-with-a-file]
 checkAgain: 2027-03-23
@@ -15,7 +15,7 @@ tags: [skim, call-graph, coding-agents]
 draft: false
 ---
 
-Let Claude Code use grep for text and for a name that's rare in your code. Give it a language server (LSP) when it has to find every use of a common name and nothing else: a server knows the types, but each language needs its own, and a large project has to be indexed first. A call graph by name sits in between. It needs no project setup, and one command tells the agent who calls a function and who calls those callers. It compares names, not types, so the agent opens the file before it trusts a row.
+When Claude Code greps for a function with a common name, it can also get every other use of that word. Grep is enough for text and for a name that's rare in your code. Give Claude Code a language server (LSP) when it has to find every use of a common name and nothing else: a server knows the types, but each language needs its own, and a large project has to be indexed first. A call graph by name sits in between. It needs no project setup, and one command tells the agent who calls a function and who calls those callers. It compares names, not types, so the agent opens the file before it trusts a row.
 
 | Property | grep | LSP | Call graph by name |
 | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ It can also mean less to read. [CircleCI compared both](https://circleci.com/blo
 
 If you install a server, tell Claude in `CLAUDE.md` to use it for the uses of a common name, and to trust its rows without opening every file again. By default it goes for grep. For a rename, let it grep too, because a server doesn't list comments.
 
-The call graph here is from [skim](https://github.com/dean0x/skim), which shows an agent how the code hangs together before it opens a file. Take one Rust function that an agent is about to change, and ask who depends on it, first with grep.
+The call graph here is from [skim](https://github.com/dean0x/skim), which shows an agent how the code hangs together before it opens a file. Take `cacheable`, a Rust function in [Markdown Script](https://github.com/dean0x/markdown-script) that decides whether a request may use the response cache. Before an agent changes it, ask who depends on it, first with grep.
 
 ## The same question with grep
 
@@ -44,7 +44,7 @@ $ git grep -nP '\bpending\(' -- '*.rs' '*.ts' '*.js' '*.mjs' | wc -l
 4
 ```
 
-`cacheable` is a rare name, and the four lines are the definition, the import and both uses. Nothing is missing and nothing is wrong. You don't need another tool for that.
+`cacheable` is a rare name, and the four lines are the definition, the import and both uses. Nothing is missing and nothing is wrong.
 
 Its caller is called `pending`, and that word is on 216 lines in 39 files. With a pattern that wants a bracket after the name, it's four again: the definition, one real caller, and two lines from a test that has nothing to do with it. To get there, the agent has to know which name to search for next, and grep doesn't tell it which function a line is in.
 
@@ -64,7 +64,7 @@ complete: false
 skim graph: coverage: complete false; syntax_error: 21 files, 3 matched; walk_cap: 2 files, 0 matched — use --root to narrow the graph
 ```
 
-`cacheable` is a function in [Markdown Script](https://github.com/dean0x/markdown-script). It decides whether a request may use the response cache. `pending` calls it, and `round` calls `pending`.
+`pending` calls `cacheable`, and `round` calls `pending`.
 
 The `pending` in `lint.rs` is something else: a closure inside a linter test, in another crate. It has the same name, and a name is all that skim compares here. These are the two test lines that grep found as well.
 
@@ -89,7 +89,7 @@ complete: true
 
 It would also cut any real caller outside that folder.
 
-A graph can save steps and still cost more tokens. In [a test of SpannerCG](https://tadadakcode.com/posts/google-spannercg-coding-agent-tokens/), Google's code graph, Claude followed one long call chain in 8 tool calls and not 17, but used more tokens on all six questions. skim wasn't part of that test. So ask a graph about chains, and grep about a rare name.
+A graph can save steps and still cost more tokens. In [a test of SpannerCG](https://tadadakcode.com/posts/google-spannercg-coding-agent-tokens/), Google's code graph, Claude followed one long call chain in 8 tool calls and not 17, but used more tokens on all six questions. skim wasn't part of that test.
 
 ## The use that isn't a call
 
@@ -111,6 +111,8 @@ Line 298 passes `cacheable` to `filter` without calling it. No parentheses, no c
 `impact` also takes a file: `skim graph impact src/lib.rs` lists the uses of the names declared at the top level of that file. It doesn't list the files that import it.
 
 ## A chain between two names
+
+`path` shows the calls that lead from one name to another:
 
 ```console
 $ skim graph path drive_inner cacheable --root crates/mds-fetch 2>/dev/null
@@ -145,4 +147,4 @@ $ skim graph impact parseConfig
 $ skim graph path main parseConfig
 ```
 
-Direct calls are also in `skim search parseConfig`, next to the definition. Your agent can learn the three commands without you: the guide that `skim init` writes into its instruction file names them.
+Your agent can learn the three commands without you: the guide that `skim init` writes into its instruction file names them. For a rare name, grep is still enough. For the callers of the callers, there's one command.

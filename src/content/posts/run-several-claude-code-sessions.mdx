@@ -2,7 +2,7 @@
 title: "Run several Claude Code sessions, and talk to only one of them"
 date: 2026-12-17
 written: 2026-12-24
-updated: 2026-12-27
+updated: 2026-12-28
 theme: agents-together
 related: [multi-agent-orchestration-claude-code, claude-code-agents-talk-to-each-other, ai-code-review-bottleneck]
 checkAgain: 2027-02-16
@@ -52,7 +52,7 @@ Before each merge and each release, file a question for me with
 
 An agent can still get that wrong. What it can't talk its way around is GitHub: [branch protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) can ask for green checks or a review before a merge. The agents work with your GitHub login, so if you're an admin of the repo, also turn on "Do not allow bypassing the above settings".
 
-The coordinator merges with `factory pr merge`. That command shows red checks and a missing review, but it doesn't stop for them. It does want the pull request to belong to an item on the work list. For the list, copy the `board` block from [the example file](https://github.com/dean0x/factory/blob/main/examples/factory.board.yaml) into your `factory.yaml`. You can also skip that today and merge the first one yourself on GitHub.
+The coordinator merges with `factory pr merge`. That command shows red checks and a missing review, but it doesn't stop for them. It does want the pull request to belong to an item on the work list. For the list, copy the `board` block from [the example file](https://github.com/dean0x/factory/blob/main/examples/factory.board.yaml) into `factory.yaml`, a config file in your factory folder. Or skip that today and merge the first one yourself on GitHub.
 
 Then start it:
 
