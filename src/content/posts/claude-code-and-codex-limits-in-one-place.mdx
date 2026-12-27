@@ -2,7 +2,7 @@
 title: "Claude Code and Codex limits in one place, and whether each week will last"
 date: 2026-11-20
 written: 2026-12-24
-updated: 2026-12-26
+updated: 2026-12-27
 theme: limits-and-cost
 related: [claude-code-weekly-limit-what-will-this-task-use, claude-code-and-codex-together, reduce-claude-code-token-usage]
 checkAgain: 2027-02-24
@@ -59,11 +59,13 @@ Claude Code hands them to its status line command, as part of a JSON text. So to
 
 Codex writes them into its session logs, next to the token counts. `tokenmeter collect` picks them up there, and you don't have to connect anything. A plan that has no five-hour limit works too: the field is `null`, and the forecast for the week stays.
 
-Each percentage is as old as the last time you used that program on this machine, and the one from Codex waits for the next `collect` on top of that. An hour of work in the Claude app counts toward the same limit, and tokenmeter hears about it when Claude Code sends its next update. It's the same with Codex: on Pro, and on the Plus accounts and Business workspaces that have shared usage, it [shares one allowance with ChatGPT](https://help.openai.com/en/articles/20001275), except for text chats on Instant. The field `at` has the time of the reading. When a reset has passed since then, you get no percentage at all, and the status line starts with `Claude wk ?`.
+The Claude percentage is as old as your last use of Claude Code on this machine. The one from Codex comes from its logs when `collect` runs, or from OpenAI when you run `tokenmeter hud`. An hour of work in the Claude app counts toward the same limit, and tokenmeter hears about it when Claude Code sends its next update. ChatGPT can use up your Codex limit too: on Pro, and on the Plus accounts and Business workspaces that have shared usage, Codex [shares one allowance with ChatGPT](https://help.openai.com/en/articles/20001275), except for text chats on Instant. The field `at` has the time of the reading. When a reset has passed since then, you get no percentage at all, and the status line starts with `Claude wk ?`.
 
 If you have several sessions open, one that sits idle goes on reporting its old, lower percentage. So tokenmeter doesn't take a lower number at once. It counts when nothing has confirmed the higher one for 10 minutes, for example after a limit was reset early.
 
-`status` can also show Grok Build (formerly Cursor), Gemini and Kimi. Each has a switch that's off by default, for example `tokenmeter config kimi_limits on`. With it on, `tokenmeter refresh` asks that company for your limits. For Kimi and Grok Build it uses the sign-in that's already on your machine (Grok Build only on a Mac, and its switch is called `cursor_limits`), and for Gemini it runs Google's `agy` program. If you use Devin through subswitch, `status` shows the last limit that Devin reported, without a percentage.
+`status` can also show Grok Build (formerly Cursor), Gemini and Kimi. The small table leaves them out, because their percentages are only in the list `windows`. They also need `tokenmeter hud` to run regularly, since that's the command that asks for new numbers.
+
+Grok Build is on by default, but it doesn't work on Windows. `hud` runs its `grok` program, version 2.0.0 or newer, at most once an hour, and you get the limit for the week or the month. If it doesn't show up, `tokenmeter doctor` has the result of the last try under `limits.grok`. Gemini and Kimi each have a switch that's off by default, for example `tokenmeter config kimi_limits on`. For Kimi, tokenmeter uses the sign-in that's already on your machine, and for Gemini it runs Google's `agy` program.
 
 The table has the limit for the whole plan. If your Claude plan also has a weekly limit for one model, as Max and Ultra have for Fable, look at that one in Claude Code. And use it with one Claude account per machine, because the readings don't say which account they belong to.
 
@@ -80,7 +82,7 @@ In the first five hours or so of a week there's no forecast at all. And if you w
 You need Node 22 or newer, and `jq` for the table.
 
 ```bash
-npm install --global @dean0x/tokenmeter@0.16.0
+npm install --global @dean0x/tokenmeter@0.18.0
 ```
 
 If you don't have a status line yet, this goes into the settings of Claude Code:
@@ -95,6 +97,6 @@ If Claude Code can't find the command, write the full path. If you already have 
 { tokenmeter record 2>/dev/null || cat; } | { your-status-line-command; }
 ```
 
-After the next reply from Claude, run `tokenmeter collect` once, and then `tokenmeter status`. Before the first `collect`, `status` only gives you an error. The README suggests running `collect` every five minutes with cron.
+After the next reply from Claude, run `tokenmeter collect` once, and then `tokenmeter status`. Before the first `collect`, `status` only gives you an error. The setup page has [a line for cron](https://github.com/dean0x/tokenmeter/blob/main/docs/setup.md#keep-the-numbers-fresh) that runs `collect` and `hud` every five minutes.
 
-`collect`, `status` and the status line read files on your disk and make no network requests. `tokenmeter refresh` can lead to one, and so can `tokenmeter hud`, made for other status bars, because it starts a refresh in the background. By default that only runs the Codex CLI, which asks OpenAI for the current limits. `tokenmeter config app_server off` stops it.
+`collect`, `status` and the status line read files on your disk and make no network requests. `tokenmeter hud` can lead to some, because it starts a refresh in the background. By default, that refresh can run two programs, if you have them. The Codex CLI asks OpenAI for the current limits, and `tokenmeter config app_server off` stops it. `grok` asks its own service, and `tokenmeter config grok_limits off` stops that.
