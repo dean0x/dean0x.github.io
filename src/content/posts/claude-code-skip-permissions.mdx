@@ -2,7 +2,7 @@
 title: "Claude Code: skip permission prompts and keep the checks"
 date: 2026-12-23
 written: 2026-12-23
-updated: 2026-12-25
+updated: 2026-12-27
 theme: safety
 related: [before-claude-code-deletes-your-files, claude-code-hooks-example, multi-agent-orchestration-claude-code]
 checkAgain: 2027-02-16
@@ -13,13 +13,15 @@ tags: [claude-code, permissions, safety]
 draft: false
 ---
 
-To get fewer permission prompts in Claude Code, use auto mode, and add a few rules for the things you always or never want. In auto mode a second model reviews what Claude wants to do and blocks what looks risky, so you're rarely asked. `--dangerously-skip-permissions` also stops the questions, but it takes that check away with them.
+Claude Code stops again and asks if it may run a command, and you'd like it to just go on. `--dangerously-skip-permissions` ends nearly all of these questions. But it takes a check away with them: a force push then runs too, unless one of your own rules names it.
 
-I don't let any session start with that flag, not even for a test. The docs say to use it [only in isolated environments](https://code.claude.com/docs/en/permission-modes#skip-all-checks-with-bypasspermissions-mode) like containers and virtual machines, and my agents run on the Mac I work on.
+To get fewer permission prompts and keep the check, use auto mode, and add a few rules for the things you always or never want. In auto mode a second model reviews what Claude wants to do and blocks what looks risky, so you're rarely asked. It doesn't catch everything, and neither do rules, hooks or the sandbox, so I'll show what each one stops and lets through.
+
+I don't let any session start with the flag, not even for a test. The docs say to use it [only in isolated environments](https://code.claude.com/docs/en/permission-modes#skip-all-checks-with-bypasspermissions-mode) like containers and virtual machines, and my agents run on the Mac I work on.
 
 ## Six modes
 
-`Shift+Tab` switches between most of them. "Protected" are paths like `.git`, `.husky`, `.claude` and `.zshrc`, where a small edit can change what runs later.
+Auto mode is one of six, and `Shift+Tab` switches between most of them. "Protected" are paths like `.git`, `.husky`, `.claude` and `.zshrc`, where a small edit can change what runs later.
 
 | Mode | Runs without a question | Write to a protected path |
 | --- | --- | --- |
@@ -30,17 +32,19 @@ I don't let any session start with that flag, not even for a test. The docs say 
 | `dontAsk` | reading, and what you allowed before; the rest is denied | denied |
 | `bypassPermissions` | nearly everything | allowed |
 
-`--dangerously-skip-permissions` is the last row under another name. `auto` is the built-in start mode for sessions in the terminal. If yours still asks about everything, a setting may have picked another mode.
+`--dangerously-skip-permissions` is the last row under another name. `dontAsk` is for scripts and CI, where there's nobody to answer: whatever you haven't allowed fails. `plan` has a catch: in a wide fullscreen terminal, `/plan` can [open a sidebar](https://code.claude.com/docs/en/permission-modes#plan-in-a-sidebar) and leave you in your old mode, edits included. `claude --permission-mode plan` starts the real plan mode.
 
-`dontAsk` is for scripts and CI, where there's nobody to answer: whatever you haven't allowed fails.
+`auto` is the built-in start mode for sessions in the terminal. If yours still asks about everything, a setting may have picked another mode.
 
-In a wide fullscreen terminal, `/plan` can [open a sidebar](https://code.claude.com/docs/en/permission-modes#plan-in-a-sidebar) and leave you in your old mode, edits included. `claude --permission-mode plan` starts the real one.
+## Is auto mode's review on?
 
-For `auto`, look at "Auto mode server" in `/status`. `Enabled` means that Anthropic's server does the review, also for file edits and read-only shell commands. From February 16, 2027, auto mode [needs that](https://code.claude.com/docs/en/auto-mode-classifier-billing#keep-auto-modes-checks) and Claude Code 2.1.345 or later. Otherwise it asks you about most commands that change something, or refuses them. So update before that day. `Disabled` usually means a gateway or proxy: ask whoever runs it to let the checks through. If you've set `CLAUDE_CODE_AUTO_MODE_SERVER=0`, remove it.
+From February 16, 2027, auto mode needs [the review by Anthropic's server](https://code.claude.com/docs/en/auto-mode-classifier-billing#keep-auto-modes-checks) and Claude Code 2.1.345 or later. Otherwise it asks you about most commands that change something, or refuses them. So update before that day, and look at "Auto mode server" in `/status`.
+
+`Enabled` means that the server does the review, also for file edits and read-only shell commands. `Disabled` usually means a gateway or proxy: ask whoever runs it to let the checks through. If you've set `CLAUDE_CODE_AUTO_MODE_SERVER=0`, remove it.
 
 ## What auto mode has stopped here
 
-The docs have [a long list](https://code.claude.com/docs/en/permission-modes#what-the-classifier-blocks-by-default) of what the second model blocks. In our sessions since October, it has refused, among other things:
+So what does the second model block? The docs have [a long list](https://code.claude.com/docs/en/permission-modes#what-the-classifier-blocks-by-default). In our sessions since October, it has refused, among other things:
 
 - to start a release
 - to merge a pull request that I hadn't approved in that session
@@ -50,8 +54,6 @@ The docs have [a long list](https://code.claude.com/docs/en/permission-modes#wha
 
 A merge or a release then waits until I do it myself, or until I say yes to exactly that action in the session. Even then, some stay blocked. If a blocked action was fine, open `/permissions`: it's listed under "Recently blocked", and you can approve it there. After three blocks in a row or 20 in total, auto mode pauses and Claude Code asks again.
 
-The second model also lets things through. A [study](https://arxiv.org/abs/2611.39420) tested the checkers of Codex, Qwen Code and Claude Code 2.1.311, the last one with its local check and not the server review from above. Most of the time, the request had left a limit out, for example whose files may go. The checkers passed more than half of the actions that crossed a limit. With the limits written into the request, they missed 8% to 26%. So write down which branch and which folder you mean.
-
 An agent that gets a no will often look for another way. So my agents have this in their instructions:
 
 ```text title="CLAUDE.md, shortened"
@@ -59,11 +61,17 @@ A denial is final. If the permission system denies an action, do not get the sam
 result another way (another tool, a script, or another session). Report it, or drop it.
 ```
 
-A model can still ignore an instruction, so what must never happen needs a rule, a hook or, for a branch, the server.
+A model can still ignore an instruction, and the second model can miss something.
+
+## What auto mode lets through
+
+A [study](https://arxiv.org/abs/2611.39420) tested the checkers of Codex, Qwen Code and Claude Code 2.1.311, the last one with its local check and not the server review from above. Most of the time, the request had left a limit out, for example whose files may go, and the checkers passed more than half of the actions that crossed a limit. With the limits written into the request, they still missed 8% to 26%.
+
+So write down which branch and which folder you mean. What must never happen needs a rule, a hook or, for a branch, protection on the server.
 
 ## Rules for always and never
 
-Rules work in every mode. They're read in a fixed order: [deny, then ask, then allow](https://code.claude.com/docs/en/permissions#manage-permissions). A narrow allow rule can't win against a broad deny rule.
+Deny and ask rules work in every mode, but allow rules have no effect in `bypassPermissions`. All three are read in a fixed order: [deny, then ask, then allow](https://code.claude.com/docs/en/permissions#manage-permissions). So a narrow allow rule can't win against a broad deny rule. An example with all three:
 
 ```json title="~/.claude/settings.json, an example"
 {
@@ -76,18 +84,20 @@ Rules work in every mode. They're read in a fixed order: [deny, then ask, then a
 }
 ```
 
-`"defaultMode": "auto"` only counts in your own settings file, and not in the one of a project. With the `ask` rule, you get the question before a `git push`, also in `auto` and `bypassPermissions`. In `dontAsk` it becomes a no.
+With the `ask` rule, you get the question before a `git push`, also in `auto` and `bypassPermissions`. In `dontAsk` it becomes a no. `"defaultMode": "auto"` only counts in your own settings file, not in a project's.
 
 Rules have gaps:
 
 - In auto mode, an allow rule also skips the second model. Keep those rules narrow.
-- A Bash rule covers the usual form of a command, and [not every other one](https://code.claude.com/docs/en/permissions#bash-rule-limits). With an option between `git` and `push`, `Bash(git push *)` doesn't match. That holds for `ask` rules too, so protect a branch that matters on the server.
+- A Bash rule covers the usual form of a command, and [not every other one](https://code.claude.com/docs/en/permissions#bash-rule-limits). With an option between `git` and `push`, `Bash(git push *)` doesn't match. That holds for `ask` rules too.
 - `Read(./.env)` stops the Read tool, and commands like `cat .env`. It only sees the command, though, and not which files a program opens once it runs. With the [sandbox](#the-sandbox-for-what-a-command-does) on, the same rule [also holds for the programs that run in it](https://claude.dev/blog/rethinking-claude-code-best-practices/).
-- A [mod](https://code.claude.com/docs/en/permissions#precedence-among-rules-hooks-and-mods) that you installed can approve some calls that a deny rule or a hook refuses.
+- A mod is a plugin that changes how Claude Code looks and behaves. One that you installed can approve some calls that an ask rule, a deny rule or a hook would stop. By default, it [can only do that](https://code.claude.com/docs/en/permissions#precedence-among-rules-hooks-and-mods) if you have no managed settings and no `managed-mcp.json` file, and the session doesn't run on a Team or Enterprise login.
+
+A hook can make the second of these gaps smaller.
 
 ## A hook for what a rule can't say
 
-If the condition is more than a prefix, a [PreToolUse hook](/posts/claude-code-hooks-example/) can decide. Exit code 2 stops the call before the rules are read, in every mode. This one is for forced pushes:
+If a pattern with `*` can't say what you mean, a [PreToolUse hook](/posts/claude-code-hooks-example/) can decide: a script that Claude Code calls before the command runs. Exit code 2 stops the call before the rules are read, in every mode. This one is for forced pushes:
 
 ```bash title="no-force-push.sh"
 #!/bin/bash
@@ -108,13 +118,15 @@ Here are five commands. A 2 means blocked:
 0  ./release.sh
 ```
 
-The last one gets through, because the hook can't see what `release.sh` does. It doesn't know every way to write a forced push either. The hook also stops a harmless commit whose message mentions `push --force`. If a branch must never be overwritten, protect it on the server.
+The hook catches the third one, with the option in between. But it doesn't know every way to write a forced push, and it also stops a harmless commit whose message mentions `push --force`. If a branch must never be overwritten, protect it on the server.
+
+The last command gets through, because the hook can't see what `release.sh` does.
 
 ## The sandbox, for what a command does
 
-Rules and hooks read the command. The [sandbox](https://code.claude.com/docs/en/sandboxing) limits the program while it runs. By default a sandboxed command can write only to the folder you started in and a temporary one. `/sandbox` turns it on.
+Rules and hooks read the command. The [sandbox](https://code.claude.com/docs/en/sandboxing) limits the program while it runs, and `/sandbox` turns it on. By default a sandboxed command can then write only to the folder you started in and a temporary one.
 
-Two defaults to know:
+Two other defaults to know:
 
 - Commands in it can still read most of your files, "including many credentials". Since 2.1.341 it hides some common places by default, like `~/.ssh` and `~/.aws`.
 - When a command fails in the sandbox, Claude can ask to run it again outside. Auto mode can approve that without asking you.
@@ -125,12 +137,10 @@ The second one can be turned off:
 { "sandbox": { "enabled": true, "allowUnsandboxedCommands": false } }
 ```
 
-Read, Edit and Write don't go through it, and hooks and local MCP servers run outside it too. The docs say themselves that it "isn't a security boundary", and point to a container for that.
+Read, Edit and Write don't go through the sandbox, and hooks and local MCP servers run outside it too. The docs say themselves that it "isn't a security boundary", and point to a container for that.
 
 ## What's left with the flag
 
-Not every question goes away with `bypassPermissions`. Deny rules still block, ask rules still ask, a hook can still stop a call, and by default an `rm -rf ~` still gets a question in the terminal.
+Even with the flag, not every question goes away. Deny rules still block, ask rules still ask, a hook can still stop a call, and by default an `rm -rf ~` still gets a question in the terminal. What you lose is the second model. A force push, `curl | bash` or a write to `.git` runs, unless one of your own rules names it.
 
-What you lose is the second model. A force push, `curl | bash` or a write to `.git` runs, unless one of your own rules names it.
-
-If you have a container without internet access and nothing in it that you'd miss, that can be fine. For the machine you work on, start with auto mode and one ask rule, and open "Recently blocked" after a week.
+In a container, the flag can be fine, if there's no internet access and nothing in it that you'd miss. On the machine you work on, start with auto mode, which keeps the second model, and one ask rule. Open "Recently blocked" after a week.
