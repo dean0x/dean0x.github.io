@@ -30,6 +30,7 @@
     "preview": "node tools/serve.mjs dist-drafts",
     "check": "ASTRO_TELEMETRY_DISABLED=1 astro check",
     "check:again": "node tools/check-again.mjs",
+    "check:repos": "node tools/check-repos.ts",
     "test": "node --test --test-timeout=60000 \"tests/*.test.ts\""
   }
 }

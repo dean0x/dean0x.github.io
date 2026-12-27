@@ -86,7 +86,7 @@ What the timer covers is the DNS lookup and the TCP connection. The TLS handshak
 
 ## After the connection, no limit at all
 
-If the connection is up and the server is silent, how long should a proxy wait? For requests to Anthropic, subswitch has no limit there. The README gives the reason: a proxy that makes up a 504 sends a status that the server never sent. A model that thinks for a long time is left alone, and so is a stream that pauses.
+If the connection is up and the server is silent, how long should a proxy wait? For requests to Anthropic, subswitch has no limit there. The [subswitch docs](https://github.com/dean0x/subswitch/blob/main/docs/configuration.md#config-reference) give the reason: a proxy that makes up a 504 sends a status that the server never sent. A model that thinks for a long time is left alone, and so is a stream that pauses.
 
 A server that accepts the connection and then says nothing keeps the request open until Claude Code gives up. Without the proxy, the same request would hang in the same way.
 
