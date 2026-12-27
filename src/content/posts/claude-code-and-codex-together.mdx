@@ -82,7 +82,7 @@ By default, the relay switches only on a usage limit. For Claude that's HTTP 429
 
 After a switch, the next tool turn goes to Codex first, so one piece of work doesn't bounce between two models. When you type a new message, the relay may try Claude again. That depends on a cooldown, which is never longer than an hour.
 
-If a session must never go back and forth, there's a stricter form, a [named route](https://github.com/dean0x/subswitch/blob/main/docs/configuration.md#wave-1-explicit-routes): once the work has moved to Codex, it stays there until the session ends. It refuses pictures, though, and its Claude side hasn't run against the real service yet, so start with the rule.
+If a session must never go back and forth, there's a stricter form, a [named route](https://github.com/dean0x/subswitch/blob/main/e2e/gates/wave1.md): once the work has moved to Codex, it stays there until the session ends. It refuses pictures, though, and its Claude side hasn't run against the real service yet, so start with the rule.
 
 The rule has run with the real services: the switch to Codex, the next tool turn there and the way back. But the limit reply that set them off was a made-up one, so don't leave a long job alone on your first limit day. If you see Claude Code's limit message and you expected a switch, this shows what the provider sent:
 

@@ -63,7 +63,7 @@ This route is a full translation into another format. Documents, web search on t
 | Grok Build | your plan, for `composer` and `grok` | with prepaid credit or on-demand use, you can pay extra, and the relay can't see or stop it |
 | Together | your balance, per token | a 402, and no automatic retry |
 
-An agent spends nothing at Together until you've set a key and either switched the provider on or written a rule with `"metered": true` for it. After that, there's no budget that you could set, and subswitch doesn't count what you spend. The README's advice is a small prepaid balance with auto-recharge off. Even that can go below zero, since Together counts with a delay.
+An agent spends nothing at Together until you've set a key and either switched the provider on or written a rule with `"metered": true` for it. After that, there's no budget that you could set, and subswitch doesn't count what you spend. The [subswitch docs](https://github.com/dean0x/subswitch/blob/main/docs/providers/together.md#together-spend) advise a small prepaid balance with auto-recharge off. Even that can go below zero, since Together counts with a delay.
 
 Grok Build also sells models outside the plan. They're off, unless you set `allowPaidModels` to `true` yourself. On its [older plans](https://docs.grok.com/build/agents-window/account/pricing/legacy-cursor-plans), on-demand use is off for a personal account until you turn it on, and on by default for a team.
 
