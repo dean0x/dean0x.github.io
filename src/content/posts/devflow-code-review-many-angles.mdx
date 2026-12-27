@@ -2,7 +2,7 @@
 title: "One command, 8 to 11 reviewers: what devflow's code review does with your branch"
 date: 2025-10-17
 written: 2026-12-24
-updated: 2026-12-25
+updated: 2026-12-28
 theme: review-and-quality
 related: [ai-code-review-bottleneck, devflow-sort-review-findings-by-confidence, multi-agent-orchestration-claude-code]
 checkAgain: 2027-03-24
@@ -15,7 +15,11 @@ tags: [devflow, claude-code, code-review]
 draft: false
 ---
 
-A branch that only touches `package-lock.json` gets two reviewers from devflow. A branch with code in it gets at least eight, and they all start at the same time. The paths of the changed files decide:
+Before you merge a branch, you want to know more than one thing: is it secure, tested and fast enough? A single reviewer has to look for all of that at once.
+
+[devflow](https://github.com/dean0x/devflow), my harness for Claude Code, gives each question a reviewer of its own. You type `/devflow:code-review` once, and you get one list and one verdict: merge, or fix these first.
+
+The paths of the changed files decide which reviewers start. A branch that only touches `package-lock.json` gets two. A branch with code in it gets at least eight, all at the same time:
 
 | What changed | Reviewers in the default setup |
 | --- | --- |
@@ -28,7 +32,7 @@ A branch that only touches `package-lock.json` gets two reviewers from devflow. 
 | … with a manifest like `package.json` | the eight, and dependencies |
 | … with docs, or a lot of code | the eight, and documentation |
 
-You type `/devflow:code-review` once, and you get one list and one verdict: merge, or fix these first. The command is part of [devflow](https://github.com/dean0x/devflow), my harness for Claude Code, and this post follows it from start to end. Each reviewer is an agent of its own, with one topic and its own instructions. So the one that looks for missing tests looks for nothing else.
+Each reviewer is an agent with one topic, so the one that looks for missing tests looks for nothing else.
 
 ## First it commits
 
@@ -80,9 +84,9 @@ Here's how one ended. [Pull request 915](https://github.com/dean0x/devflow/pull/
 | Should Fix | - | 0 | 0 | - | 0 |
 | Pre-existing | - | - | 0 | 0 | 0 |
 
-Each reviewer's report has at most three suggestions. If there were more, a line like `Not listed: 4` under them gives the number of the others.
+The one blocking HIGH finding made the verdict `CHANGES REQUESTED`. The review ran at the lightest level, with three reviewers. Their two suggestions aren't in the table.
 
-The repairs are the job of a second command, `/devflow:resolve`, which reads the single reports. On this pull request it counted 8 issues, fixed 7 and put one off.
+The repairs are the job of a second command, `/devflow:resolve`, which reads the single reports. On this pull request it counted 8 issues with the suggestions, fixed 7 and put one off.
 
 With the default setup, the summary stays on your disk. devflow only posts to a pull request when its compliance part is switched on, and a public repo gets the counts and not the text of the findings.
 
@@ -120,4 +124,4 @@ $ npx devflow-kit init
 
 Then type `/devflow:code-review`. Use the long name, because Claude Code has [a `/code-review` of its own](https://code.claude.com/docs/en/code-review-local). When the summary is there, `/devflow:resolve` gives each finding a verdict, and fixes the ones that should be fixed now.
 
-The built-in one looks for bugs, and there's nothing to install. It also covers uncommitted changes to files that Git tracks, `--fix` applies what it found, and `--comment` puts the findings on the pull request. devflow's has a separate reviewer for each of up to 20 angles, tests, security and performance among them. It gives one verdict for the branch, and leaves reports on your disk that the next round can read.
+The built-in one looks for bugs, and there's nothing to install. It also covers uncommitted changes to files that Git tracks, `--fix` applies what it found, and `--comment` puts the findings on the pull request. devflow's has a separate reviewer for each of up to 20 angles. It gives one verdict for the branch, and leaves reports on your disk that the next round can read.

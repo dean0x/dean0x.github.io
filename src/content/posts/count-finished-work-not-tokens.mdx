@@ -2,6 +2,7 @@
 title: "100 times the spend, 30 times the code, 9 times the finished work"
 date: 2026-12-25
 written: 2026-12-25
+updated: 2026-12-28
 theme: limits-and-cost
 related: [claude-code-pricing-what-a-task-costs, claude-code-agent-teams-cost, ai-code-review-bottleneck]
 seoTitle: "AI coding agent ROI: what one finished task costs"
@@ -31,7 +32,7 @@ That last part matters. Siddhant Khare followed [84,589 merged pull requests](ht
 
 ## Count your October
 
-Take a month that ended at least 28 days ago. On 25 December, that's October. For another month, change the dates in the command and in the prompt. The second date in step 2 is 28 days after the end of the month.
+Take a month that ended at least 28 days ago. On 25 December, that's October. For another month, change the dates in the command and in the prompt. In step 2 of the prompt, the second date is 28 days after the end of the month.
 
 This shows what kinds of pull requests you merged in it. If your default branch isn't `main`, change it here and in the prompt, or you get an empty list.
 
@@ -93,14 +94,14 @@ So a higher AI cost per task isn't a reason to cut on its own. If both costs go 
 
 ## What the count can't see
 
-It doesn't know if a feature was worth building. It also misses the work that never becomes a pull request, like research, planning or a prototype that you throw away on purpose.
+The count doesn't know if a feature was worth building. It also misses the work that never becomes a pull request, like research, planning or a prototype that you throw away on purpose.
 
 Use it for a team. For one person, token spend doesn't tell you much either. At JetBrains, [404 engineers were followed for five weeks](https://arxiv.org/abs/2611.13396). When one of them spent twice as many tokens in a week, there were only about 10% more commits. The authors say that spend shows how much someone uses agents, and not what the work is worth.
 
 ## What 100, 30 and 9 mean together
 
-They don't mean that 91% was wasted. Divide 100 by 9, and a finished piece of work took about 11 times the spend. That's more finished work, at a higher price for each piece, and it can still be worth it for Anthropic.
+Anthropic's 100 and 9 don't mean that 91% was wasted. Divide 100 by 9, and a finished piece of work took about 11 times the spend. That's more finished work, at a higher price for each piece, and it can still be worth it for Anthropic.
 
-The 11 is rough. The three numbers cover different groups of people. The 100 is at list prices, which isn't what Anthropic pays. Some internal models have no price, so it could be anything from 60 to 350, and that alone turns the 11 into anything from 7 to 39. The 9 is a middle value too: half of the lines of work grew between 3 and 25 times. It comes from Claude agents that read internal channels, and Anthropic calls such estimates approximate. In its own logs, merged code changes per author grew about 16 times.
+The 11 is rough. The three numbers cover different groups of people. The 100 is at list prices, which isn't what Anthropic pays. Some internal models have no price, so it could be anything from 60 to 350, and that alone turns the 11 into anything from 7 to 39. The 9 is a middle value too: half of the lines of work grew between 3 and 25 times. It comes from Claude agents that read internal channels, and Anthropic calls such estimates approximate.
 
 Your own number has fewer of these problems, because the bill and the pull requests are both yours. Start with the command for October. From 29 December, you can do November too.

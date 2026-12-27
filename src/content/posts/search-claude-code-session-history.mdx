@@ -2,7 +2,7 @@
 title: "Search your old Claude Code sessions, or let Claude do it"
 date: 2026-12-18
 written: 2026-12-24
-updated: 2026-12-25
+updated: 2026-12-28
 theme: context
 related: [claude-code-compact-vs-clear, devflow-decisions-and-pitfalls, lessons-from-past-claude-code-sessions]
 checkAgain: 2027-03-24
@@ -19,7 +19,7 @@ import Aside from '@post/Aside.astro';
 
 Claude Code [deletes old transcripts](https://code.claude.com/docs/en/claude-directory#cleaned-up-automatically) after 30 days, unless you change the setting or work in the desktop app. The reason for last month's build fix goes with them, and so do the two things that didn't work.
 
-I built [archive](https://github.com/dean0x/archive) so that you can still look them up months later. It keeps those sessions and searches them. Set it up once in a project:
+I built [archive](https://github.com/dean0x/archive) so that you can still look them up months later. It keeps those sessions and searches them. It needs macOS or Linux, Git, and Node 22.22 or later. Set it up once in a project:
 
 ```bash
 npm install --global @dean0x/archive
@@ -105,7 +105,7 @@ You can choose the model for it with `archive init --curator-model <id>`.
 
 ## Start before you need it
 
-You need macOS or Linux, Git, and Node 22.22 or later. `archive init` works per project, so begin with the one where you spend most of your week. `archive uninstall` removes the hooks and keeps the store. With `--purge` it deletes the store too, without asking.
+`archive init` works per project, so begin with the one where you spend most of your week. `archive uninstall` stops the saving and keeps the store. With `--purge` it deletes the store too, without asking.
 
 After your next session, check that everything is in place, and search for something that you did today. Put your own word in the place of `timeout`:
 

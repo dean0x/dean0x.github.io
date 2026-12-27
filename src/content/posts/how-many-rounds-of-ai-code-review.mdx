@@ -2,6 +2,7 @@
 title: "How many rounds of AI code review are enough? What 309 of ours show"
 date: 2026-12-25
 written: 2026-12-26
+updated: 2026-12-28
 theme: review-and-quality
 related: [devflow-code-review-many-angles, ai-code-review-false-positives, how-to-fix-code-review-findings-with-a-coding-agent]
 checkAgain: 2027-03-26
@@ -61,7 +62,7 @@ It can go much further without a limit. David Vornholt told his loop to stop aft
 
 ## What you see at the stop
 
-The fourth time, the command looks at the saved rounds before it starts any agent, so nothing gets committed, pushed or reviewed. You get this:
+The fourth time you run devflow's review, it looks at the saved rounds before it starts any agent, so nothing gets committed, pushed or reviewed. You get this:
 
 ```text title="Example data: the first and last line are from the command, the list is made up" nonum wrap
 REVIEW STOPPED: 3 finished rounds (limit 3).
@@ -81,9 +82,9 @@ A few things to know about the count:
 - It goes by the name of the branch. One that you keep for many pull requests gets there too.
 - `--full` reviews the whole branch again, but it doesn't lift the limit.
 - `--another-round` gives you one round. For the next one, you type it again.
-- A round is finished when its summary is saved. If a report can't be saved, the command says so and prints the line to run again.
+- A round is finished when its summary is saved.
 
-The reports of all rounds stay in `.devflow/docs/reviews/`, one folder per round. A colleague can start from there, and so can a new session.
+The reports of all rounds stay in `.devflow/docs/reviews/`, one folder per round.
 
 ## Read where the open findings are
 
@@ -119,3 +120,5 @@ $ npx devflow-kit init
 ```
 
 Type `/devflow:code-review`, then `/devflow:resolve`, which [gives every finding a verdict before it fixes anything](/posts/how-to-fix-code-review-findings-with-a-coding-agent/). Then look at the verdict of the review. If it says `APPROVED`, with or without comments, one round was enough. If it says `CHANGES REQUESTED` or `BLOCK MERGE`, run it again after the fixes, and it reads only the new commits. [What happens inside one round](/posts/devflow-code-review-many-angles/) has its own post.
+
+If each round finds something new, you don't have to wait for a clean one: after three finished rounds, devflow stops and lists what's still open.

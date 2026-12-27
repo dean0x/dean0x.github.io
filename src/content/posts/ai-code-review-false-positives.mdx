@@ -2,7 +2,7 @@
 title: "AI code review false positives: most of ours were true, just not worth a fix"
 date: 2026-12-23
 written: 2026-12-23
-updated: 2026-12-25
+updated: 2026-12-28
 theme: review-and-quality
 related: [ai-code-review-bottleneck, devflow-sort-review-findings-by-confidence, multi-agent-orchestration-claude-code]
 checkAgain: 2027-02-01
@@ -21,7 +21,7 @@ The numbers here come from 512 runs of [devflow](https://github.com/dean0x/devfl
 
 ## Two labels for one word
 
-For a while, "false positive" in those reports covered three things: the problem was gone, the reviewer had misread the code, or the code was like that on purpose. That gave a rate of 9%. Now an agent called Triage does nothing but judge, and it keeps two cases apart:
+For a while, "false positive" in devflow's reports covered three things: the problem was gone, the reviewer had misread the code, or the code was like that on purpose. That gave a rate of 9%. Now an agent called Triage does nothing but judge, and it keeps two cases apart:
 
 - **False positive:** the reviewer is wrong about the code. Triage has to cite a search result or a file and line.
 - **By design:** the reviewer is right, and a comment or a document says that the code is meant to be so.
@@ -59,11 +59,11 @@ Each finding in devflow carries a [confidence from 0 to 100%](/posts/devflow-sor
 
 The old label is the wide one, from before the split. "By design" and "Fixed" are for the new one. The rest of those findings were put off. A script had to match the verdicts to the scores, and it found a match for false ones more often, so read the slope and not the exact shares.
 
-And the slope is clear. A finding in the sixties was thrown out far more often than one in the nineties. Triage sees the score, though, so part of that can be the score itself. With the new labels there's hardly a difference above 80, so a stricter limit wouldn't buy you much: at 90, we'd have lost about 1,100 findings that got fixed, to be rid of 27 that were false or by design.
+A finding in the sixties was thrown out far more often than one in the nineties. Triage sees the score, though, so part of that can be the score itself. With the new labels there's hardly a difference above 80, so a stricter limit wouldn't buy you much: at 90, we'd have lost about 1,100 findings that got fixed, to be rid of 27 that were false or by design.
 
 ## Sort your own findings
 
-If you use devflow, this adds up the reports in a repository. It skips the ones with the old label. The rest, up to 100%, was put off, blocked or sent to a person:
+If you use devflow, this command adds up the reports in a repository. It skips the ones with the old label. The findings missing to 100% were put off, blocked or sent to a person:
 
 ```bash
 find .devflow/docs/reviews -name resolution-summary.md \
@@ -76,7 +76,7 @@ find .devflow/docs/reviews -name resolution-summary.md \
           100 * n["No Effect"] / u, 100 * n["Fixed"] / u }' {} +
 ```
 
-With another reviewer, have a second agent sort the findings before anything gets fixed, and keep the counts apart: WRONG is about the reviewer, NOT WORTH IT is about your review rules. This prompt is my short form of the rules that Triage has. Try it first on a review that you've already gone through, and compare:
+With another reviewer, have a second agent sort the findings before anything gets fixed. This prompt is my short form of the rules that Triage has. Try it first on a review that you've already gone through, and compare:
 
 ```text title="Prompt for the second agent"
 Give each review finding one verdict. Read the code first. Fix nothing.
@@ -85,3 +85,5 @@ ON PURPOSE: the claim is true, and a comment or a document says why the code is 
 NOT WORTH IT: the claim is true, and the change would not prevent a wrong result. Say why.
 FIX: everything else.
 ```
+
+Then keep the counts apart: with many WRONG, the reviewer needs more context, and with many NOT WORTH IT, it needs other rules.
