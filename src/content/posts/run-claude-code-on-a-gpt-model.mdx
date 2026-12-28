@@ -1,0 +1,109 @@
+---
+title: "Run Claude Code on a GPT model, with the ChatGPT plan you already pay for"
+date: 2026-12-28
+written: 2026-12-28
+theme: agents-together
+related: [run-a-claude-code-subagent-on-an-openai-model, claude-code-and-codex-together, claude-code-529-overloaded-second-model]
+checkAgain: 2027-03-28
+seoTitle: "Run Claude Code with GPT on your ChatGPT plan"
+description: "Keep Claude Code with your skills, hooks and commands, and let GPT lead the session on your ChatGPT plan. One rule sets it up, and you choose it for each session."
+kind: guide
+project: subswitch
+tags: [subswitch, claude-code, codex, gpt]
+draft: false
+---
+
+import Aside from '@post/Aside.astro';
+
+Your skills, hooks and commands live in Claude Code. The ChatGPT plan you also pay for comes with an agent of its own, Codex. So when your Claude week is used up, or when you'd rather give a job to GPT, you change to another program, and your setup has to move there first.
+
+You can also stay where you are and change only the model. Claude Code still loads your skills, runs your hooks and applies your permission rules, but GPT does the thinking and the talking, on your ChatGPT plan and with no API key. What makes this possible is [subswitch](https://github.com/dean0x/subswitch), a small relay of mine that runs on your own machine, between Claude Code and the companies behind the models. This post shows the rule for it, what changes when GPT leads, and when Codex itself is the better choice.
+
+Before you set it up: Anthropic [doesn't support](https://code.claude.com/docs/en/gateways) routing Claude Code to non-Claude models through any gateway, and this relay does that. And your text goes to a second company:
+
+<Aside kind="warning" title="Where the text goes">
+When GPT leads, OpenAI gets the whole conversation: Claude Code's instructions, your messages, the results of the tools with the contents of your files, and the pictures.
+</Aside>
+
+## A Claude name that stands for GPT
+
+Each request from Claude Code carries the name of a model. A rule in subswitch, a few lines of JSON, says where the requests with one of these names go. So pick a Claude model that you don't use any more, and let its name stand for GPT. Here that's Opus 5.5, on the left:
+
+```json title="~/.config/subswitch/config.json"
+{
+  "modelRedirects": {
+    "claude-opus-5-5": { "target": "codex:sol" }
+  }
+}
+```
+
+On the right, `codex` is the way through your Codex sign-in, and `sol` means the newest Sol that your version of subswitch knows, which is GPT-6.2 Sol today. Now you choose for each session. If you start Claude Code with this name, GPT leads:
+
+```bash
+claude --model claude-opus-5-5
+```
+
+If you start it as always, Claude does, because `opus` means Opus 5.6 today and the rule only matches the exact name. You could also put `claude-opus-5-6` on the left. Then every session on Opus 5.6 that runs through this relay goes to GPT, in all your projects, until you turn the rule off.
+
+A request that matches this rule never reaches Anthropic, and it doesn't fall back to Claude when your ChatGPT plan has no room left. If you want Claude first and GPT only at the limit, [that's another kind of rule](/posts/claude-code-and-codex-together/).
+
+The rule covers one name, though, and a session often has more than one model in it.
+
+## Your subagents don't all follow
+
+A subagent goes by the model in its own file. In a session where GPT leads, that gives you a mixed team:
+
+| `model:` in the agent's file | Who does the work |
+| --- | --- |
+| nothing, `inherit` or `opus` | GPT, like the main session |
+| `sonnet` or `haiku` | Claude, on your Claude plan |
+| `sol` | GPT, [with no rule at all](/posts/run-a-claude-code-subagent-on-an-openai-model/) |
+
+`opus` is in the first row because Claude Code runs such an agent [on the same version as the lead](https://code.claude.com/docs/en/sub-agents#which-version-a-model-alias-selects) if that's an Opus too, and here that's the name in your rule. An agent with no `model` line follows `CLAUDE_CODE_SUBAGENT_MODEL` if you've set it. The lead can also ask for `sonnet` or `haiku` when it starts an agent.
+
+GPT can lead this way while your Sonnet agents stay on Claude. But if you came here because the Claude week is used up, those agents are stuck too. Set their `model` to `sol` until the reset. And Claude Code itself still gives some jobs to Claude.
+
+## What changes when GPT leads
+
+**Auto mode still needs Claude.** In auto mode, where terminal sessions start by default, a Claude model checks a command before it runs. With GPT in the lead, Claude Code has to send that check to Claude [as a request of its own](https://code.claude.com/docs/en/llm-gateway-protocol#feature-pass-through). If the check fails, for example at a rate limit, the command doesn't run. Then press `Shift+Tab` to go to Manual mode, and approve the commands yourself. From February 16, 2027, at the latest, you'll have to do that anyway: from then on, [sessions with a non-Claude model](https://code.claude.com/docs/en/auto-mode-classifier-billing#sessions-without-the-servers-checks) get a prompt or a denial where auto mode would check.
+
+**Web search stays behind.** Claude Code's search runs on Anthropic's servers, and the relay leaves such a tool out of a request to Codex. If a job needs the web, connect an MCP server that has a search tool.
+
+**The conversation has less room.** Opus 5.5 takes a million tokens, and Sol has [500,000 in Codex by default](https://learn.chatgpt.com/docs/models). With `codex:astra` as the target, it's 272,000. Claude Code doesn't know about the change. So keep a session with GPT in the lead short, and open a new one for the next job.
+
+**The name on the screen is wrong.** Claude Code asked for Opus 5.5, so that's what `/status` goes by, while the plan bars in `/usage` are about your Claude plan. Who really answered is in the relay's log. Look at `route`:
+
+```console title="Example data, in the form of subswitch 0.18.0. Time and other fields cut"
+$ grep redirect= ~/.cache/subswitch/relay/4141/relay.log
+[...] event=request_complete model=claude-opus-5-5 path=/v1/messages route=codex:messages:gpt-6.2-sol redirect=claude-opus-5-5->codex:gpt-6.2-sol status=200 [...]
+```
+
+`model` is what Claude Code asked for, and `route` says that GPT-6.2 Sol got the request. For both plans side by side, there's [a separate tool](/posts/claude-code-and-codex-limits-in-one-place/).
+
+Pictures and tool calls do reach GPT. The [post on a single subagent](/posts/run-a-claude-code-subagent-on-an-openai-model/) shows how a request gets translated, and the small losses on the way.
+
+That's what it costs to keep Claude Code in front. Sometimes it isn't worth it.
+
+## When Codex is the better choice
+
+If you want GPT most of the time, use Codex. It's made for these models, it has its own web search, and you don't need a relay or a Claude plan. Your setup can come along: type [`/import`](https://learn.chatgpt.com/docs/import) in Codex, and it takes over your instructions, skills, hooks, slash commands and subagents from Claude Code. Check the hooks and permissions afterwards, because OpenAI says that hooks may behave differently.
+
+There are other relays for a ChatGPT plan too. With [claude-code-with-codex](https://github.com/fcakyon/claude-code-with-codex), for example, you type the name of the GPT model into `/model`. And if you pay for tokens anyway, a gateway such as OpenRouter or LiteLLM can also [put GPT behind Claude Code](https://enjoy.dev/blog/claude-code-other-models/), without a ChatGPT plan.
+
+The rule is for the case in between: you work in Claude Code, you have both plans, and for some sessions you want the other model without a second setup to look after.
+
+## Start a session with GPT in the lead
+
+You need Node (22.15 or a later 22, or 24 and up), the Codex CLI, and Claude Code signed in with your Claude plan, not with an API key. While the relay is stopped, Claude Code in the connected project reaches no model at all, Claude included.
+
+1. Sign in with `codex login`.
+2. In your project folder, run `npx subswitch init` and keep the port 4141 that it suggests. It also asks where to write the relay's address: take `.claude/settings.local.json`. This connects Claude Code in this project to the relay.
+3. Save the rule from above in `~/.config/subswitch/config.json`. If the file already has `modelRedirects`, add the line for Opus 5.5 there. The rule has to be in your home folder, because subswitch refuses one from a project.
+4. Start the relay with `npx subswitch serve --detach` (macOS and Linux).
+5. Run `npx subswitch doctor`. Its `redirect:` line has to say `claude-opus-5-5 → codex:gpt-6.2-sol`.
+
+Then start `claude --model claude-opus-5-5` in that project, and always in a new session after you change the rule. So far, the live check of such a rule covered one turn of the main session and one of a subagent, so begin with a small job and look at the log.
+
+To take the rule back, write `"enabled": false` next to its `target`. The name then means Claude again.
+
+The next time your Claude week runs out, or a job looks like one for GPT, you don't have to move. Open a new session under the other name, in the same folder, and your skills, hooks and commands are already there.

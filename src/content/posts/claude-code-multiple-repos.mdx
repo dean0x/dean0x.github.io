@@ -1,0 +1,165 @@
+---
+title: "Run Claude Code across several repos, and give a teammate the same setup"
+date: 2026-12-28
+written: 2026-12-28
+theme: agents-together
+related: [run-several-claude-code-sessions, edit-agent-instructions-keep-updates, see-all-live-claude-code-sessions]
+checkAgain: 2027-03-28
+seoTitle: "Claude Code with multiple repos: one place to ask"
+description: "Explain a change once, and one Claude Code session hands it to a worker in each repo. The setup is a few files in Git, so a teammate gets the same one with a clone and one command."
+kind: guide
+project: factory
+version: "0.11.0"
+tags: [factory, claude-code, ai-agents, git]
+draft: false
+---
+
+Some changes don't stop at one repo. Orders get a currency: the API has to send it, the web app has to show it, and the docs have to explain it. So you open three Claude Code sessions, explain the same change three times, and keep in your head which pull request goes in first. Then a teammate wants to work like this too, and the most important part of your setup is in your head as well.
+
+With [factory](https://github.com/dean0x/factory), my command-line tool, you explain the change once. You talk to one Claude Code session, the coordinator, and it starts a worker for each repo, with its own branch and its own pull request. Which repos belong together, and in which order things get merged, is written down in a few files. They're in Git, so your teammate gets the same setup with a clone and one command.
+
+All of it runs on your own machine, and every worker is one more session on your Claude plan.
+
+## For a single change, `--add-dir` may do
+
+Claude Code can already do part of this, so check these first:
+
+- **One change in two or three repos:** start Claude in one of them and add the others, with `claude --add-dir ../web ../docs`. It can then [read and edit in all of them](https://code.claude.com/docs/en/large-codebases#grant-access-across-packages-or-repositories), and one session knows the whole change. The `CLAUDE.md` of an added repo only loads if you also set `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1`.
+- **The same job in many repos on GitHub:** [Projects](https://code.claude.com/docs/en/claude-projects), in public beta, can run a thread for each repo in the cloud, each with its own pull request. A project belongs to one user, though, and you can't share it.
+- **The same rules for everyone in one repo:** commit `CLAUDE.md`, your skills and [`.claude/settings.json`](https://code.claude.com/docs/en/settings#share-settings-with-your-team), and whoever clones the repo has them. For several repos, you can put skills and hooks into a [plugin](https://code.claude.com/docs/en/plugins/overview).
+
+What's left is work that needs your own machine, keeps several repos busy for days, and should run the same way at the next person's desk.
+
+## Three repos, one coordinator
+
+When the work keeps several repos busy, put those repos into one factory. Here, `api`, `web` and `docs` are next to each other in `~/work/shop`. That folder isn't a repo itself. Push your work first, because factory clones each repo from its remote. Then run `init` in the folder above them ([what you need](/posts/run-several-claude-code-sessions/#what-you-need) is in the post about the first factory):
+
+```bash
+npm install --global @dean0x/factory
+cd ~/work/shop
+factory init
+```
+
+`init` takes every repo that it finds there. In its answer, the lines with `Cloned into` show which ones:
+
+```text title="From a test run, shortened, with invented names"
+...
+Created the node "shop-factory" in /home/ada/work/shop/shop-factory.
+...
+Cloned into /home/ada/work/shop/shop-factory/api.
+Cloned into /home/ada/work/shop/shop-factory/docs.
+Cloned into /home/ada/work/shop/shop-factory/web.
+...
+```
+
+"Node" is factory's word for a factory folder with its coordinator. Your own copies of the repos stay as they were. If Claude Code asks whether you trust the new folder, answer it right there. If there are other repos in that folder, and you don't want them in, name yours instead: `factory init --home ~/work/shop-factory --project ~/work/shop/api`, with one `--project` for each repo.
+
+Now write down what's in your head. The agents run in Claude Code's auto mode, and they can merge and release without asking you. So the order of the repos goes into this file, and so does a stop before each merge, if you want one:
+
+```markdown title="~/work/shop/shop-factory/setup/coordinator.md" wrap
+When a change touches the API and another repo, the API goes first. It keeps
+its old fields until web no longer reads them.
+
+Before each merge, file a question for me with `factory request add`.
+Go on only after I've said yes.
+```
+
+An agent can still get that wrong. What can hold back a merge for real is [branch protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) on GitHub, for example a rule that asks for a review. You set it for each repo, and for a private one you need a paid GitHub plan. The agents work with your login, and by default the rules don't hold for an admin. If you are one, turn on ["Do not allow bypassing the above settings"](/posts/run-several-claude-code-sessions/#from-one-repo-to-the-first-worker).
+
+Then `factory start`, in `shop-factory`, opens the coordinator. It can read all three clones, and you tell it the whole change:
+
+```text
+Orders get a currency. Start a worker for the project api: add the
+field `currency` to the order response and keep everything that's
+there now. When that's merged, start one for web, to show the
+currency, and one for docs, to describe the field. Each of them
+opens a pull request.
+```
+
+Each worker gets its own copy of one repo, so the change becomes three pull requests, and the coordinator is the one that knows how they belong together. How it hands out work, and where its questions wait for you, is in [the post about one factory](/posts/run-several-claude-code-sessions/).
+
+This goes well as long as the same rules fit all the repos, because a factory has one `setup/coordinator.md`.
+
+## A manager for two factories
+
+If the billing repos have other rules, for example a person who has to approve each release, give those repos a factory of their own, in the same way. Then each coordinator has only its own rules to follow. But you're back to two conversations, and that's what a manager is for: one more factory, with the other two below it. In a second terminal:
+
+```bash
+factory init --home ~/work/lead-factory --layer 2
+cd ~/work/lead-factory
+factory node add-child ~/work/shop/shop-factory
+factory node add-child ~/work/billing/billing-factory
+```
+
+`--layer 2` makes it a manager. Layer 1 is a coordinator with its workers, and layer 2 has coordinators below it. To see how both are doing, let each factory write its report, and then ask for the tree:
+
+```bash
+factory status --home ~/work/shop/shop-factory
+factory status --home ~/work/billing/billing-factory
+factory node tree
+```
+
+Look at `requests` in the answer. Those are the questions that wait for you:
+
+```text title="factory node tree, from a test run with invented names"
+OK: lead-factory (layer 2): nodes 2, unknown 0, mismatch 0, warnings 0
+✓   shop-factory  ok  workers 1, in progress 0, requests 1, children 0  0s
+✓   billing-factory  ok  workers 1, in progress 0, requests 0, children 0  0s
+```
+
+So the shop has a question for you, and billing doesn't. `factory board --home ~/work/shop/shop-factory` shows you which one. `in progress` counts items on factory's work list, so it stays at 0 if you don't keep one. The seconds at the end are the age of the report: only `factory status` writes a new one, so run it first, or you get the numbers from last time.
+
+You don't need a running manager for this, because the tree only reads files. Start one with `factory start` when you'd like to hand out work from there too. For a task, `factory node send` puts a file into the inbox of a factory, and `factory send` tells its coordinator to read it, so that one has to be running. The manager knows both commands. Have it run the status for you as well, with a few lines in its own setup file:
+
+```markdown title="~/work/lead-factory/setup/coordinator.md" wrap
+When I ask how things are going, run `factory status --home FOLDER` for each
+factory in `factory node children`. FOLDER is the address there without
+`file://`. Then run `factory node tree`.
+```
+
+Now there's one place to ask, for you. A manager only reaches factories on its own machine, though, so for a second person, the setup itself has to move.
+
+## The setup goes through Git
+
+A factory folder is already a Git repo, and it tracks only what another person needs: `factory.yaml` with the list of the repos, your texts in `setup/`, and the `.gitignore` that keeps out the rest. factory doesn't check these files for keys or tokens, so make sure there are none in them. Then make an empty, private repo on GitHub and push:
+
+```bash
+cd ~/work/shop/shop-factory
+git add factory.yaml setup
+git commit -m "Write down how the shop repos work"
+git remote add origin git@github.com:acme/shop-factory.git
+git push -u origin main
+```
+
+Your teammate needs access to that repo and to the three in the list, a Claude plan of their own, and [the same tools as you](/posts/run-several-claude-code-sessions/#what-you-need). Before the start, they should read the two texts in `setup/`, because their agents will follow them in auto mode, with their GitHub login:
+
+```bash
+npm install --global @dean0x/factory
+git clone git@github.com:acme/shop-factory.git
+cd shop-factory
+cat setup/coordinator.md setup/roles/worker.md
+factory init
+```
+
+In a cloned factory, `init` asks nothing. It reads the list and gets the repos:
+
+```text title="From a test run, shortened, with invented names"
+...
+Registered the received node "shop-factory" in /home/ben/work/shop-factory.
+...
+Projects:
+  api: git@github.com:acme/api.git (folder api)
+  docs: git@github.com:acme/docs.git (folder docs)
+  web: git@github.com:acme/web.git (folder web)
+...
+```
+
+Your teammate, here Ben, now has the same three repos. The first `factory start` can still bring up Claude Code's question about the folder. After that, he has a coordinator with the same instructions as yours: the API goes first, and before a merge it asks. It asks Ben, because "me" in your text is whoever runs the factory.
+
+## Two people, two teams
+
+What Ben has now is your setup, not your work. His workers, his work list and his decisions stay on his machine, and yours stay on yours, so neither coordinator sees the other one's list. You meet where you always did, in the issues and pull requests on GitHub.
+
+When you change a rule, commit it and push. Ben pulls, and the next time he shuts his factory down and starts it again, his coordinator gets the new text. A new repo takes one more step. In `factory.yaml`, you copy the block of a repo that's already there and change it for the new one. Then each of you clones that repo into the factory folder before the next start, because `init` only does that the first time. If Ben isn't sure that he has them all, he runs `factory start --dry-run` while his factory is shut down. It names the folder that's missing and starts nothing.
+
+So write down the order of your repos first, even if it's two lines. The next change that starts in the API and ends in the docs is then one message to one session. And when a teammate asks how you do it, you send them the address of a repo.
