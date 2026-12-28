@@ -166,6 +166,41 @@ A path starts with `./` or `../` and stays below the project folder, the nearest
 
 The shared part doesn't see the front matter of the prompt that uses it. Pass the value, as with `"tables"` above. Values from `--set` or `--vars` do reach it.
 
+## Roles that are already written
+
+Your own rule is one line. A role such as "code reviewer" is more work to write, and the Markdown Script repo has [a few parts](https://github.com/dean0x/markdown-script/tree/main/examples/prompt-library) to start from: roles in `personas.mds`, and output formats, tones and a general safety text in `guardrails.mds`. `mds` doesn't fetch them for you, so copy the file you want into your project:
+
+```console
+$ curl -fsSL https://raw.githubusercontent.com/dean0x/markdown-script/v0.13.1/examples/prompt-library/personas.mds -o src/_personas.mds
+```
+
+The `_` in the new name is there for the same reason as in `_shared.mds`. Without it, a folder build also writes an empty `personas.md`.
+
+The file has three roles: `teacher`, `code_reviewer` and `creative_writer`. Each one takes a value, so this prompt asks for a Rust reviewer and adds your own rule from `_shared.mds`:
+
+```text title="src/rust-review.mds"
+@import "./_personas.mds" as personas
+@import "./_shared.mds" as shared
+
+{{personas.code_reviewer("Rust")}}
+
+{{shared.safety("files")}}
+```
+
+Build the folder again with `mds build src --out-dir dist`, and the new prompt has the role and the rule:
+
+```text title="dist/rust-review.md"
+You are a senior Rust developer performing code review. Focus on:
+- Correctness and edge cases
+- Performance implications
+- Readability and maintainability
+- Security concerns
+
+Never delete or overwrite files without a yes from the user.
+```
+
+The role is short and general. It doesn't know your project, so change the text in your copy. After the next build, each prompt that uses the role has your version.
+
 ## Do you need a tool for it?
 
 If the shared text is for `CLAUDE.md`, Claude Code can do this alone. A line such as `@docs/safety.md` [imports a file](https://code.claude.com/docs/en/memory), up to four steps deep. The docs describe no parameters for it. If your prompts are strings in a Python program, Jinja has [`import` and `extends`](https://jinja.palletsprojects.com/en/stable/templates/), and its macros take parameters.
