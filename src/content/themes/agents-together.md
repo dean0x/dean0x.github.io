@@ -44,7 +44,7 @@ Claude Code sessions can send each other messages. A message doesn't settle anyt
 
 ## What many agents cost
 
-A small task with 3 agents costs us about $8 at API prices, and a full one with 46 agents about $84. In a full task the build takes 44% of that, and the review only 12%.
+A small task with 3 agents costs us about $9 at API prices, and a full one with 44 agents about $91. In a full task the build takes about 40% of that, and the review only about 13%.
 
 - [Where the money goes, and when more agents are worth it](/posts/claude-code-agent-teams-cost/)
 
