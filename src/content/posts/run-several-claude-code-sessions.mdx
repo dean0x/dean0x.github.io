@@ -135,6 +135,19 @@ MERGED AND RECORDED
 
 Nobody told the last command which item it was. The pull request came from alpha's branch, and alpha's name is on B-1, so factory moved B-1 to `merged` and closed it. That's why the worker's name matters: without it, the merge still goes through, but the item stays open. The same happens if alpha's name is on two open items, because factory doesn't guess.
 
+A worker can tell you that its pull request is done while a check is still red. To find out without merging anything, ask GitHub through `factory check`:
+
+```console title="factory 0.11.0, example data"
+$ factory check 12
+NOT READY
+the PR has failed checks
+the PR needs a review
+the merge state is BLOCKED
+Check the reasons. Run check again.
+```
+
+`BLOCKED` is GitHub's word for it: the rules of the branch don't allow this merge yet. The answer is `READY` once the pull request is open and not a draft, has at least one check and none that failed or still runs, and GitHub sees nothing else in the way, such as a conflict or a missing review. If your repo doesn't require a review, `READY` doesn't mean that somebody has read the code.
+
 ## Everything on one screen, beside your chat
 
 `factory board` puts the list together with the rest: the workers and what each one is doing, the open questions, and whether the machine still has memory and disk space for another worker. If you also use [tokenmeter](/posts/claude-code-weekly-limit-what-will-this-task-use/), your Claude and Codex limits are at the top, as of its last count. Look there before you start another worker, because every one is one more session on your subscription, and four of them use it up faster than one:
