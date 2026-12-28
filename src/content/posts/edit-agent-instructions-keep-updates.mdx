@@ -17,17 +17,17 @@ draft: false
 
 Some of the instructions that your agent follows came with a tool. One sentence in there doesn't fit the way you work, so you rewrite it. Then the tool gets an update, and you can choose: install it and lose your sentence, or keep your sentence and stop updating.
 
-In [factory](https://github.com/dean0x/factory), my command-line tool for teams of Claude Code sessions, you don't have to choose. `factory upgrade` puts the changes of the new version into the text that you've edited. If you and the new version changed the same line, yours stays. The other one is kept for you until you have time to look.
+In [factory](https://github.com/dean0x/factory), my command-line tool for teams of Claude Code sessions, you don't have to choose. `factory upgrade` puts the changes of the new version into the text that you've edited. If you and the new version changed the same line, yours stays until you say that you want the new one.
 
 With factory, you [run a whole team of Claude Code sessions from one conversation](/posts/run-several-claude-code-sessions/). The session you talk to, the coordinator, hands out the work, and the text you can edit is the one that tells it how. This works for the text that factory writes, not for every `CLAUDE.md`. For other files, there's [a way with Git](/posts/agent-tools-need-a-packet-apply-command/).
 
 ## Pick a sentence you disagree with
 
-The coordinator's instructions are in `coordinator/CLAUDE.md`, in your factory folder. One of them says which command it should merge with. Say that isn't enough for you, because the README is always the thing that gets forgotten:
+The coordinator's instructions are in `coordinator/CLAUDE.md`, in your factory folder. One of them names the command for a merge. Say that isn't enough for you, because the README is always the thing that gets forgotten:
 
 ```diff wrap title="coordinator/CLAUDE.md"
--- Use `factory pr merge` for each merge. It records the merge on the board.
-+- Use `factory pr merge` for each merge, but only if the README fits the change. It records the merge on the board.
+-- `factory pr merge <number>` merges a pull request and records the merge on the board.
++- `factory pr merge <number>` merges a pull request and records the merge on the board. Use it only if the README fits the change.
 ```
 
 The file is divided into blocks, each between two comment lines that start with `<!-- factory:`. Leave those lines as they are. You can edit the blocks `coordinator` and `context`. Don't edit the block `setup`: it's a copy of `setup/coordinator.md`, a file of your own.
@@ -38,81 +38,58 @@ If your rule only adds something, put it in `setup/coordinator.md`. An update do
 
 ## An update that leaves your line alone
 
-You need factory 0.8.0 or later. If you made your factory with an older version, the first update of an edited block may give you [a packet](#you-both-rewrote-it), a file with both texts to join, even if nothing overlaps, because factory has no copy of the text that you started from.
+To merge, factory needs a copy of the text that you started from. If you made your factory with an old version, that copy may be missing. Then the first update leaves an edited block as it is, even if nothing overlaps, and you go on [as with a conflict](#you-both-rewrote-it).
 
-Say the next version of factory has better rules for the board, much further down in the same block. I made that version up for this post, and the one after it too, so the output below is example data. Look first:
+Say the next version of factory explains the board better, much further down in the same block. I made that version up for this post, and the one after it too, so the output below is example data. Look first:
 
 ```bash
 factory upgrade --dry-run
 ```
 
 ```text wrap title="The line about your block"
-block coordinator: merge the owner text with block coordinator, version 15. The edited text goes to a backup file.
+block coordinator: merge the owner text with block coordinator, version 16. The edited text goes to a backup file.
 ```
 
-The owner is you. Without `--dry-run`, the same command does it and asks nothing about the merge. The new board rules are in, your README rule is where you put it, and the text from before is in `.factory/backups/`. Then run `factory refresh`, so that the coordinator reads it.
+The owner is you. Without `--dry-run`, the same command does it and asks nothing. The new lines about the board are in, your README rule is where you put it, and the text from before is in `.factory/backups/`. Then run `factory refresh`, so that the coordinator reads it.
 
-Read the block once after an update. The merge compares lines, so a new rule can say the opposite of yours in another place, and then the coordinator has both.
+Read the block once after an update. The merge compares lines, so a new line can say the opposite of yours in another place, and then the coordinator has both.
 
 ## You both rewrote it
 
 In the version after that, the line about merges has changed in factory too. It now reads:
 
 ```text wrap title="The new line (made up)"
-- Use `factory pr merge` for each merge. It records the merge on the board and closes the item.
+- `factory pr merge <number>` merges a pull request, records the merge on the board and closes the item.
 ```
 
 You and factory have both rewritten the same line, so `factory upgrade` doesn't choose:
 
 ```text wrap title="factory upgrade"
-warning: block coordinator was edited, so factory keeps it. See the merge packet for block coordinator in .factory/merge/packets. Run "factory packet apply coordinator" to review the draft file.
+warning: block coordinator was edited, so factory keeps it. The new text conflicts with the edit. Run "factory upgrade --overwrite coordinator" to replace it.
 ```
 
-Your text is untouched, and the coordinator goes on working with it. The packet is a file with everything you need to join the two: the text you both started from, yours, the new one, and the difference. The same happens if the new version changed the line directly above or below yours.
+Your text is untouched, and the coordinator goes on working with it. The same happens if the new version changed the line directly above or below yours.
 
 One conflict holds back the whole block. Whatever else the new version improved in there waits too, so don't leave it for months. `factory doctor` lists what's still open.
 
-If the new version is better than yours, take it. This replaces the block and keeps your text as a backup:
+When you have time for it, take the new version. This replaces the block, saves your text as a backup and prints the name of that file:
 
 ```bash
 factory upgrade --overwrite coordinator
 ```
 
-Then run `factory refresh` here too.
-
-If you want both, you don't have to write the joined text yourself. Open Claude Code in the factory folder and ask for it:
+If the new version is better than yours, that's all, apart from a `factory refresh`. If you still want your README rule, it has to go into the new text, and you don't have to do that by hand. Open Claude Code in the factory folder and ask for it:
 
 ```text
-Read .factory/merge/packets/coordinator.json and write the draft
-that it asks for. Take the new version, and keep my README rule.
+The newest .factory/backups/*-block-coordinator.md is my old text of
+the block "coordinator" in coordinator/CLAUDE.md. Put my README rule
+from there into the new block. Change nothing else, and leave the
+lines that start with <!-- factory: as they are.
 ```
 
-The packet says where the draft goes. It's a separate file, so the coordinator doesn't work with it yet. In a terminal, you can now check what Claude made of it:
+Claude changes the live file here, so read the edit before you go on. A running coordinator still works with the old text, and `factory refresh` gives it the new one.
 
-```bash
-factory packet apply coordinator --dry-run
-```
-
-```text wrap title="Without the lines that stay the same"
-Would apply the draft to block coordinator.
-- - Use `factory pr merge` for each merge, but only if the README fits the change. It records the merge on the board.
-+ [new] - Use `factory pr merge` for each merge. It records the merge and closes the item.
-+ [new] - Before a merge, check that the README fits the change.
-2 new lines not in either input.
-1 package line is not in the draft.
-```
-
-`[new]` marks a line that's neither in your text nor in the new version. Claude wrote it, so read those first. The last count is about the update: its line about merges isn't in the draft word for word, because the two new lines say it. If you see a 7 there and expected a 1, the draft has dropped something.
-
-If it's right, run it without `--dry-run`:
-
-```bash
-factory packet apply coordinator
-```
-
-It shows the same text again and asks. Only a yes writes it, and your old block goes to the backups first. After a yes, `factory refresh` gives the coordinator the new text.
-
-An agent can run this step too. With `--yes`, the command applies the draft and asks nobody. If you want to read these instructions before your coordinator follows them, ask only for the draft, as in the prompt above, and apply it yourself.
+From then on, factory compares your text with the new version, and the next update merges around your sentence again.
 
 ## Without factory
 

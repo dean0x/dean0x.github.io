@@ -41,7 +41,7 @@ cd ~/work/web
 factory init
 ```
 
-`init` proposes a folder next to your repo, `~/work/web-factory`, and asks you before it creates that folder. Your own checkout stays as it is. In the new folder, it also writes the hook settings for the coordinator, and prints them. They're how factory sees what a session is doing, and how it finds the conversation again after a restart. If Claude Code then asks whether you trust the new folder, answer it there.
+`init` makes a folder next to your repo, `~/work/web-factory`, clones your project into it, and prints what it made. Your own checkout stays as it is. In the new folder, it also writes the hook settings for the coordinator, and prints them. They're how factory sees what a session is doing, and how it finds the conversation again after a restart. If Claude Code then asks whether you trust the new folder, answer it there.
 
 All sessions run in Claude Code's auto mode, and the agents can merge and release without asking you. If you want to be asked, add that to the coordinator's instructions before you start:
 
@@ -52,7 +52,7 @@ Before each merge and each release, file a question for me with
 
 An agent can still get that wrong. What it can't talk its way around is GitHub: [branch protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) can ask for green checks or a review before a merge. The agents work with your GitHub login, so if you're an admin of the repo, also turn on "Do not allow bypassing the above settings".
 
-The coordinator merges with `factory pr merge`. That command shows red checks and a missing review, but it doesn't stop for them. It does want the pull request to belong to an item on the work list. For the list, copy the `board` block from [the example file](https://github.com/dean0x/factory/blob/main/examples/factory.board.yaml) into `factory.yaml`, a config file in your factory folder. Or skip that today and merge the first one yourself on GitHub.
+The coordinator merges with `factory pr merge`. That command shows red checks and a missing review, but it doesn't stop for them: GitHub decides if the pull request can merge. If the pull request belongs to an item on the work list, the command also records the merge there. For the list, copy the `board` block from [the example file](https://github.com/dean0x/factory/blob/main/examples/factory.board.yaml) into `factory.yaml`, a config file in your factory folder. You can also skip that today, because a merge works without the list.
 
 Then start it:
 
@@ -80,13 +80,13 @@ It runs in the pane %3 of the window workers.
 
 ## A worker in your own folder
 
-Some work isn't in a repo that factory can clone, like a folder of notes. From version 0.9.0 on, you can start a worker right there. The factory has to be running, and you type this in the factory folder:
+Some work isn't in a repo that factory can clone, like a folder of notes. You can start a worker right there. The factory has to be running, and you type this in the factory folder:
 
 ```bash
 factory worker new notes --in ~/work/notes
 ```
 
-There's no copy and no branch here, so the worker changes your real files. The folder doesn't have to be a Git repo, but if it isn't one, make a backup first. factory itself writes only `.claude/settings.local.json` there, with its hooks and its status line, and it saves your old file before that. Your home folder is refused.
+There's no copy and no branch here, so the worker changes your real files. The folder doesn't have to be a Git repo, but if it isn't one, make a backup first. factory itself writes only `.claude/settings.local.json` there, with its hooks and its status line, and it saves your old file before that. So don't give it your home folder: that file would then be in `~/.claude`, with Claude Code's own settings.
 
 If Claude Code asks about the folder, answer it in the worker's pane. Then tell the coordinator what the worker `notes` should do. If two workers share a folder, they can get in each other's way. And if a worker opens a pull request from such a folder, merge it on GitHub, because `factory pr merge` doesn't find its item by the branch. Then record the merge with `factory item record ID --ref PR --project PROJECT`.
 
@@ -119,11 +119,11 @@ If you also use [tokenmeter](/posts/claude-code-weekly-limit-what-will-this-task
 
 ## After a restart of the computer
 
-Run `factory start` again in the factory folder. It brings back tmux, the coordinator and the workers, and their old conversations continue. Claude Code may ask the coordinator or a worker again whether it can use a folder. That session waits for your answer in its pane, and from version 0.8.1 on, `factory look` shows you which one it is. In an older version, look at each pane once. For the end of the day there's `factory shutdown`.
+Run `factory start` again in the factory folder. It brings back tmux, the coordinator and the workers, and their old conversations continue. Claude Code may ask the coordinator or a worker again whether it can use a folder. That session waits for your answer in its pane, and `factory look` shows you which one it is. For the end of the day there's `factory shutdown`.
 
-From version 0.9.0 on, a session can also save short notes with `factory note "..."`, and factory's instructions tell it to read the last ones after a clear or a compact. The notes of a worker last until you dismiss it.
+A session can also save short notes with `factory note "..."`, and factory's instructions tell it to read the last ones after a clear or a compact. When you dismiss a worker, its notes move to a folder in `.factory/reviews/`.
 
-When a worker is done, `factory dismiss alpha` shows what it would remove, and `factory dismiss alpha --yes` does it. If the work isn't pushed yet, or its item on the list is still open, it asks you first, and files with changes that aren't committed stop it. The branch stays in the clone. The worker's copy goes, and with it the files that Git ignores, such as a local `.env`.
+When a worker is done, `factory dismiss alpha` shows what it would remove, and `factory dismiss alpha --yes` does it, also if the session is still busy. A changed or a new file that isn't committed stops it, and so does a copy whose current commit is on no branch. It doesn't tell you if the work isn't pushed yet, but the branch stays in the clone, with its commits. The worker's copy goes, and with it the files that Git ignores, such as a local `.env`.
 
 A folder of your own stays, with everything in it. The last `dismiss` there puts your old settings file back, and if you've changed that file in the meantime, only factory's entries go. It doesn't check for work that isn't committed or pushed, because all of that stays where it is.
 
@@ -131,6 +131,6 @@ If the coordinator does something in a way you don't like, [change its instructi
 
 ## What you need
 
-macOS or Linux (on Windows, WSL), Node 22, tmux 3.0, git 2.26, the GitHub CLI, and Claude Code 2.1.345 or later, with auto mode allowed in your organization. factory itself starts from 2.1.224, but auto mode needs the newer one from February 16, 2027. The workers are Claude Code sessions only. The [quick start](https://github.com/dean0x/factory/blob/main/docs/quick-start.md) shows how to check almost all of these.
+macOS or Linux (on Windows, WSL), Node 22, tmux 3.0, git 2.28, the GitHub CLI, and Claude Code 2.1.345 or later, with auto mode allowed in your organization. factory itself starts from 2.1.224, but auto mode needs the newer one from February 16, 2027. The workers are Claude Code sessions only. The [quick start](https://github.com/dean0x/factory/blob/main/docs/quick-start.md) shows how to check almost all of these.
 
 Then take one project and one small bug, and let one worker fix it before you start the second.

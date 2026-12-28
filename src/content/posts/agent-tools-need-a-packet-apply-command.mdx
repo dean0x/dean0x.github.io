@@ -88,6 +88,6 @@ An agent that's allowed to edit the live file can still skip all of this. The re
 
 ## Start with the copies
 
-One of my own tools upgrades the role text of its main agent this way. The part that can't wait is the copy of each shipped text. For a file without that copy, there's nothing to compare with. The user keeps their text and gets a packet without the first part.
+One of my own tools does the easy part for the role text of its main agent: it keeps a copy of each text it ships and merges the changes on different lines. On a conflict, the user's text stays, and one command takes the new text and saves the old one as a backup. The part that can't wait is the copy of each shipped text. For a file without that copy, there's nothing to compare with, and a packet for it has no first part.
 
 devflow doesn't have the command, so an upgrade [leaves your own copy of a skill as it is](/posts/agent-software-must-be-malleable/). But every release is a tag in its repo, and you can do the merge by hand. If you took your copy with 3.10.0, `git show v3.10.0:src/assets/skills/testing/SKILL.md` in a clone of [devflow](https://github.com/dean0x/devflow) prints the text that you started from. Run it again with the tag of the new release, and you have all three files for `git merge-file`, which can keep your change and mine.

@@ -2,7 +2,7 @@
 title: "Which of your open Claude Code sessions is waiting for you? One command tells you"
 date: 2026-12-26
 written: 2026-12-26
-updated: 2026-12-27
+updated: 2026-12-28
 theme: agents-together
 related: [run-several-claude-code-sessions, claude-code-context-usage-all-sessions, claude-code-compact-vs-clear]
 checkAgain: 2027-03-26
@@ -121,7 +121,7 @@ If the next task has nothing to do with the last one, [start it with an empty co
 factory send docs-search --clear --file next.md
 ```
 
-It waits up to 30 seconds for the session to be idle, types `/clear`, checks that a new session has started, and then sends the task. If the session is still busy after that, nothing is cleared. If only the first half worked, you get `CLEARED docs-search, text NOT SENT`, and you send the task again without `--clear`. For `CLEAR UNCONFIRMED`, run `factory look docs-search` first. `/clear` doesn't touch your files, and `/resume` gets the old conversation back.
+It looks up to 30 times, a second apart, if the session is idle, types `/clear`, checks that a new session has started, and then sends the task. If the session is still busy after that, nothing is cleared. If only the first half worked, you get `CLEARED docs-search, text NOT SENT`. Run `factory look docs-search` then, and send the task again without `--clear`. For `CLEAR UNCONFIRMED`, look first too. `/clear` doesn't touch your files, and `/resume` gets the old conversation back.
 
 If you'd like one session to hand out the work and keep an eye on the others, that's [the rest of factory](/posts/run-several-claude-code-sessions/).
 
