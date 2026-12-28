@@ -7,7 +7,7 @@ theme: limits-and-cost
 related: [reduce-claude-code-token-usage, claude-code-and-codex-together]
 checkAgain: 2027-01-04
 seoTitle: "Claude Code weekly limit: what will this task use?"
-description: "See what the next task will take out of your Claude week before you start it. tokenmeter learns from the tasks you've finished and gives a range in percent."
+description: "See what the next task will take out of your Claude week before you start it, as a range in percent. Later, see what it used and whether the range was right."
 kind: feature
 project: tokenmeter
 version: "0.1.0"
@@ -17,7 +17,7 @@ draft: false
 
 Claude Code tells you how much of your weekly limit is gone, but not how much the next task will take. That can be very different from one task to the next. In my repos, a small one costs about $9 at API prices, in the middle case. One with a plan, a review and a round of fixes costs about $91, more than a quarter of it on OpenAI models. On a subscription, the rest comes out of your Claude week.
 
-You can get a rough idea by hand. To ask before each task, you can use [tokenmeter](https://github.com/dean0x/tokenmeter), my command-line tool. You describe what's waiting, and it answers with a range for each task, in percent of your Claude week. It guesses from the tasks that you've already finished, with the tokens from the logs that Claude Code and Codex leave on your disk.
+You can get a rough idea by hand. To ask before each task, you can use [tokenmeter](https://github.com/dean0x/tokenmeter), my command-line tool. You describe what's waiting, and it answers with a range for each task, in percent of your Claude week. It guesses from the tasks that you've already finished, with the tokens from the logs that Claude Code and Codex leave on your disk. Afterward, it shows what each task used, and it can check its own ranges.
 
 ## A rough version by hand
 
@@ -86,24 +86,61 @@ To find the width, tokenmeter also predicts your latest past tasks, up to 100 fo
 
 If several tasks are waiting, will all of them fit into this week? Send your open work with `tokenmeter tasks sync`, in one list with your finished tasks if you send those, and run `tokenmeter collect`. While open work is stored, `collect` makes no new session tasks. `tokenmeter status` then has a `queue` with the total, as `expected_pct`:
 
-```json title="queue in tokenmeter status, example from the README"
+```json title="queue in tokenmeter status, example from the docs"
 {"count":3,"expected_pct":12,"low_pct":8,"high_pct":18,"likely_low_pct":10,"likely_high_pct":14,"spent_pct":2}
 ```
 
 These three open tasks will probably take 12% of the week together, of which 2% is already used. The total is drawn from the costs of all your finished tasks, so the types and numbers of the open ones don't change it.
 
+## What each task used in the end
+
+Once the work is done, where did the week go? `tokenmeter tasks` lists the tasks that are running and the last eight finished ones, the newest first. The field `week_pct` is the share of the current week that a task used:
+
+```console title="tokenmeter 0.18.0, example data"
+$ tokenmeter tasks | jq -r '.data.tasks[] | (.tags.repo // .label) as $name
+    | .shares[] | select(.subscription == "claude") | .week_pct // empty
+    | "\($name) \(. * 10 | round / 10)%"'
+docs 0.5%
+shop 1.3%
+api 4%
+docs 0.3%
+shop 13.7%
+api 0.9%
+api 2.2%
+shop 7.6%
+```
+
+One session in `shop` took 13.7% of the week, nearly half of what all eight used together. If Codex did at least a tenth of a task, its share is in the same list.
+
+## Was the range right?
+
+tokenmeter can only check a range that it wrote down before the task ended. It does that for open work that you send with `tokenmeter tasks sync`, at the next `collect`. Later, send the same task as finished, with its old key as the label. The first `collect` more than an hour after its end does the check. A question to `tokenmeter estimate` isn't saved, so it doesn't count here.
+
+The result is `self_check` in `tokenmeter status`, for up to 30 of your latest finished tasks. Look at `hit_rate` first:
+
+```console title="tokenmeter 0.18.0, example data, rounded"
+$ tokenmeter status | jq -c '.data.self_check | {n, hit_rate, band_low, band_high, width, useful_rate}'
+{"n":12,"hit_rate":0.83,"band_low":0.58,"band_high":1,"width":6.3,"useful_rate":0.25}
+```
+
+Of these 12 tasks, 10 ended inside their range. The goal is 0.8, because a range aims to hold 8 of 10. With only 12 tasks, luck moves the rate a lot, so anything between `band_low` and `band_high` is normal. Outside of that, the ranges probably don't hold what they promise.
+
+Sometimes the rate says nothing. With fewer than five checked tasks, it's `null`. And a very wide range hits almost every time, but you can't plan with it. That's why `width` is there: here, the high end is typically 6.3 times the low end. `useful_rate` only counts hits where it's at most four times, and that's 3 of the 12.
+
+Before you start with such a list, decide where your tasks come from. Once a finished task from it is in the history, tokenmeter makes no more tasks from sessions, even if you empty the list.
+
 ## Get your first range
 
-Before tokenmeter can answer, it has to know how big your week is. It learns that from Claude's own percentage, which it reads from the Claude Code status line. Connect that first: the setup page has it under [Alone, as the Claude Code status line](https://github.com/dean0x/tokenmeter/blob/main/docs/setup.md#alone-as-the-claude-code-status-line).
+Before tokenmeter can answer, it has to know how big your week is. It learns that from Claude's own percentage, which it reads from the Claude Code status line. Connect that first: the setup page has it under [Alone, as the Claude Code status line](https://github.com/dean0x/tokenmeter/blob/main/docs/setup.md#alone-as-the-claude-code-status-line). It measures each week from the start, so after a reset you get no range until that percentage is at 5% or more.
 
 It also needs three finished tasks, each at least 0.1% of a week. Until then, the answer is `"basis":"none"` and no range. A line through one of your own numbers needs more: eight finished tasks that have the number, and around 50 once you have about 20 finished tasks in all.
 
 Then ask, with the name of your repo folder in place of `my-repo`:
 
 ```console
-$ npm install --global @dean0x/tokenmeter@0.16.0
+$ npm install --global @dean0x/tokenmeter@0.18.0
 $ tokenmeter collect
 $ echo '{"items":[{"key":"next","tags":{"repo":"my-repo"}}]}' | tokenmeter estimate
 ```
 
-With tasks that come from sessions, the answer is what one session in that repo takes out of your week, as a range, before you start it.
+With tasks that come from sessions, the answer is what one session in that repo takes out of your week, as a range, before you start it. After a quiet hour and the next `collect`, `tokenmeter tasks` shows what it used.

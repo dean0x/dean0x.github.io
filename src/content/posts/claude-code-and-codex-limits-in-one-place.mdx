@@ -2,7 +2,7 @@
 title: "Claude Code and Codex limits in one place, and whether each week will last"
 date: 2026-11-20
 written: 2026-12-24
-updated: 2026-12-27
+updated: 2026-12-28
 theme: limits-and-cost
 related: [claude-code-weekly-limit-what-will-this-task-use, claude-code-and-codex-together, reduce-claude-code-token-usage]
 checkAgain: 2027-02-24
@@ -76,6 +76,20 @@ The forecast is the formula from the top and nothing else: the latest percentage
 If you don't, it's off in a way that you can predict. With 14% on each of five working days, starting on Monday, you'd end the week at 70%. At the end of each of those days the forecast says 98%, and it only starts to fall on Saturday. So with a free weekend still ahead of you, the real number will be lower. With the weekend already behind you, it'll be higher.
 
 In the first five hours or so of a week there's no forecast at all. And if you want to know about one task and not the whole week, there's [an estimate for that](/posts/claude-code-weekly-limit-what-will-this-task-use/).
+
+## One number for all plans
+
+Do you think of your plans as one budget? Then give each one a weight:
+
+```console title="The weights are yours to choose"
+$ export TOKENMETER_POOL=combined
+$ export TOKENMETER_POOL_WEIGHTS=claude=0.75,codex=0.25
+$ tokenmeter status | jq .data.pool.used_pct
+```
+
+Here, a full Codex week is worth a third of a full Claude week. With Claude at 34% and Codex at 40%, that makes 35.5. The weights add up to 1, so 100 means that both weeks are used up. Each weight has to be above 0 and at most 1. With any other value the pool stays off, and you get `null`.
+
+You can add `gemini` and `kimi`. If tokenmeter has no current percentage for one of those two, it leaves that one out, so the total is too low, and names it in `.data.pool.excluded`. Without one for Claude or Codex, you get `null` too. Keep the table next to it, because one number can't show you that a single plan is nearly empty.
 
 ## Connect it
 
