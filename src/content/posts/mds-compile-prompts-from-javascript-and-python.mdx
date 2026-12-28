@@ -2,7 +2,7 @@
 title: "Compile a prompt inside your program, or when you build it"
 date: 2026-05-31
 written: 2026-12-24
-updated: 2026-12-25
+updated: 2026-12-28
 theme: prompts-as-code
 related: [prompt-template-with-variables, mds-message-blocks-compile-to-chat-json, mds-share-one-part-between-prompts]
 description: "Keep a prompt in a Markdown file and compile it from JavaScript, Python or Rust, or with Vite and other bundlers. A typo in a variable stops the call."
@@ -55,7 +55,7 @@ help: "define 'name' in frontmatter or imports",
 span: { offset: 6, length: 4, line: 1, column: 7 }
 ```
 
-In Python it's an `MdsError` with the same fields. If you compile a file, the error also has `file`, with the path of the file that has the typo. For a shared part, that's the part and not the template that imports it, and the line is the one in there. To look for such typos before the program runs, give [`mds check`](/posts/mds-watch-check-and-source-maps/) the template and a JSON file with the values, as `--vars values.json`. The command comes with `cargo install mds-cli`.
+In Python it's an `MdsError` with the same fields. If you compile a file, the error also has `file`, with the path of the file that has the typo. To look for such typos before the program runs, give [`mds check`](/posts/mds-watch-check-and-source-maps/) the template and a JSON file with the values, as `--vars values.json`. The command comes with `cargo install mds-cli`.
 
 ## When you build
 
@@ -74,7 +74,7 @@ After that, a template is an import:
 import prompt from './prompts/build.mds';
 ```
 
-`prompt` is the finished text. The module that Vite makes from it has the text and a small object with the warnings and the dependencies. It imports nothing from Markdown Script, so the program you ship doesn't need the package. Save a file that the template imports, and the dev server reloads the page with the new text.
+`prompt` is the finished text. The module that Vite makes from it imports nothing from Markdown Script, so the program you ship doesn't need the package. Save a file that the template imports, and the dev server reloads the page with the new text.
 
 The values come from the config, and all templates of that plugin share them. The program can't pass one later. If you need that, write `\{{question}}` with a backslash: the text then has a literal `{{question}}`, and replacing it is your job. A variable that's missing at build time is an error with its file, line and column. Go by the message: Vite's own error window points at the compiled module.
 
@@ -122,3 +122,5 @@ On macOS, Linux and Windows on x64, Node uses a native build. Elsewhere it falls
 A string has no folder of its own, so its imports start at the current one. Set `basePath` in JavaScript or `base_path` in Python to change that. An import that leaves the project is refused. Templates can also [load data](https://github.com/dean0x/markdown-script/blob/main/docs/libraries.md#url-data-entries-in-the-libraries) from a web address, but the packages don't go to the network unless you pass the `network` option. In JavaScript, `compileFile` and `compileAsync` take it, and `compile` doesn't.
 
 The text of a variable is never read as a template. A user who types `{{secret}}` into your form gets exactly these characters back in the prompt.
+
+The condition, the list and the shared rule are now in a Markdown file, not between quotes. Your program passes the values, or the bundler fills them in before you ship.

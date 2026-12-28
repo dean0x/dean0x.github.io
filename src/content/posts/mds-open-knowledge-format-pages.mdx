@@ -2,7 +2,7 @@
 title: "Use your knowledge pages in a prompt, without a copy"
 date: 2026-12-13
 written: 2026-12-24
-updated: 2026-12-25
+updated: 2026-12-28
 theme: prompts-as-code
 related: [mds-share-one-part-between-prompts, mds-fetch-data-into-a-prompt, mds-know-which-prompts-changed]
 description: "Keep your rules as Markdown pages, and let each prompt pick the ones it needs by tag. Markdown Script reads the Open Knowledge Format, so an edit in a page is in the prompt after the next build."
@@ -27,7 +27,7 @@ Store an amount as a whole number of cents, in a field that ends in `_cents`.
 Never use a float.
 ```
 
-This one takes every page that's tagged for reviews:
+This prompt takes every page that's tagged for reviews:
 
 ```markdown title="prompts/reviewer.mds"
 ---
@@ -86,7 +86,7 @@ The pages follow the [Open Knowledge Format](https://github.com/open-knowledge-f
 
 The files stay plain Markdown. An editor, GitHub or a person without any of these tools can read them.
 
-The text of a page is never run. One of the rules says to write `{{table}}` in examples, and in the prompt it still says `{{table}}`. So a page can explain a template without becoming one.
+The text of a page is never run. One of the rules says to write `{{table}}` in examples, and in the prompt it still says `{{table}}`.
 
 ## The page that isn't there
 
@@ -100,7 +100,7 @@ page-deprecated: knowledge/rules/old-api.md
 OK: prompts/coder.mds
 ```
 
-The exit code is 0 here too. If a missing rule would hurt, look for `page-skipped` in that output in CI. It's on stderr, so add `2>&1` before a pipe. Or keep [a lock file](/posts/mds-know-which-prompts-changed/) of the prompts. With an `mds.json` in the project folder, it lists every page that the build read, and `--locked` fails when one is gone.
+The exit code is 0 here too. If a missing rule would hurt, look for `page-skipped` in that output in CI. It's on stderr, so add `2>&1` before a pipe. Or keep [a lock file](/posts/mds-know-which-prompts-changed/) of the prompts. With an `mds.json` in the project folder, the lock file lists every page that the build read, and `--locked` fails when one is gone.
 
 When you add a page, look at the finished prompt once. A page with `tags: [reviews]` is a valid page that no loop picks up, and `--pages` doesn't report it. A header with broken YAML does stop the build, and so does a missing `title` on a page that the loop picks.
 
@@ -113,4 +113,4 @@ When you add a page, look at the finished prompt once. A page with `tags: [revie
 
 You could also tell the agent to read the pages in `knowledge/rules` that are tagged `review`. It then has to do that in each session, and it can skip a page. In a built prompt, the rules are there before the agent starts.
 
-To try it, run `cargo install mds-cli`, add `type: Rule`, a `title` and the tag `review` to one page, and build a prompt with the loop from above.
+To replace your first pasted rule, run `cargo install mds-cli`, add `type: Rule`, a `title` and the tag `review` to its page, and build the prompt with the loop from above in place of the pasted text.

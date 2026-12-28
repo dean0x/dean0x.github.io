@@ -2,7 +2,7 @@
 title: "From a line in the finished prompt back to the file it came from"
 date: 2026-09-02
 written: 2026-12-24
-updated: 2026-12-25
+updated: 2026-12-28
 theme: prompts-as-code
 related: [mds-share-one-part-between-prompts, mds-compile-prompts-from-javascript-and-python, prompt-linting]
 description: "A prompt built from parts has a bad sentence. A source map and a script of 13 lines say which file it's in. Plus the check before a build and the rebuild on save."
@@ -23,7 +23,7 @@ $ node where.mjs out/support.md 15
 ../prompts/_rules.mds:6  Never delete data without a yes from the user.
 ```
 
-Line 15 of the output is line 6 of `_rules.mds`. The path starts at the folder of the output, as long as that's in the same project. The project is the nearest folder above with `.git` or an empty file `.mdsroot`.
+Line 15 of the output is line 6 of `_rules.mds`.
 
 With [Markdown Script](https://github.com/dean0x/markdown-script), you can build a prompt from many files and still find your way back. It's my compiler for Markdown files with variables, loops and imports. Its command, `mds`, writes the source map, in the same format that browsers use to show your TypeScript when the JavaScript fails. `where.mjs` is a short script that reads it. You can copy it from below.
 
@@ -81,15 +81,15 @@ for (let column = 0; column < text.length; column++) {
 }
 ```
 
-The map has one entry for a run of text, and not one for each line. So the script takes the line where the run starts and counts on from there. Without that, the second line of a longer rule gets the number of the first.
+The map has one entry for a run of text, and not one for each line. So the script takes the line where the run starts and counts on from there.
 
-If a line has parts from two files, it prints both places. For an empty line or a line of the front matter it prints nothing.
+If a line has parts from two files, it prints both places. For an empty line or a line of the front matter it prints nothing. Each path starts at the folder of the output, as long as that's in the same project. The project is the nearest folder above with `.git` or an empty file `.mdsroot`.
 
 The map holds paths and positions, and not your text. `--embed-sources` puts the full source files into it. Leave that off if the output goes to other people. `--inline` writes the map into the prompt itself, as a comment in the last line, and then the model reads it too.
 
 ## Before the build: `mds check`
 
-`mds check` reads the file and everything it imports, and writes nothing. Here `reader` is misspelled in the shared file, and the check runs on the one that imports it:
+Some mistakes show up before there's a finished prompt to search. `mds check` reads the file and everything it imports, and writes nothing. Here `reader` is misspelled in the shared file, and the check runs on the one that imports it:
 
 ```console
 $ mds check prompts/support.mds

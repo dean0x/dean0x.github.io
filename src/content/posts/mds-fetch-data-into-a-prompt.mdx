@@ -2,7 +2,7 @@
 title: "Fetch data into a prompt when you build it"
 date: 2026-11-30
 written: 2026-12-24
-updated: 2026-12-25
+updated: 2026-12-28
 theme: prompts-as-code
 related: [mds-compile-prompts-from-javascript-and-python, prompt-template-with-variables, mds-share-one-part-between-prompts]
 description: "A prompt with today's open issues: Markdown Script reads a file and a web API at build time. The network is off until you name a host, and a build can repeat offline."
@@ -13,7 +13,9 @@ tags: [mdscript, prompts, data]
 draft: false
 ---
 
-This prompt sorts the open issues of a product. The issues come from a web API and the name of the person on call from a file. Both are read when you build the prompt:
+Your prompt sorts the open issues of a product, and it needs the current list from a web API. The usual ways are a script that puts the text together, or an agent that calls the API itself. With the script, the prompt often sits between quotes in the code. With the agent, each run spends tokens on the call and on the whole JSON.
+
+This prompt reads the issues, and the name of the person on call from a file, when you build it:
 
 ```markdown title="triage.mds"
 ---
@@ -31,7 +33,7 @@ Sort these open issues of {{product}}. Ask {{oncall.name}} if you're not sure.
 @end
 ```
 
-The usual ways are a script that puts the text together, or an agent that calls the API itself. With the script, the prompt often sits between quotes in the code. With the agent, each run spends tokens on the call and on the whole JSON. Here the model only gets the finished list.
+The model only gets the finished list.
 
 You name the sources at the top, and [Markdown Script](https://github.com/dean0x/markdown-script), my compiler for prompts, reads them. The template is an `.mds` file, and `on-call.yml` has one line, `name: Ann`.
 

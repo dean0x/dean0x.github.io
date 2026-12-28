@@ -2,7 +2,7 @@
 title: "Know which prompts changed before you ship them"
 date: 2026-12-11
 written: 2026-12-24
-updated: 2026-12-25
+updated: 2026-12-28
 theme: prompts-as-code
 related: [mds-share-one-part-between-prompts, mds-watch-check-and-source-maps, prompt-linting]
 description: "One edit in a shared file changes several prompts. A lock file for prompts lists which ones, a diff shows the new text, and a CI job stops when nobody rebuilt them."
@@ -13,7 +13,7 @@ tags: [mdscript, prompts, ci]
 draft: false
 ---
 
-A pull request changes one line in `_shared.mds`, a safety rule that two of your three prompts import. The review shows one changed file, and not what the agents will read. `mds diff` shows that:
+A pull request changes one line in `_shared.mds`, a safety rule that two of your three prompts import. The review shows one changed file, and not what the agents will read. `mds diff` shows that. It's a command of [Markdown Script](https://github.com/dean0x/markdown-script), my compiler that builds prompts from shared parts:
 
 ```console title="mds 0.12.0, December 2026"
 $ mds diff src/migrator.mds --rev HEAD~1 --rev HEAD
@@ -28,13 +28,13 @@ $ mds diff src/migrator.mds --rev HEAD~1 --rev HEAD
 Differences: src/migrator.mds
 ```
 
-`migrator.mds` itself wasn't touched. The command compiles it at both commits and compares the results (this needs Git 2.45 or newer), with the word "tables" already filled in. For the third prompt, `notes.mds`, it says `No differences`.
+`migrator.mds` itself wasn't touched. The command compiles it at both commits and compares the results (this needs Git 2.45 or newer). For the third prompt, `notes.mds`, it says `No differences`.
 
 It takes one prompt at a time, though. Which ones do you have to look at?
 
 ## A lock file for prompts
 
-[Markdown Script](https://github.com/dean0x/markdown-script), my compiler that builds prompts from shared parts, can tell you. Its command is `mds`, and a build can write down what it made and from what:
+A build can tell you, if it writes down what it made and from what:
 
 ```bash
 mds build src --out-dir dist --manifest prompts.lock.json
@@ -78,7 +78,7 @@ Add a function to `_shared.mds` that no prompt uses, and the check fails too. No
 
 ## A limit for the length
 
-A shared part grows, and all prompts that use it get longer. This sets a maximum for each finished prompt. `mds build` doesn't write a longer one, and `mds watch` writes it with a warning. The limit here is as tiny as the example prompts, so that one of them breaks it:
+A shared part grows, and all prompts that use it get longer. `token_budget` sets a maximum for each finished prompt. `mds build` doesn't write a longer one, and `mds watch` writes it with a warning. The limit here is as tiny as the example prompts, so that one of them breaks it:
 
 ```json title="mds.json"
 { "build": { "token_budget": 33 } }
@@ -99,7 +99,7 @@ To pick your own limit, run `mds build --tokens`, which prints the number for ea
 
 ## Two versions of one prompt
 
-If you want to try a stricter prompt next to the normal one, put the extra line behind a condition, with a default in the front matter:
+If you want to try a stricter prompt next to the normal one, `mds diff` can compare the two. Put the extra line behind a condition, with a default in the front matter:
 
 ```markdown title="src/migrator.mds, the parts that matter"
 ---

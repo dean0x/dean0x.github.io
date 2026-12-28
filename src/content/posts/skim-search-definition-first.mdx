@@ -2,7 +2,7 @@
 title: "Search for a name and get the definition first"
 date: 2026-11-13
 written: 2026-12-24
-updated: 2026-12-26
+updated: 2026-12-28
 theme: context
 related: [skim-symbol-read-one-declaration, claude-code-grep-vs-lsp, claude-code-large-codebase]
 description: "skim search puts the definition first, then the calls. Don't know the name? A few words and a token limit get you the whole functions that fit, and a count of the rest."
@@ -15,7 +15,7 @@ draft: false
 
 `rg -n validate_import_path` finds 24 lines in the repo of [Markdown Script](https://github.com/dean0x/markdown-script). The definition was somewhere in the middle, between a comment and an import. Nothing in the list marks it, and nothing says where the function ends.
 
-The same name with `skim search`:
+The same name with `skim search`. The first line is the definition:
 
 ```console title="skim 3.17.0, Markdown Script at 25cbc5f8, December 2026"
 $ skim search validate_import_path
@@ -52,6 +52,8 @@ For a rare name, or one where nearly every line is a call, there's nothing to le
 
 ## Two with the same name
 
+Two functions in this repo are called `check_if_block`:
+
 ```console title="skim 3.17.0"
 $ skim search check_if_block
 def crates/mds-core/src/lint/rules/empty_block.rs:155-251: fn check_if_block(
@@ -78,7 +80,7 @@ crates/mds-cli/src/build/lock.rs:1: [top] //! Read a lock manifest without follo
 crates/mds-cli/src/build/lock.rs:20: [top] #[must_use = "a locked build must stop when the manifest cannot be read"]
 ```
 
-Source files come before tests, and tests before docs. Within each group, a file goes up if it defines a name with two or more of the words, and then if its own name has one of them. After that, it's how often the words come up, and a file with a fair number of each beats one that's full of a single word. In each file, such a definition is also the line you see first.
+Source files come before tests, and tests before docs. Within each group, a file goes up if it defines a name with two or more of the words, and then if its own name has one of them. In each file, such a definition is also the line you see first.
 
 Pick words that are in the code, because skim compares text and not meaning. `"lock file changes"` doesn't find `lock.rs`: the file says "differ", and never "changes". Add `-w` for whole words, or "lock" also matches "clock".
 
@@ -114,7 +116,7 @@ The function is on top, and its tests follow, with names that say what it promis
 
 The first line is the count. 13 definitions have both words in their name, six are printed, and seven didn't fit into 1,500 tokens. skim never prints half a function. It counts the ones it leaves out and names as many of them as the limit allows, so the next step can be [one declaration by name](/posts/skim-symbol-read-one-declaration/), or a larger number.
 
-If no definition has your words in its name, you get the list of files instead. `"crash safe"` ends that way here, and `write.rs` is still the first file in it.
+If no definition has your words in its name, you get the list of files instead.
 
 For one exact name with one definition, `--def` works without a limit. A list of words needs `--tokens`.
 
@@ -141,3 +143,5 @@ $ skim search "parse config" --def --tokens 1500
 ```
 
 For [who calls the callers](/posts/claude-code-grep-vs-lsp/), there's `skim graph`.
+
+In the list from `rg`, the definition of `validate_import_path` was somewhere in the middle. `skim search` put it first, and said where the function ends.

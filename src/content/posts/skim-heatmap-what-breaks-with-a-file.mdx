@@ -2,7 +2,7 @@
 title: "Ask git what usually breaks with a file, before an agent edits it"
 date: 2026-05-08
 written: 2026-12-23
-updated: 2026-12-25
+updated: 2026-12-28
 theme: context
 related: [claude-code-grep-vs-lsp, claude-code-large-codebase]
 description: "Know which files change together, which ones keep needing fixes, and which test you're about to forget. skim heatmap reads it from your git history."
@@ -17,7 +17,7 @@ A coding agent opens `watch.rs`, makes a clean change and stops. The code compil
 
 Git knows. The agent just never asked.
 
-`skim heatmap` is the question. Give it a file and it answers with a card: what usually changes along with it, and which fixes it has needed. It's a command of [skim](https://github.com/dean0x/skim), my command-line tool that shows coding agents the shape of a codebase for a fraction of the tokens. This card is from [Markdown Script](https://github.com/dean0x/markdown-script), another project of mine:
+I built a command that asks. You give `skim heatmap` a file, and it answers with a card: what usually changes along with that file, and which fixes it has needed. It's a command of [skim](https://github.com/dean0x/skim), my command-line tool that shows coding agents the shape of a codebase for a fraction of the tokens. This card is from [Markdown Script](https://github.com/dean0x/markdown-script), another project of mine:
 
 ```console title="Markdown Script, December 2026"
 $ skim heatmap crates/mds-cli/src/watch.rs
@@ -42,7 +42,7 @@ That's the whole answer: 13 lines, in about a second on a laptop. Test files com
 
 At 74%, the agent should open the test file before it changes `watch.rs`. The number is about how often the two changed together, and small commits count more. A commit that touches two files says a lot about those two files. A commit that touches forty says very little about any pair of them.
 
-Commits with more than 50 files don't count for partners at all. That's the warning line in the output. Five of the 23 commits to `watch.rs` were that big, and four of them had the test file in them. So the card says 13 shared commits, and not the 17 from the top.
+Commits with more than 50 files don't count for partners at all. That's the warning line in the output. The card says 13 shared commits, and I said 17 at the top. Both are right: five of the 23 commits to `watch.rs` had more than 50 files, and four of those had the test file in them.
 
 If you squash feature branches into one commit, as I do in this repo, your biggest changes are no evidence for partners. They do count for fix risk and for the hotspots below.
 
@@ -84,7 +84,7 @@ Two commits, one of them a fix, don't make a file risky. It needs at least five 
 
 What counts as a fix comes from your commit messages. The type, a tag or the first word of the subject has to say so, as in `fix(watch):`, `[fix]` or `Revert "..."`. If fixes land as "wip" or "updates", fix risk stays empty, so this is one more reason for clear subjects.
 
-All of this is history. For a new file, skim says that there's none. And if two files depend on each other but never changed together, ask the code and not Git: [`skim graph impact`](/posts/claude-code-grep-vs-lsp/) lists where the names of a file are used.
+All of this is history. If two files depend on each other but never changed together, ask the code and not Git: [`skim graph impact`](/posts/claude-code-grep-vs-lsp/) lists where the names of a file are used.
 
 ## Get the card for your file
 

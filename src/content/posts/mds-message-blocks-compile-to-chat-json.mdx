@@ -2,7 +2,7 @@
 title: "Write a chat prompt as plain text, and compile it to the JSON list of messages"
 date: 2026-06-28
 written: 2026-12-23
-updated: 2026-12-25
+updated: 2026-12-28
 theme: prompts-as-code
 related: [prompt-template-with-variables, mds-fmt-refuses-to-change-what-a-prompt-compiles-to]
 description: "Write a chat prompt without quotes and brackets. @message blocks in a template become the JSON list with roles, examples come from a loop, and pasted code stays text."
@@ -87,7 +87,7 @@ A third example is two more lines in the front matter. With `--set strict=false`
 
 ## The template decides the format
 
-There's no option for JSON. One `@message` block outside a function makes it a messages template, and without `-o` the output lands in `review.json`, next to the source. Without a block you get Markdown, in a `.md` file. The values don't matter for that: a template whose only `@message` sits in an `@if` that's false still gives JSON, an empty list `[]`.
+There's no option for JSON. One `@message` block outside a function makes it a messages template, and without `-o` the output lands in `review.json`, next to the source. Without a block you get Markdown, in a `.md` file. A template whose only `@message` sits in an `@if` that's false still gives JSON, an empty list `[]`.
 
 Text between the blocks has no role, so the build stops and shows you the line. Here's the template with a line of text above the loop:
 
@@ -126,7 +126,7 @@ $ mds build review.mds --set-string code="$(cat get.go)" -o - | jq '.[-1]'
 }
 ```
 
-mds reads directives from the template only. A value goes in as it is, so `{{language}}` isn't replaced and `@end` closes nothing. The model still reads it, so an instruction inside that code can reach it.
+A value goes in as it is, so `{{language}}` isn't replaced and `@end` closes nothing. The model still reads it, so an instruction inside that code can reach it.
 
 Use `--set-string` for text like this. `--set` guesses a type first: with `--set code='[1]'`, the message says `1`.
 
@@ -157,6 +157,6 @@ const result = await compileFile('./review.mds', { vars: { code } });
 if (result.kind === 'messages') send(result.messages);
 ```
 
-`send` is yours. The blocks also work together with a base template, so one team can replace the system message and keep the examples. How that works is in [the post on malleable software](/posts/agent-software-must-be-malleable/).
+`send` is yours. The blocks also work with a base template, so one team can replace the system message and keep the examples: see [the post on malleable software](/posts/agent-software-must-be-malleable/).
 
-The command comes with `cargo install mds-cli`, the package with `npm install @mdscript/mds`.
+The command comes with `cargo install mds-cli`, the package with `npm install @mdscript/mds`. With either one, you edit the instructions as plain text, and the compiler makes the list.

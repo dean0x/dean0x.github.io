@@ -2,7 +2,7 @@
 title: "One safety rule in three prompts, and one file to change it in"
 date: 2026-05-31
 written: 2026-12-24
-updated: 2026-12-26
+updated: 2026-12-28
 theme: prompts-as-code
 related: [prompt-template-with-variables, agent-software-must-be-malleable, prompt-linting]
 description: "Write a rule for your agents once and import it into each prompt. One edit changes it in all of them, and if two files use the same name, you get a warning or an error."
@@ -97,7 +97,7 @@ The other two forms are shorter, because the name `safety` goes straight into th
 
 ## Two files define the same name. Which one is in the prompt?
 
-With `@import { safety }`, it's the last one. Say the company has a strict rule and a project has a relaxed one, and both are called `safety`:
+With `@import { safety }`, the last import counts. Say the company has a strict rule and a project has a relaxed one, and both are called `safety`:
 
 ```text title="src/_company.mds"
 @define safety(what):

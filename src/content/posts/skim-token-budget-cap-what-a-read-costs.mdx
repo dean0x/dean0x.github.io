@@ -2,7 +2,7 @@
 title: "Cap what a file read costs, and let skim pick the view"
 date: 2026-03-18
 written: 2026-12-23
-updated: 2026-12-25
+updated: 2026-12-28
 theme: context
 related: [claude-code-large-codebase, reduce-claude-code-token-usage]
 description: "Give skim a number of tokens, and it prints a file in the first view that fits: without bodies, as signatures, or as types. It works for one file and for a whole folder."
@@ -46,7 +46,7 @@ fn build_bpe_err_path_is_exercised()
 fn build_bpe_ok_path_passes_bpe_through()
 ```
 
-The `[skim]` lines go to stderr and don't count against the budget. They tell the agent which view it got, and how to get the full text. If you run the same command again, only the second one shows up.
+The `[skim]` lines go to stderr and don't count against the budget. They tell the agent which view it got, and how to get the full text.
 
 ## Start from the full text
 
@@ -72,7 +72,7 @@ That prints 1,836 tokens of the `structure` view, with the public methods and th
 
 ## When no view fits
 
-Then skim takes the last view that had any text and cuts it at a line. A budget of 40 is far too small for real work, but it shows the cut:
+If no view fits, skim takes the last one that had any text and cuts it at a line. A budget of 40 is far too small for real work, but it shows the cut:
 
 ```console
 $ skim crates/rskim-tokens/src/counter.rs --tokens 40 2>/dev/null
@@ -88,7 +88,7 @@ The 316 counts lines of the source file, so the agent knows how much it hasn't s
 
 ## One number for a whole folder
 
-This is where a budget helps most, because an agent knows even less about the size of a folder. `skim src/ --tokens 4000` means 4,000 for everything it prints, with the file headers, and not 4,000 for each file. The folder of `counter.rs` has eight files. With a budget of 698, all eight are in the output, two of them cut, and skim says how many lines are hidden. If there are too many files for the budget, it leaves out the last ones, and the last line of the output says how many.
+A budget helps most with a folder, because an agent knows even less about how big that is. `skim src/ --tokens 4000` means 4,000 for everything it prints, with the file headers, and not 4,000 for each file. The folder of `counter.rs` has eight files. With a budget of 698, all eight are in the output, two of them cut, and skim says how many lines are hidden. If there are too many files for the budget, it leaves out the last ones, and the last line of the output says how many.
 
 ## Leave some room for Claude
 
@@ -110,4 +110,4 @@ $ skim src/app.ts --tokens 1500 --max-lines 120
 $ skim src/ --tokens 4000
 ```
 
-If you know the name of the function, you don't need a budget: [`--symbol`](/posts/skim-symbol-read-one-declaration/) prints that one declaration. If you only know some words of the name, [give the search a budget](/posts/skim-search-definition-first/): `skim search "parse config" --def --tokens 1500` prints the best definitions that fit, each one whole.
+If you know the name of the function, you don't need a budget: [`--symbol`](/posts/skim-symbol-read-one-declaration/) prints that one declaration. If you only know some words of the name, [give the search a budget](/posts/skim-search-definition-first/): `skim search "parse config" --def --tokens 1500` prints the best definitions that fit, each one whole. With only a path, your agent can say first what the read may cost.

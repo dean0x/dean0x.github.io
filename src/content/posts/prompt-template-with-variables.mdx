@@ -2,7 +2,7 @@
 title: "Prompt templates with variables in plain Markdown files"
 date: 2026-05-31
 written: 2026-12-23
-updated: 2026-12-25
+updated: 2026-12-28
 theme: prompts-as-code
 related: [prompt-linting, mds-message-blocks-compile-to-chat-json, mds-fmt-refuses-to-change-what-a-prompt-compiles-to]
 seoTitle: "Prompt template with variables, in plain Markdown"
@@ -98,7 +98,7 @@ Block the merge if a finding is critical.
 
 `name` and `tools` do two jobs here. The program that loads the agent reads them as front matter, and the body reads them as variables. If you add a tool to the list, the text about the tools follows.
 
-The file name stays as well, only the folder is new. For a skill that matters, because its file has to be called `SKILL.md`. The template can have that name, and so does the output.
+The file name stays as well, only the folder is new. For a skill that matters, because its file has to be called `SKILL.md`.
 
 The `type: mds` line is gone from the output. The compiled file isn't a template, and `mds build agents/reviewer.md` stops with `not an MDS file`.
 
@@ -143,7 +143,7 @@ The folder for the output should be the one that your program reads, and the tem
 
 For a new template, take `.mds`. The output is `.md` in both cases, and a build, `mds fmt` or `mds lint` on a folder finds every `.mds` file in it.
 
-The marker in a `.md` file is for a template that already exists, has links to it, or has to open as Markdown in an editor that doesn't know `.mds`. It works for `mds build`, `mds check`, `mds lint`, `mds fmt`, imports, and `mds watch` on one file. You name each file yourself, because on a folder these commands take only the `.mds` files, and `mds build src` leaves the others out without a message. Keep the line as it is, `type: mds` and nothing else. With a comment after it, mds stops with `ambiguous module marker`.
+The `type: mds` line in a `.md` file is for a template that already exists, has links to it, or has to open as Markdown in an editor that doesn't know `.mds`. It works for `mds build`, `mds check`, `mds lint`, `mds fmt`, imports, and `mds watch` on one file. You name each file yourself, because on a folder these commands take only the `.mds` files, and `mds build src` leaves the others out without a message. Keep the line as it is, `type: mds` and nothing else. With a comment after it, mds stops with `ambiguous module marker`.
 
 ## A value only for this build
 
@@ -166,4 +166,6 @@ $ mds check src/agent.md
 $ mds build src/agent.md --out-dir agents
 ```
 
-If `mds check` stops with `unknown directive`, the text has a line that starts with a word like `@param`. With the marker on, mds reads that as its own syntax.
+If `mds check` stops with `unknown directive`, the text has a line that starts with a word like `@param`, which mds takes for its own syntax.
+
+From here on, a `{{name}}` that nothing defines stops the build, so the model doesn't get half a sentence.
