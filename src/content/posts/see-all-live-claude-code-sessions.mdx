@@ -2,7 +2,7 @@
 title: "Which of your open Claude Code sessions is waiting for you? One command tells you"
 date: 2026-12-26
 written: 2026-12-26
-updated: 2026-12-28
+updated: 2026-12-29
 theme: agents-together
 related: [run-several-claude-code-sessions, claude-code-context-usage-all-sessions, claude-code-compact-vs-clear]
 checkAgain: 2027-03-26
@@ -117,13 +117,13 @@ factory types a plain line of up to 4,000 characters as it is. Anything else it 
 
 With `--file next.md`, the line points at your own file, and factory makes no copy. So don't change that file before the session has read it.
 
-If the next task has nothing to do with the last one, [start it with an empty context](/posts/claude-code-compact-vs-clear/). First look at what's still open in the session, because the new conversation won't know about it. Then, when it's idle and nothing runs in its background any more, add `--clear`, which doesn't check for work that isn't pushed:
+If the next task has nothing to do with the last one, [start it with an empty context](/posts/claude-code-compact-vs-clear/). First look at what's still open in the session, because the new conversation won't know about it. And check that its work is pushed, because factory doesn't. Then add `--clear`:
 
 ```bash
 factory send docs-search --clear --file next.md
 ```
 
-It looks up to 30 times, a second apart, if the session is idle, types `/clear`, checks that a new session has started, and then sends the task. If the session is still busy after that, nothing is cleared. If only the first half worked, you get `CLEARED docs-search, text NOT SENT`. Run `factory look docs-search` then, and send the task again without `--clear`. For `CLEAR UNCONFIRMED`, look first too. `/clear` doesn't touch your files, and `/resume` gets the old conversation back.
+It looks up to 30 times, a second apart, if the session is idle. That means that Claude isn't working, no question is open, and nothing runs in the background. If it isn't by then, nothing is cleared, and you see the reason after `NOT SENT`. Otherwise, factory types `/clear`, checks that a new session has started, and then sends the task. If only the first half worked, you get `CLEARED docs-search, text NOT SENT`. Run `factory look docs-search` then, and send the task again without `--clear`. For `CLEAR UNCONFIRMED`, look first too. `/clear` doesn't touch your files, and `/resume` gets the old conversation back.
 
 If you'd like one session to hand out the work, it can [wait for the others](/posts/claude-code-wait-for-another-session/) and tell you when one of them has a question. And if factory should start the sessions too, that's [a team with a coordinator](/posts/run-several-claude-code-sessions/).
 

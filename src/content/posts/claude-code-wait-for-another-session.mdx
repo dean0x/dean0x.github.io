@@ -2,6 +2,7 @@
 title: "Let one Claude Code session wait for the others, so you don't have to"
 date: 2026-12-28
 written: 2026-12-28
+updated: 2026-12-29
 theme: agents-together
 related: [run-several-claude-code-sessions, see-all-live-claude-code-sessions, claude-code-compact-vs-clear]
 checkAgain: 2027-03-28
@@ -77,7 +78,7 @@ The other session takes the task as if you'd typed it, even though Claude wrote 
 
 `login-fix` still has the whole last task in its conversation. Two options change that before the new one arrives:
 
-- **`--clear`** types `/clear`, so the task starts in an empty conversation. Use it on a session that's idle and has nothing running in the background: `factory look` shows `background` if something is. It first checks up to 30 times, a second apart, if the session is still busy, and if it is, nothing gets cleared. It doesn't check if the old work is committed or pushed. `/resume` gets the old conversation back.
+- **`--clear`** types `/clear`, so the task starts in an empty conversation. That only happens in an idle session. If Claude is still working, a question is open or something runs in the background, factory looks up to 30 times, a second apart. Then it gives up, clears nothing and tells you why. A `factory watch` in the background counts too, so a session that waits for others isn't cleared. `--clear` doesn't check if the old work is committed or pushed. `/resume` gets the old conversation back.
 - **`--compact`** types `/compact`, so a summary takes the place of the conversation, and then sends the task. The `SENT` for it only says that `/compact` was typed, not that it's finished.
 
 The bug is fixed by now, but its pull request is still open, and somebody has to wait for the checks.
