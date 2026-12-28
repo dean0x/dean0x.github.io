@@ -1,0 +1,57 @@
+---
+title: "Agents get faster, so a software task has a price in tokens and not in days"
+date: 2026-12-28
+written: 2026-12-28
+theme: limits-and-cost
+related: [count-finished-work-not-tokens, claude-code-pricing-what-a-task-costs, packages-you-buy-change-and-update]
+checkAgain: 2027-03-28
+seoTitle: "Software tasks measured in tokens, not in days"
+description: "At 1,000 tokens per second, the time between a small bug and a large feature hardly matters. The tokens do. What that changes for budgets, and for how we get paid."
+kind: essay
+tags: [ai-agents, pricing, engineering]
+draft: false
+---
+
+In software development, we used to measure a task in time. Somebody asked how long it would take, and we gave it a time budget, although it was really hard to know.
+
+Now an agent does the task, and I think its time is no longer that relevant. What counts is how many tokens it takes. That makes software work a lot more measurable, and it could change how we get paid for it.
+
+## The time shrinks, the tokens stay
+
+An agent's model writes its answer token by token, so its speed is given in tokens per second. We're moving away from 50. On 28 December, Artificial Analysis, which measures this for many models, lists [Sonnet 4.6 at 58](https://artificialanalysis.ai/models/claude-sonnet-4-6) and [Sonnet 5.6 at 170](https://artificialanalysis.ai/models/claude-sonnet-5-6). A few smaller open models are far beyond that: Groq gives [1,000](https://console.groq.com/docs/models) for one of them, and Cerebras about [1,850](https://inference-docs.cerebras.ai/models/overview) for another.
+
+To see what that does, take two made-up tasks. For the small bug, the model writes 30,000 tokens, and for the large feature 300,000. This is how long the writing takes at each speed. Look at the last column:
+
+| Speed | Small bug | Large feature | Difference |
+| --- | ---: | ---: | ---: |
+| 50 tokens per second | 10 min | 100 min | 90 min |
+| 200 tokens per second | 2.5 min | 25 min | 22.5 min |
+| 1,000 tokens per second | 0.5 min | 5 min | 4.5 min |
+
+The feature takes ten times as many tokens in every row. But the difference in time goes from an hour and a half to less than five minutes. In terms of time, the difference between a small bug and a large feature is going to become almost irrelevant. The only thing that matters is token costs.
+
+You may say that an agent does more than write, and that's right. Mayur Agnani [measured 40 of his own Claude Code sessions](https://theaicommit.com/2026-11-11-how-to-predict-the-time-a-faster-model-saves-your-coding/): the model was busy for 48% of the working time, and tools like tests and builds took the rest. A faster model doesn't make those faster. So today you still wait for the tests, and [running them less often](/posts/coding-agent-runs-the-same-tests-again/) helps more there than a new model.
+
+## So the budget is in tokens too
+
+If the tokens are what a task costs, that's also what you plan with. And unlike the hours, they get written down without anyone's help, because the agent's logs have the count for each request.
+
+Tokens don't all have the same price, so for a budget you turn them into dollars. In the middle case, [our own finished tasks](/posts/claude-code-pricing-what-a-task-costs/) cost about $8 at API prices for a small one, and about $84 for a full one with a plan, a review and the fixes. That's not a fixed price: the middle half of the full ones goes from $57 to $151.
+
+So an estimate in tokens is still an estimate. But each finished task gives you a real number for the next one, and you can compare the two. My tool tokenmeter makes such an estimate before a task starts: it looks at the ones you've finished and [says what the new one will probably take](/posts/claude-code-weekly-limit-what-will-this-task-use/) out of your Claude week.
+
+## Paid like a sale
+
+Once a task has a number, you can also pay by it. Salespeople get bonuses based on every sale they make. Software development is becoming a lot more goal-oriented and outcome-oriented, so maybe its pay goes the same way: no longer one global payment, but how many tasks you completed, and how many tokens they took.
+
+Some software is sold like that already. Fin, an AI agent for customer support, [costs $0.99 per outcome](https://fin.ai/pricing), for example a conversation in which the customer doesn't ask for more help. And HFS Research and EY [asked 304 executives](https://www.hfsresearch.com/research/stop-buying-ai-like-labor/) at very large companies how they buy professional services. 39% used pricing by outcome in the last two years, and 72% are comfortable with it when AI plays a significant role in the work.
+
+For the pay of engineers, what I can show you is a proposal. Ilya Gandzeichuk, CTO of Softengi, also [takes the sales department as a model](https://www.forbes.com/councils/forbestechcouncil/2026/07/30/beyond-the-salary-redefining-how-we-compensate-software-engineers/). He'd keep a base salary and add a variable part for the team, for example by the value it ships per total dollar.
+
+He also shows how it goes wrong. Say engineers get a token budget and may keep what's left. In his made-up case, a developer "spends three hours manually doing what $4 worth of tokens could accomplish in twenty minutes because the $4 is theirs and the three hours is the company's."
+
+## Who says that it's finished?
+
+To pay by the task, you need a rule for when one is finished. Without it, the repair of last week's work gets paid as a new task. [One that works for a repo](/posts/count-finished-work-not-tokens/): merged, not reverted within 28 days, and not a repair of something that you merged in the 28 days before.
+
+Claude Code deletes its logs after 30 days by default, so write down the cost of a task on the day you merge it. `ccusage claude session` prints what each session cost at API prices, and you add up the ones that belong to the task. Then, when somebody asks how long the next one will take, you can also tell them what the last one like it cost.
