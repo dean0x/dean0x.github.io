@@ -2,7 +2,7 @@
 title: "Claude Code: compact or clear? How to keep your decisions with either one"
 date: 2026-12-24
 written: 2026-12-24
-updated: 2026-12-27
+updated: 2026-12-28
 theme: context
 related: [reduce-claude-code-token-usage, claude-code-large-codebase]
 checkAgain: 2027-03-24
@@ -47,7 +47,7 @@ For two or three more questions about what Claude has already read, then, keep t
 
 ## What a long conversation costs
 
-The whole conversation goes along with each request, even if it comes from the cache, where a token is cheaper. In 173 tasks that we finished and merged, mostly on my own tools, those cache reads were 36% of the cost at API prices. For one session, you can work it out with [the list prices](/posts/claude-code-pricing-what-a-task-costs/) of Opus 5.6, where a million tokens from the cache cost $0.20:
+The whole conversation goes along with each request, even if it comes from the cache, where a token is cheaper. In 145 tasks that we finished and merged, mostly on my own tools, those cache reads were 33% of the cost at API prices. For one session, you can work it out with [the list prices](/posts/claude-code-pricing-what-a-task-costs/) of Opus 5.6, where a million tokens from the cache cost $0.20:
 
 | Conversation at the start | 100 requests read | At API prices |
 | --- | ---: | ---: |

@@ -29,7 +29,7 @@ The best answer comes from tasks that you've finished. tokenmeter, a tool of min
 
 [How much of the weekly limit will this task use?](/posts/claude-code-weekly-limit-what-will-this-task-use/)
 
-At API prices, a small task costs us about $8, and a full one, with a plan, a build, a review and the fixes, about $84.
+At API prices, a small task costs us about $9, and a full one, with a plan, a build, a review and the fixes, about $91.
 
 [What a finished task costs](/posts/claude-code-pricing-what-a-task-costs/)
 

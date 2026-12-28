@@ -2,7 +2,7 @@
 title: "Claude Code weekly limit: how much of it will this task use?"
 date: 2026-11-20
 written: 2026-12-23
-updated: 2026-12-27
+updated: 2026-12-28
 theme: limits-and-cost
 related: [reduce-claude-code-token-usage, claude-code-and-codex-together]
 checkAgain: 2027-01-04
@@ -15,7 +15,7 @@ tags: [tokenmeter, claude-code, limits]
 draft: false
 ---
 
-Claude Code tells you how much of your weekly limit is gone, but not how much the next task will take. That can be very different from one task to the next. In my repos, a small one costs about $8 at API prices, in the middle case. One with a plan, a review and a round of fixes costs about $84, about a quarter of it on OpenAI models. On a subscription, the rest comes out of your Claude week.
+Claude Code tells you how much of your weekly limit is gone, but not how much the next task will take. That can be very different from one task to the next. In my repos, a small one costs about $9 at API prices, in the middle case. One with a plan, a review and a round of fixes costs about $91, more than a quarter of it on OpenAI models. On a subscription, the rest comes out of your Claude week.
 
 You can get a rough idea by hand. To ask before each task, you can use [tokenmeter](https://github.com/dean0x/tokenmeter), my command-line tool. You describe what's waiting, and it answers with a range for each task, in percent of your Claude week. It guesses from the tasks that you've already finished, with the tokens from the logs that Claude Code and Codex leave on your disk.
 

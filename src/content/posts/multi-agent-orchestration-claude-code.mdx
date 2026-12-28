@@ -2,7 +2,7 @@
 title: "Multi-agent orchestration in Claude Code: which agents can you leave out?"
 date: 2026-10-16
 written: 2026-12-23
-updated: 2026-12-27
+updated: 2026-12-28
 theme: agents-together
 related: [claude-code-subagent-model, ai-code-review-bottleneck, claude-code-agents-talk-to-each-other]
 checkAgain: 2027-03-23
@@ -19,7 +19,7 @@ In a chain of Claude Code agents, each one has a job that sounds useful. One wri
 
 In my own chain, that count found an agent called Polish. Its job is to clean up the code that another agent just wrote. In 70 runs it made no fix that mattered, and in a third of them it changed nothing at all. So I took it out of the default.
 
-The chain is [devflow](https://github.com/dean0x/devflow), my meta harness for Claude Code. It takes a change from your plan to a pull request that's been tested and checked. Our median full task runs 46 agents, and [each one is on the bill](/posts/claude-code-agent-teams-cost/). Here's what the count said about the reviewers, what devflow now leaves out and what it always runs, and how to do the same with your own agents.
+The chain is [devflow](https://github.com/dean0x/devflow), my meta harness for Claude Code. It takes a change from your plan to a pull request that's been tested and checked. Our median full task runs 44 agents, and [each one is on the bill](/posts/claude-code-agent-teams-cost/). Here's what the count said about the reviewers, what devflow now leaves out and what it always runs, and how to do the same with your own agents.
 
 ## Which reviewers found the severe bugs
 

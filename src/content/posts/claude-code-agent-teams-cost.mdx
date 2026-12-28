@@ -1,13 +1,13 @@
 ---
-title: "What many Claude Code agents cost, from 173 finished tasks"
+title: "What many Claude Code agents cost, from 145 finished tasks"
 date: 2026-12-24
 written: 2026-12-24
-updated: 2026-12-27
+updated: 2026-12-28
 theme: agents-together
 related: [multi-agent-orchestration-claude-code, claude-code-subagent-model, claude-code-pricing-what-a-task-costs]
 checkAgain: 2027-02-24
-seoTitle: "What many Claude Code agents cost: 173 real tasks"
-description: "In a full task with 46 agents, the build costs almost four times as much as the review. Where the money of many agents goes, and when more of them are worth it."
+seoTitle: "What many Claude Code agents cost: 145 real tasks"
+description: "In a full task with 44 agents, the build costs about three times as much as the review. Where the money of many agents goes, and when more of them are worth it."
 kind: essay
 tags: [claude-code, agents, pricing]
 draft: false
@@ -17,26 +17,26 @@ If your coding agents cost too much, the reviewers look like the place to cut, b
 
 | Step of a full task | Share of the cost |
 | --- | ---: |
-| Build | 44% |
-| Plan | 21% |
-| Fixes | 17% |
-| Review | 12% |
+| Build | about 40% |
+| Plan | about 25% |
+| Fixes | about 20% |
+| Review | about 13% |
 
-The last 6% couldn't be matched to a step. So start with the build. It costs almost four times as much as the review, and that's where [a cheaper model for one agent](/posts/claude-code-subagent-model/) has the most to save.
+These are rounded, because some sessions can't be matched to one step with certainty. So start with the build. It costs about three times as much as the review, and that's where [a cheaper model for one agent](/posts/claude-code-subagent-model/) has the most to save.
 
-## 46 agents, $84
+## 44 agents, $91
 
-A full task goes through all four steps. In the middle case that's 46 agents, about 3,400 changed lines and $84 at API prices. A small task has 3 agents and about 310 lines, and costs about $8. The $84 isn't the same work done in a more expensive way: it's eleven times as many lines. [The pricing post](/posts/claude-code-pricing-what-a-task-costs/) has the full table, and what that means for a subscription.
+A full task goes through all four steps. In the middle case that's 44 agents, about 3,500 changed lines and $91 at API prices. A small task has 3 agents and about 440 lines, and costs about $9. The $91 is mostly more work: it's about eight times as many lines. [The pricing post](/posts/claude-code-pricing-what-a-task-costs/) has the full table, and what that means for a subscription.
 
-You don't have to start 46 agents by hand. The ones here are subagents, and [devflow](https://github.com/dean0x/devflow), which I make for Claude Code, starts them for each step. Some of them run on OpenAI models, which make about a quarter of the cost. [Agent teams](https://code.claude.com/docs/en/agent-teams), the experimental feature of Claude Code, go one step further: the agents also write to each other, and those messages cost tokens too.
+You don't have to start 44 agents by hand. The ones here are subagents, and [devflow](https://github.com/dean0x/devflow), which I make for Claude Code, starts them for each step. Some of them run on OpenAI models, which make more than a quarter of the cost. [Agent teams](https://code.claude.com/docs/en/agent-teams), the experimental feature of Claude Code, go one step further: the agents also write to each other, and those messages cost tokens too.
 
-Across all 173 tasks, 69% of the money goes to the agents and 31% to the main session that leads them. In a small task it's the other way round, and the agents get 35%.
+Across all 145 tasks, 64% of the money goes to the agents and 36% to the main session that leads them. In the middle small task it's the other way round, and the agents get 34%.
 
-## Count dollars, not tokens
+## Most of the tokens come from the cache
 
-A full task uses 198 million tokens. That sounds alarming until you look at what they are: 95% of all our tokens were read from the cache. Every request sends the whole conversation again, and nearly all of it comes from there, at a twentieth of the input price on Opus and Sonnet. Those 95% make up only 36% of the cost.
+A full task uses about 180 million tokens, and that's [the size of the task](/posts/software-tasks-in-tokens-not-days/). The number sounds alarming until you look at what those tokens are: 95% of all our tokens were read from the cache. Every request sends the whole conversation again, and nearly all of it comes from there, at a twentieth of the input price on Opus and Sonnet. So those 95% make up only 33% of the cost.
 
-That's worth knowing when you read that a team uses "approximately 7x more tokens than standard sessions when teammates run in plan mode", as [the docs](https://code.claude.com/docs/en/costs) put it. Seven times the tokens doesn't have to mean seven times the money.
+That's worth knowing when you read that a team uses "approximately 7x more tokens than standard sessions when teammates run in plan mode", as [the docs](https://code.claude.com/docs/en/costs) put it. What that does to the bill depends on how many of those tokens come from the cache.
 
 ## When more agents are worth it
 
@@ -56,4 +56,4 @@ If you do start a team, three things keep the price down:
 
 ## Count your own
 
-`/usage` shows an estimate for the session you're in. To see what each agent costs, use the [telemetry of Claude Code](https://code.claude.com/docs/en/monitoring-usage): with `CLAUDE_CODE_ENABLE_TELEMETRY=1` and a log exporter, every request becomes an event with a `cost_usd`, and its `query_source` tells you if it came from the main session or from an agent. Group the events of a session by that field, and you have your own version of the 69 and 31 percent before you cut anything.
+`/usage` shows an estimate for the session you're in. To see what each agent costs, use the [telemetry of Claude Code](https://code.claude.com/docs/en/monitoring-usage): with `CLAUDE_CODE_ENABLE_TELEMETRY=1` and a log exporter, every request becomes an event with a `cost_usd`, and its `query_source` tells you if it came from the main session or from an agent. Group the events of a session by that field, and you have your own version of the 64 and 36 percent before you cut anything.

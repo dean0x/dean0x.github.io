@@ -1,8 +1,8 @@
 ---
-title: "Claude Code pricing: a small task costs about $8, a full one about $84"
+title: "Claude Code pricing: a small task costs about $9, a full one about $91"
 date: 2026-12-23
 written: 2026-12-23
-updated: 2026-12-27
+updated: 2026-12-28
 theme: limits-and-cost
 related: [claude-code-weekly-limit-what-will-this-task-use, reduce-claude-code-token-usage, claude-code-opus-vs-sonnet]
 checkAgain: 2027-01-04
@@ -15,49 +15,49 @@ draft: false
 
 Before you give Claude Code a task, you may want to know what it will cost. The price lists tell you what a month costs, or a token, but not a task.
 
-So I counted ours. A small task costs us about $8 at API prices, from the first prompt to the merge. A full one, with a plan, a build, a review and the fixes, costs about $84. If you're on a subscription, you don't pay that bill, but the Claude part of those tokens comes out of your week. Here's the cost by size, and how to get the number for your own task.
+So I counted ours. A small task costs us about $9 at API prices, counted up to the merge. A full one, with a plan, a build, a review and the fixes, costs about $91. That's the task's own sessions. With the session that coordinates everything, other work around the tasks and the work we threw away, a full one is more like $135 to $150, by our estimate. If you're on a subscription, you don't pay that bill, but the Claude part of those tokens comes out of your week. Here's the cost by size, and how to get the number for your own task.
 
 Claude Code has no price of its own. You [pay for a plan](https://claude.com/pricing), $20 a month for Pro, $100 for Max and $200 for Ultra, or you pay per token through the API. Max and Ultra also include $100 and $200 of [API credits](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers) a month, but those don't pay for Claude Code. Anthropic gives an [average of around $13](https://code.claude.com/docs/en/costs) per developer and active day in companies, with 90% of users below $30. But a day can hold one task or many.
 
 ## Two kinds of task
 
-These are the middle values from 173 tasks that we finished and merged, mostly on my own tools:
+These are the middle values from 145 tasks that we finished and merged in December, mostly on my own tools:
 
 | Per task | Small task | Full task |
 | --- | ---: | ---: |
-| Cost | $7.79 | $83.84 |
-| Middle half | $4.26 to $13.08 | $56.86 to $151 |
-| Changed lines | 310 | 3,397 |
-| Changed files | 10 | 41 |
-| Agents | 3 | 46 |
+| Cost | $9.30 | $90.56 |
+| Middle half | $5.06 to $13.71 | $60.48 to $165 |
+| Changed lines | about 440 | about 3,500 |
+| Changed files | 13 | 55 |
+| Agents | 3 | 44 |
 
-The middle half leaves out the cheapest and the most expensive quarter. Lines are added plus deleted ones, with tests and docs in them. The full task costs about eleven times as much, but it also changes about eleven times as many lines.
+The middle half leaves out the cheapest and the most expensive quarter. Lines are added plus deleted ones, with tests and docs in them. The full task costs about ten times as much, but it also changes about eight times as many lines.
 
-In a full task, the build takes 44% of the money, the plan 21%, the fixes 17% and the [review by several agents](/posts/multi-agent-orchestration-claude-code/) 12%. If you ask for a change and merge what you get, yours should cost less. Another developer published [80 tasks with review and fixes](https://botfarm.run/blog/claude-max-true-price) in March, on older models: $4 to $5 for the middle one.
+In a full task, the build takes about 40% of the money, the plan about 25%, the fixes about 20% and the [review by several agents](/posts/multi-agent-orchestration-claude-code/) about 13%. If you ask for a change and merge what you get, yours should cost less. Another developer published [80 tasks with review and fixes](https://botfarm.run/blog/claude-max-true-price) in March, on older models: $4 to $5 for the middle one.
 
-About a quarter of our cost comes from OpenAI models that some of our agents run on, at OpenAI's list prices.
+About a quarter of our cost comes from OpenAI models that some of our agents run on, at OpenAI's list prices. The Claude tokens are at list prices too, with the one-hour cache. With an API key, Claude Code uses [the five-minute cache by default](https://code.claude.com/docs/en/prompt-caching#which-ttl-each-request-gets), so your bill would differ.
 
 ## By size, on Claude models only
 
-To guess your own next task on Claude alone, use this table, from a separate count of 106 merged tasks that ran on it from start to end. The last column is our estimate of the share of a week, worked out from the cost and from [what one percent is worth](#what-a-week-is-worth):
+To guess your own next task on Claude alone, use this table, from the 72 of our 145 tasks that ran on it from start to end. The last column is our estimate of the share of a week, worked out from the cost and from [what one percent is worth](#what-a-week-is-worth):
 
 | Lines changed | Middle one | Middle half | Of our week |
 | --- | ---: | --- | ---: |
-| up to 200 | $4.36 | $2.92 to $5.99 | 0.2% |
-| 201 to 1,000 | $9.10 | $6.34 to $35.69 | 0.4% |
-| more than 1,000 | $52.17 | $25.85 to $73.64 | 2.3% |
+| up to 200 | $4.32 | $2.75 to $6.88 | 0.2% |
+| 201 to 1,000 | $9.84 | $7.32 to $13.87 | 0.4% |
+| more than 1,000 | $22.93 | $12.39 to $47.55 | 1.0% |
 
-These are rough amounts. Tasks that ran side by side share the tokens evenly, and each task got the average token price of its hours. The middle row is the loosest one. A bigger change costs more, but most of the money isn't for the lines that Claude writes.
+These are rough amounts. The last row is the loosest one: 12 of its 16 tasks are small ones as in the first table, with no separate plan and review. For a full task, use the $91 from above. A bigger change costs more, but most of the money isn't for the lines that Claude writes.
 
 ## Where the money goes
 
-Every request sends the whole conversation again. Most of it comes from the cache, at a small part of the input price, but it adds up over a long task. In all 228 tasks that ran only on Claude, writing to the cache and reading from it made almost three quarters of the cost:
+Every request sends the whole conversation again. Most of it comes from the cache, at a small part of the input price, but it adds up over a long task. In the 72 tasks that ran only on Claude, writing to the cache and reading from it made about three quarters of the cost:
 
 | Kind of token | Share of the cost |
 | --- | ---: |
-| read from the cache | 37% |
-| written to the cache | 36% |
-| output | 26% |
+| written to the cache | 49% |
+| read from the cache | 28% |
+| output | 24% |
 | new input | under 0.1% |
 
 To see how that adds up in one conversation, here are [the prices](https://platform.claude.com/docs/en/about-claude/pricing) of 25 December 2026, per million tokens:
@@ -76,11 +76,11 @@ So cut long conversations first. [What each change saves](/posts/reduce-claude-c
 
 ## What a week is worth
 
-On a subscription, the question isn't the dollars but how much of your week a task takes. A full week on my account is worth about $1,800 to $2,500 at API prices, and one percent is about $23.
+On a subscription, the question isn't the dollars but how much of your week a task takes. A full week on my account is worth about $2,070 to $2,300 at API prices, and one percent is about $22. That holds for our plan and our mix of work.
 
-That's from seven weeks in a row in which the limit was used up, or within one percent of it. The low end leaves out the Fable model, which also has a weekly limit of its own. Anthropic doesn't publish how many tokens a week holds, or if it counts them by the price list, so this is an estimate. The largest personal plan costs $200 a month.
+The numbers are from the five weeks before the holiday offer. The Fable model is in them: it has a weekly limit of its own, but it also counts toward this one. The logs miss some requests, so the real value is probably a little higher. Anthropic doesn't publish how many tokens a week holds, or if it counts them by the price list, so this is an estimate. The largest personal plan costs $200 a month.
 
-Max has 5 times the weekly usage of Pro, and Ultra has 10 times, so on a smaller plan the same task takes a larger share. If you measure your own week, leave out the time from 21 December 2026 to 3 January 2027, 4 pm PT. An [offer by Anthropic](https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion) counts usage at half in it on most paid plans, so one percent comes out at about twice as much.
+Max has 5 times the weekly usage of Pro, and Ultra has 10 times, so on a smaller plan the same task takes a larger share. If you measure your own week, leave out the time from 21 December 2026 to 3 January 2027, 4 pm PT. An [offer by Anthropic](https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion) counts usage at half in it on most paid plans, so one percent comes out higher. For me it's about $49, a little more than twice as much. The model changed on the same day, so the offer may not be the only reason.
 
 ## Get the number for your own task
 
