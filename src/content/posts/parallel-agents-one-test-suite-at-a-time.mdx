@@ -2,6 +2,7 @@
 title: "Four agents, one laptop: let the test suites take turns"
 date: 2026-12-17
 written: 2026-12-25
+updated: 2026-12-28
 theme: agents-together
 related: [run-several-claude-code-sessions, skim-command-output-tests-builds-lint, claude-code-context-usage-all-sessions]
 checkAgain: 2027-03-25
@@ -35,7 +36,7 @@ factory lock run -- npm test
 The first one runs as always, with its normal output. The second one prints a line and waits:
 
 ```text title="The second window"
-warning: factory lock run: WAITING. Another run holds the lock, or goes first. This run waits up to 90 minutes.
+warning: factory lock run: WAITING. Another run holds the lock, or goes first. This run waits for its turn.
 ```
 
 It looks again every five seconds, and when the first suite has ended, its own tests start.
@@ -53,7 +54,6 @@ Run a full test suite only as a background command, like this:
 `factory lock run -- npm test`
 If it prints WAITING, another run goes first. Wait for the result,
 and don't start the command a second time.
-WAIT ENDED means that the tests didn't run.
 Run a single test file directly, without the lock.
 ```
 
@@ -79,13 +79,7 @@ The exit code of your tests comes back unchanged. `factory lock run -- npm test 
 
 If you close the window, factory passes the signal on to the tests, and the lock is free once they've stopped. A run that got killed the hard way, or by a restart of the computer, can't block the queue either: whoever waits checks whether the owner of the lock is still alive. After a `kill -9` of factory itself, though, its tests may still be running, so stop those too.
 
-After 90 minutes in the queue, a run gives up. It exits with code 3, and the tests haven't started:
-
-```text title="After 90 minutes (example data)"
-error: factory lock run: WAIT ENDED. This run waited 90 minutes and did not get the lock. The command did not start.
-```
-
-A command that has its turn can keep it for three hours, and then factory stops it. That's plenty for a test suite, but don't put a dev server or a watch mode behind the lock. The command gets no keyboard input there either.
+A run that hangs is different. factory sets no time limit, neither for the wait nor for the command, so a suite that never ends keeps its turn until you stop it, and the others go on waiting. For the same reason, don't put a dev server or a watch mode behind the lock. The command gets no keyboard input there either.
 
 ## What belongs in the queue
 
