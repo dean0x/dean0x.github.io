@@ -1,0 +1,135 @@
+---
+title: "Let one Claude Code session wait for the others, so you don't have to"
+date: 2026-12-28
+written: 2026-12-28
+theme: agents-together
+related: [run-several-claude-code-sessions, see-all-live-claude-code-sessions, claude-code-compact-vs-clear]
+checkAgain: 2027-03-28
+seoTitle: "Make one Claude Code session wait for another"
+description: "One Claude Code session can give the others work, wait until one of them answers, asks or stops, and merge the pull request when its checks are green."
+kind: guide
+project: factory
+version: "0.11.0"
+tags: [factory, claude-code, ai-agents, tmux]
+draft: false
+---
+
+One Claude Code session is fixing a bug, another is writing the docs, and you're waiting for both. Every few minutes you go through the tabs to see if somebody needs you. A third session could do that in a loop, but then each look sends its whole conversation along, mostly to find out that nothing has happened.
+
+That third session doesn't have to look. It can hand out the work, end its turn, and be woken when one of the others has an answer, asks something or is gone. Then it reads what came back and gives out the next task. If the answer is a pull request, it can also wait for the checks and merge it.
+
+If you only want to hear once that one other session is done, [Claude Code does that itself](https://code.claude.com/docs/en/cross-session-messaging#get-a-notice-when-another-session-goes-idle), if both sessions run 2.1.236 or later. Tell the session that should wait:
+
+```text
+Tell me when the login-fix session finishes what it's working on
+```
+
+You get one notice, when that session has finished its turn or exits. The docs don't say if it also comes when the session stops halfway to ask you something. And if Claude starts the helpers itself, [agent teams](https://code.claude.com/docs/en/agent-teams), experimental and off by default, tell the lead when one of them has finished.
+
+What that leaves open is one wait for all the sessions that you've opened yourself, which also ends when one of them has a question.
+
+## One wait for all of them
+
+That's `factory watch`, a command in [factory](https://github.com/dean0x/factory), my command-line tool for running several Claude Code sessions. It waits until something happens in one of them, prints it and exits. Claude starts it [in the background](https://code.claude.com/docs/en/interactive-mode#background-bash-commands) and ends its turn, and the end of the command wakes it up. The sessions can be in any folder, and it doesn't matter who opened them. Background sessions from `claude agents` aren't included, and neither is a session that still asks if you trust its folder. To hand out tasks from there too, the others have to run in tmux.
+
+Here, two sessions have work: `login-fix` has the bug, and `api-docs` has the docs. Look at the word after the name, which says what happened:
+
+```console title="factory 0.11.0, with two invented sessions (example data)"
+$ factory watch
+CHANGED:
+login-fix (%0) done
+  The return address survives a failed login now. All 48 tests pass.
+  Pull request 214 is open.
+```
+
+So the waiting session has the answer itself, up to 4,000 characters of it, and knows that there's a pull request. (`%0` is the tmux pane.) It starts the watch again, and the next report is a question:
+
+```console title="The next report (the same example data)"
+$ factory watch
+CHANGED:
+api-docs (%1) waits input needed | Does the page for v1 stay online?
+  The old page has links from outside.
+```
+
+This one is for you. The waiting session can tell you which session asks and what, but you answer it in that window.
+
+Besides `done` and `waits`, there's `ready`, for a session that's new to the watch and has no answer yet, and `ended`, for one that's gone, also if you closed it yourself. The session that started the watch isn't in the report. Neither is one that hangs, because nothing new has happened there. If it's been quiet for too long, [`factory look`](/posts/see-all-live-claude-code-sessions/) shows how old the last answer of each busy session is.
+
+The wait itself uses no tokens, because factory does the looking, every 20 seconds. After 24 hours without news it ends with `TIMEOUT`, and Claude can start it again. If your computer runs out of memory, Claude Code can stop it earlier. But each time the session is woken, its whole conversation goes along, and after more than an hour [the cache is usually gone](/posts/claude-code-compact-vs-clear/) too. So keep the waiting session small. If it runs in tmux, it can queue a `/compact` for itself with `factory send "$TMUX_PANE" --compact`.
+
+The waiting session now knows that `login-fix` has answered. What it needs next is a way to give out work.
+
+## Hand out the next task
+
+`factory send` types a task into another session. A task with more than one line comes from standard input:
+
+```console title="factory 0.11.0, the same example data"
+$ factory send login-fix --file - <<'TASK'
+The login page loses the return address after a failed login.
+Find out why, and fix it with a test. Then open a pull request.
+TASK
+SENT login-fix
+```
+
+`SENT` means that the text is in the log of `login-fix`. For any other answer, [look before you send it again](/posts/see-all-live-claude-code-sessions/#did-it-arrive). factory saves a text like this one as a file, by default in `~/.local/state/factory/tasks/`, and tells the session to read it. That folder is outside your project, so Claude Code may ask first if the session can read it. The file stays there, so keep passwords out of it.
+
+The other session takes the task as if you'd typed it, even though Claude wrote it. So the session that hands out the work speaks for you in all the others, and what it mustn't ask them for belongs in its instructions.
+
+`login-fix` still has the whole last task in its conversation. Two options change that before the new one arrives:
+
+- **`--clear`** types `/clear`, so the task starts in an empty conversation. Use it on a session that's idle and has nothing running in the background: `factory look` shows `background` if something is. It first checks up to 30 times, a second apart, if the session is still busy, and if it is, nothing gets cleared. It doesn't check if the old work is committed or pushed. `/resume` gets the old conversation back.
+- **`--compact`** types `/compact`, so a summary takes the place of the conversation, and then sends the task. The `SENT` for it only says that `/compact` was typed, not that it's finished.
+
+The bug is fixed by now, but its pull request is still open, and somebody has to wait for the checks.
+
+## Merge when the checks are green
+
+The next command really merges, and factory doesn't ask you again. It doesn't stop for a missing review either, if GitHub allows the merge without one. So if you want a review first, [require it on the branch](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) before you let a session run this:
+
+```bash
+factory pr merge 214 --repo acme/shop --wait
+```
+
+This one runs in the background too. It reads the checks once a minute, for up to an hour, and when all of them have passed, it merges exactly the commit that they passed on:
+
+```text title="Example data, in the form of the tests"
+PR 214 at 6f1c0b7e2a94d3586c1e0f7b92d4a8350e6b1c7d: 4 checks passed.
+MERGED
+Requested method: squash.
+No item changed: no factory folder.
+```
+
+The last line only means that there's no factory here, so there's no work list to update. Without a factory folder, you name the repo with `--repo`, and the merge is always a squash. In a factory folder, the merge method comes from your config, and with only one project there you can leave out `--repo`.
+
+If a check fails, nothing gets merged, and the output starts with `FAILED`. If somebody pushes while it waits, it's `HEAD MOVED`, if the pull request has no checks at all, `NO CHECKS`, and if the hour is over, `NO CHANGE`. Each of these wakes the session, so it can read what's wrong and hand it back to `login-fix`.
+
+GitHub can do this wait as well, and then your computer can be off. If your repo allows auto-merge and the branch requires checks, use `gh pr merge 214 --auto --squash`. But [it only waits for what's required](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/incorporating-changes-from-a-pull-request/automatically-merging-a-pull-request). If the branch requires nothing, `gh` merges at once, even while the checks are still running.
+
+So there's a command for each step, and what's left is a session that knows when to use which one.
+
+## Put one session in charge
+
+You need macOS or Linux (on Windows, WSL), Node 22, tmux 3.0 and Claude Code 2.1.224 or later. For the merge, you also need the GitHub CLI, logged in. Install factory, and open the session that will wait:
+
+```bash
+npm install --global @dean0x/factory
+tmux new -s lead
+claude -n lead
+```
+
+Start the ones that do the work the same way, each in its own tmux session and with its own name. If you'd like factory to start them, each with its own copy of the repo, that's [a team with a coordinator](/posts/run-several-claude-code-sessions/).
+
+Then give `lead` its job. The watch comes before the first task, because without names, the first one takes every answer that's already there as old. After that, factory remembers what it has reported to this session, so an answer that comes between two watches isn't lost:
+
+```text title="For the session that waits" wrap
+You run the sessions login-fix and api-docs.
+
+1. Run `factory watch` in the background. Then send the tasks below with `factory send NAME --file -`, and end your turn. Don't sleep, and don't look in a loop.
+2. When the watch ends, start a new one in the background. Then act on the report.
+3. If a session asks something, tell me which one it is and what it wants to know.
+4. If a pull request is open, ask me. After my yes, run `factory pr merge NUMBER --repo acme/shop --wait` in the background.
+
+The tasks:
+```
+
+Write your two tasks under it. From then on, `lead` is the one that waits for the bug and the docs, and you only go to a tab when it tells you that a question is waiting there.

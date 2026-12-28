@@ -19,7 +19,7 @@ Behind one of your other terminal tabs, a Claude Code session has asked you some
 
 [factory](https://github.com/dean0x/factory), my command-line tool for running a team of Claude Code sessions, has a command that tells you, and you don't need a team or any setup for it. `factory look` lists the sessions that are open in your terminals, in any folder, even if you opened them by hand. The ones that wait for you are on top:
 
-```console title="factory 0.9.0, example data"
+```console title="Example data"
 $ factory look
 checkout-form waiting 4m 96k input needed | Keep the old address as a redirect? | Before I change them, I need one decision.
 login-bug waiting 26m 71k permission prompt | The fix needs a new migration.
@@ -45,7 +45,7 @@ Below the sessions that wait come the idle ones, with the latest answer first. T
 
 When one sentence isn't enough, ask for the whole last answer, up to 4,000 characters of it:
 
-```console title="factory 0.9.0, example data"
+```console title="Example data"
 $ factory look docs-search --full
 docs-search idle 3m 143k
 Search now ignores accents.
@@ -90,7 +90,7 @@ What you send counts as typed by you, as if you were sitting there. So only send
 
 Claude Code can also [pass messages between sessions](https://code.claude.com/docs/en/cross-session-messaging): you ask Claude in one window to tell the other one something. That works without tmux, and it's the better way to hand over a finding. But the other Claude is told that the message comes from a session and not from you, and a command like `/compact` in it doesn't run. With `factory send`, such a command can run.
 
-What you can't do with `send` is answer the session that waits. If a question or a permission prompt is open, it types nothing and says so. That way, your next task doesn't end up as the answer to "Delete these files?". Go to that window and answer it there.
+What you can't do with `send` is answer the session that waits. If a question or a permission prompt is open, it types nothing and says so. That way, your next task doesn't end up as the answer to "Delete these files?", unless the prompt opens in the same moment that factory types. Go to that window and answer it there.
 
 ## Did it arrive?
 
@@ -103,19 +103,21 @@ So not every `send` ends with `SENT`. These are the answers, and what you do wit
 | `NOT SENT` | Nothing was typed, and the reason is in the line | Fix that, then send again |
 | `UNCONFIRMED` | It may have arrived, but there's no proof | Don't send it again. Run `factory look docs-search` |
 
-`UNCONFIRMED` is the reason to read the answer, because if you send the same task twice, the session may do it twice. You can also get it for a command such as `/compact`.
+`UNCONFIRMED` is the reason to read the answer, because if you send the same task twice, the session may do it twice. You can also get it for a command that you send as text. For `/compact`, use `factory send docs-search --compact`. There, `SENT` only means that factory typed the command, not that the compact is done. After `COMPACT UNCONFIRMED`, look first.
 
 ## A long task, or a fresh start
 
-The task in the example was one short sentence. The text can have up to 4,000 characters, but it has to be one line. Put it in single quotes, or your shell runs what's inside `$()` and backticks before factory sees it. For anything longer, or a text with an apostrophe in it, write a file:
+The task in the example was one short sentence, but the text can have many lines too. Put it in single quotes, or your shell runs what's inside `$()` and backticks before factory sees it. For a long text, or one with an apostrophe in it, write a file and send it through standard input, up to 1 MiB:
 
 ```bash
-factory send docs-search --file next.md
+factory send docs-search --file - < next.md
 ```
 
-The session then gets one line that tells it to read that file, with the full path, and to do what it says.
+factory types a plain line of up to 4,000 characters as it is. Anything else it saves as a file on your machine, and the session gets one line that tells it to read that file, with the full path, and to do what it says. The file can be outside the session's folder, and then Claude Code may ask first if the session can read it. If the answer isn't `SENT` or `QUEUED`, it also names the saved file, so your text isn't lost.
 
-If the next task has nothing to do with the last one, [start it with an empty context](/posts/claude-code-compact-vs-clear/). First look at what's still open in the session, because the new conversation won't know about it. Then add `--clear`, which doesn't check for work that isn't pushed:
+With `--file next.md`, the line points at your own file, and factory makes no copy. So don't change that file before the session has read it.
+
+If the next task has nothing to do with the last one, [start it with an empty context](/posts/claude-code-compact-vs-clear/). First look at what's still open in the session, because the new conversation won't know about it. Then, when it's idle and nothing runs in its background any more, add `--clear`, which doesn't check for work that isn't pushed:
 
 ```bash
 factory send docs-search --clear --file next.md
@@ -123,7 +125,7 @@ factory send docs-search --clear --file next.md
 
 It looks up to 30 times, a second apart, if the session is idle, types `/clear`, checks that a new session has started, and then sends the task. If the session is still busy after that, nothing is cleared. If only the first half worked, you get `CLEARED docs-search, text NOT SENT`. Run `factory look docs-search` then, and send the task again without `--clear`. For `CLEAR UNCONFIRMED`, look first too. `/clear` doesn't touch your files, and `/resume` gets the old conversation back.
 
-If you'd like one session to hand out the work and keep an eye on the others, that's [the rest of factory](/posts/run-several-claude-code-sessions/).
+If you'd like one session to hand out the work, it can [wait for the others](/posts/claude-code-wait-for-another-session/) and tell you when one of them has a question. And if factory should start the sessions too, that's [a team with a coordinator](/posts/run-several-claude-code-sessions/).
 
 ## See your own list
 
