@@ -17,7 +17,7 @@ draft: false
 
 The same name with `skim search`. The first line is the definition:
 
-```console title="skim 3.17.0, Markdown Script at 25cbc5f8, December 2026"
+```console title="skim 3.18.0, Markdown Script at 25cbc5f8, December 2026"
 $ skim search validate_import_path
 def crates/mds-core/src/resolver/import_paths.rs:102-116: pub(super) fn validate_import_path(path: &str) -> Result<(), MdsError> {
 calls: 9 lines in 4 files
@@ -54,7 +54,7 @@ For a rare name, or one where nearly every line is a call, there's nothing to le
 
 Two functions in this repo are called `check_if_block`:
 
-```console title="skim 3.17.0"
+```console title="skim 3.18.0"
 $ skim search check_if_block
 def crates/mds-core/src/lint/rules/empty_block.rs:155-251: fn check_if_block(
 def crates/mds-core/src/lint/rules/unreachable_branch.rs:99-109: fn check_if_block(
@@ -72,7 +72,7 @@ With a plain list, an agent could read the wrong one of the two and not notice. 
 
 Put a few words in quotes, and skim lists the files that have all of them. If fewer than three do, files with only some of the words follow.
 
-```console title="skim 3.17.0, the first lines"
+```console title="skim 3.18.0, the first lines"
 $ skim search "lock manifest" --limit 2
 files: 45 hold all 2 words; 2 listed
 crates/mds-cli/src/build/lock.rs  lock=15 manifest=56
@@ -80,17 +80,32 @@ crates/mds-cli/src/build/lock.rs:1: [top] //! Read a lock manifest without follo
 crates/mds-cli/src/build/lock.rs:20: [top] #[must_use = "a locked build must stop when the manifest cannot be read"]
 ```
 
-Source files come before tests, and tests before docs. Within each group, a file goes up if it defines a name with two or more of the words, and then if its own name has one of them. In each file, such a definition is also the line you see first.
+In the first five files, source comes before tests, and tests before docs. Within each group, a file goes up if it defines a name with two or more of the words, and then if its own name has one of them. From the sixth file on, the order depends on how often the words come up. In a Markdown file, the name of the section is in brackets in front of a line.
 
-Pick words that are in the code, because skim compares text and not meaning. `"lock file changes"` doesn't find `lock.rs`: the file says "differ", and never "changes". Add `-w` for whole words, or "lock" also matches "clock".
+A function can have a name that says little and a comment that says what it does. So skim also reads the comment directly above a definition, and in Python the docstring. Here, neither word is in the name of the function:
+
+```console title="skim 3.18.0, the third file, cuts marked with [...]"
+$ skim search "secret header" --limit 3
+[...]
+crates/mds-core/src/data/wire.rs  secret=28 header=29
+def crates/mds-core/src/data/wire.rs:237-249: to_canonical_json, doc: secret, header
+crates/mds-core/src/data/wire.rs:228: [top] /// `{"name", "value"}`. A secret header is `{"name", "secret", "prefix"}`: [...]
+[...]
+```
+
+The words after `doc:` are only in the comment. skim doesn't check whether a comment is true, so your agent should read the code before it relies on that.
+
+Often you won't get the right function. In a test with questions that have a known right definition, the answer showed it for 24 of 64, and on 20 unseen questions for 4. If the answer doesn't fit, try other words.
+
+Pick words that are in the code or its comments, because skim compares text and not meaning. `"lock file changes"` doesn't find `lock.rs`: the file says "differ", and never "changes". Add `-w` for whole words, or "lock" also matches "clock".
 
 ## Find a function without its exact name, within 1,500 tokens
 
 How does this repo save a file so that a crash can't leave half of it? You don't know the function, but you know what programmers call that: an atomic write. Give skim those two words, ask for whole definitions with `--def`, and set a limit:
 
-```console title="skim 3.17.0, the first lines"
+```console title="skim 3.18.0, the first lines"
 $ skim search "atomic write" --def --tokens 1500 2>/dev/null
-bodies: 6 of 13; 7 budget; 2 unparsed files
+bodies: 6 of 13; 7 budget; 26 weaker; 2 unparsed files
   crates/mds-cli/src/write.rs:287-297 atomic_write_file
   crates/mds-cli/src/write.rs:6151-6165 atomic_write_file_creates_missing_target
   crates/mds-cli/src/write.rs:6174-6221 atomic_write_file_rename_only_matches_fsync_contract
@@ -116,7 +131,7 @@ The function is on top, and its tests follow, with names that say what it promis
 
 The first line is the count. 13 definitions have both words in their name, six are printed, and seven didn't fit into 1,500 tokens. skim never prints half a function. It counts the ones it leaves out and names as many of them as the limit allows, so the next step can be [one declaration by name](/posts/skim-symbol-read-one-declaration/), or a larger number.
 
-If no definition has your words in its name, you get the list of files instead.
+The 26 weaker ones have the two words only with the help of their comment or docstring. When a name already has both, skim just counts them. When none does, it prints the best of them instead. If neither names nor comments have your words, you get the list of files instead.
 
 For one exact name with one definition, `--def` works without a limit. A list of words needs `--tokens`.
 
@@ -126,12 +141,13 @@ The limit is for the whole answer, and `--tokens` works without `--def` too. ski
 
 `-i`, `-w`, `-g` and `-t` do what they do in `rg`. The pattern is plain text, and `-E` turns it into a regex. Stay with `rg` for a list of exact lines or files, for several paths, or for anything with `-A`, `-B`, `-v` or a match over two lines.
 
-Four things work in another way than you may expect:
+Five things work in another way than you may expect:
 
 - From a subfolder, skim still searches the whole repo, unless you give it `--root`.
 - It also searches hidden files if git tracks them. That's why it counts 26 lines at the top, and `rg` 24. If a `.env` was committed, its lines can be in the result. `-g '!.env'` leaves it out.
-- C and C++ functions are listed as plain references, and Lua and Elixir lines as text, without a definition on top.
+- In a search for one name, C and C++ functions are listed as plain references, and Lua and Elixir lines as text, without a definition on top.
 - In a very large file, such as one with 13,000 lines in this repo, skim doesn't label anything. You get all its lines with their numbers, as `rg` would print them.
+- With `--json` and several words, the `definition` of a Markdown file is a heading and not code. A script can tell by the file extension.
 
 ## Try it on a name from your own repo
 
