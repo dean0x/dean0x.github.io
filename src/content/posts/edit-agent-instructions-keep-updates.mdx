@@ -26,8 +26,8 @@ With factory, you [run a whole team of Claude Code sessions from one conversatio
 The coordinator's instructions are in `coordinator/CLAUDE.md`, in your factory folder. One of them names the command for a merge. Say that isn't enough for you, because the README is always the thing that gets forgotten:
 
 ```diff wrap title="coordinator/CLAUDE.md"
--- `factory pr merge <number>` merges a pull request and records the merge on the board.
-+- `factory pr merge <number>` merges a pull request and records the merge on the board. Use it only if the README fits the change.
+-- `factory pr merge PR --wait` waits for checks to pass, then merges. Run it in the background.
++- `factory pr merge PR --wait` waits for checks to pass, then merges. Run it in the background. Use it only if the README fits the change.
 ```
 
 The file is divided into blocks, each between two comment lines that start with `<!-- factory:`. Leave those lines as they are. You can edit the blocks `coordinator` and `context`. Don't edit the block `setup`: it's a copy of `setup/coordinator.md`, a file of your own.
@@ -47,7 +47,7 @@ factory upgrade --dry-run
 ```
 
 ```text wrap title="The line about your block"
-block coordinator: merge the owner text with block coordinator, version 16. The edited text goes to a backup file.
+block coordinator: merge the owner text with block coordinator, version 17. The edited text goes to a backup file.
 ```
 
 The owner is you. Without `--dry-run`, the same command does it and asks nothing. The new lines about the board are in, your README rule is where you put it, and the text from before is in `.factory/backups/`. Then run `factory refresh`, so that the coordinator reads it.
@@ -59,7 +59,7 @@ Read the block once after an update. The merge compares lines, so a new line can
 In the version after that, the line about merges has changed in factory too. It now reads:
 
 ```text wrap title="The new line (made up)"
-- `factory pr merge <number>` merges a pull request, records the merge on the board and closes the item.
+- `factory pr merge PR --wait` waits for checks to pass, then merges and closes the item. Run it in the background.
 ```
 
 You and factory have both rewritten the same line, so `factory upgrade` doesn't choose:

@@ -17,7 +17,7 @@ draft: false
 
 With four Claude Code sessions open, you're the one who decides what each of them does next, and who remembers whose branch is whose and what you told the third one an hour ago. The agents do the work, and you've become their switchboard.
 
-With [factory](https://github.com/dean0x/factory), my command-line tool, you run the whole team from one conversation. One session is the coordinator, and you tell it what you want. It starts the workers with their tasks and keeps an eye on who's stuck. If a question is yours to answer, it goes on a list, where you'll find it when you have a minute.
+With [factory](https://github.com/dean0x/factory), my command-line tool, you run the whole team from one conversation. One session is the coordinator, and you tell it what you want. It starts the workers with their tasks and [watches for the ones](/posts/claude-code-wait-for-another-session/) that are done or need an answer. If a question is yours to answer, it goes on a list, where you'll find it when you have a minute.
 
 Each worker is a normal Claude Code session on your machine that you can open and type in. In a project, it has its own copy and its own branch, so two of them never write to the same files. You can also give a worker [a folder that you already have](#a-worker-in-your-own-folder).
 
@@ -52,7 +52,7 @@ Before each merge and each release, file a question for me with
 
 An agent can still get that wrong. What it can't talk its way around is GitHub: [branch protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) can ask for green checks or a review before a merge. The agents work with your GitHub login, so if you're an admin of the repo, also turn on "Do not allow bypassing the above settings".
 
-The coordinator merges with `factory pr merge`. That command shows red checks and a missing review, but it doesn't stop for them: GitHub decides if the pull request can merge. If the pull request belongs to an item on the work list, the command also records the merge there. For the list, copy the `board` block from [the example file](https://github.com/dean0x/factory/blob/main/examples/factory.board.yaml) into `factory.yaml`, a config file in your factory folder. You can also skip that today, because a merge works without the list.
+The coordinator's instructions tell it to merge with `factory pr merge PR --wait`. That command waits for the checks, and it merges nothing if one fails or if there are none. Without `--wait`, it doesn't stop for red checks. It shows a missing review too, but there GitHub decides if the pull request can merge. If the pull request belongs to an item on the work list, the command also records the merge there. For the list, copy the `board` block from [the example file](https://github.com/dean0x/factory/blob/main/examples/factory.board.yaml) into `factory.yaml`, a config file in your factory folder. You can also skip that today, because a merge works without the list.
 
 Then start it:
 
@@ -86,7 +86,7 @@ Some work isn't in a repo that factory can clone, like a folder of notes. You ca
 factory worker new notes --in ~/work/notes
 ```
 
-There's no copy and no branch here, so the worker changes your real files. The folder doesn't have to be a Git repo, but if it isn't one, make a backup first. factory itself writes only `.claude/settings.local.json` there, with its hooks and its status line, and it saves your old file before that. So don't give it your home folder: that file would then be in `~/.claude`, with Claude Code's own settings.
+There's no copy and no branch here, so the worker changes your real files. The folder doesn't have to be a Git repo, but if it isn't one, make a backup first. factory itself writes only `.claude/settings.local.json` there, with its hooks, its status line and its idle compaction setting, and it saves your old file before that. So don't give it your home folder: that file would then be in `~/.claude`, with Claude Code's own settings.
 
 If Claude Code asks about the folder, answer it in the worker's pane. Then tell the coordinator what the worker `notes` should do. If two workers share a folder, they can get in each other's way. And if a worker opens a pull request from such a folder, merge it on GitHub, because `factory pr merge` doesn't find its item by the branch. Then record the merge with `factory item record ID --ref PR --project PROJECT`.
 
