@@ -2,7 +2,7 @@
 title: "Claude Code and Codex limits in one place, and whether each week will last"
 date: 2026-11-20
 written: 2026-12-24
-updated: 2026-12-28
+updated: 2026-12-29
 theme: limits-and-cost
 related: [claude-code-weekly-limit-what-will-this-task-use, claude-code-and-codex-together, reduce-claude-code-token-usage]
 checkAgain: 2027-02-24
@@ -61,7 +61,7 @@ Codex writes them into its session logs, next to the token counts. `tokenmeter c
 
 The Claude percentage is as old as your last use of Claude Code on this machine. The one from Codex comes from its logs when `collect` runs, or from OpenAI when you run `tokenmeter hud`. An hour of work in the Claude app counts toward the same limit, and tokenmeter hears about it when Claude Code sends its next update. ChatGPT can use up your Codex limit too: on Pro, and on the Plus accounts and Business workspaces that have shared usage, Codex [shares one allowance with ChatGPT](https://help.openai.com/en/articles/20001275), except for text chats on Instant. The field `at` has the time of the reading. When a reset has passed since then, you get no percentage at all, and the status line starts with `Claude wk ?`.
 
-If you have several sessions open, one that sits idle goes on reporting its old, lower percentage. So tokenmeter doesn't take a lower number at once. It counts when nothing has confirmed the higher one for 10 minutes, for example after a limit was reset early.
+If you have several sessions open, one that sits idle goes on reporting its old percentage. So tokenmeter looks if a session has had a new answer from Claude since its last report. If it has, its number counts at once, also when it's lower, for example after a limit was reset early. If tokenmeter can't tell, a lower number has to wait until nothing has confirmed the higher one for 10 minutes.
 
 `status` can also show Grok Build (formerly Cursor), Gemini and Kimi. The small table leaves them out, because their percentages are only in the list `windows`. They also need `tokenmeter hud` to run regularly, since that's the command that asks for new numbers.
 
@@ -75,7 +75,7 @@ The forecast is the formula from the top and nothing else: the latest percentage
 
 If you don't, it's off in a way that you can predict. With 14% on each of five working days, starting on Monday, you'd end the week at 70%. At the end of each of those days the forecast says 98%, and it only starts to fall on Saturday. So with a free weekend still ahead of you, the real number will be lower. With the weekend already behind you, it'll be higher.
 
-In the first five hours or so of a week there's no forecast at all. And if you want to know about one task and not the whole week, there's [an estimate for that](/posts/claude-code-weekly-limit-what-will-this-task-use/).
+In the first five hours or so of a week there's no forecast at all. It's the same after an early reset, when your percentage falls in the middle of a week: tokenmeter counts from that point, and for about five hours the status line shows `forecast not known yet`. For Codex, tokenmeter sees such a drop only in the numbers from OpenAI, so `hud` has to run regularly. And if you want to know about one task and not the whole week, there's [an estimate for that](/posts/claude-code-weekly-limit-what-will-this-task-use/).
 
 ## One number for all plans
 
@@ -96,7 +96,7 @@ You can add `gemini` and `kimi`. If tokenmeter has no current percentage for one
 You need Node 22 or newer, and `jq` for the table.
 
 ```bash
-npm install --global @dean0x/tokenmeter@0.18.0
+npm install --global @dean0x/tokenmeter@0.18.1
 ```
 
 If you don't have a status line yet, this goes into the settings of Claude Code:

@@ -2,7 +2,7 @@
 title: "Claude Code weekly limit: how much of it will this task use?"
 date: 2026-11-20
 written: 2026-12-23
-updated: 2026-12-28
+updated: 2026-12-29
 theme: limits-and-cost
 related: [reduce-claude-code-token-usage, claude-code-and-codex-together]
 checkAgain: 2027-01-04
@@ -131,14 +131,14 @@ Before you start with such a list, decide where your tasks come from. Once a fin
 
 ## Get your first range
 
-Before tokenmeter can answer, it has to know how big your week is. It learns that from Claude's own percentage, which it reads from the Claude Code status line. Connect that first: the setup page has it under [Alone, as the Claude Code status line](https://github.com/dean0x/tokenmeter/blob/main/docs/setup.md#alone-as-the-claude-code-status-line). It measures each week from the start, so after a reset you get no range until that percentage is at 5% or more.
+Before tokenmeter can answer, it has to know how big your week is. It learns that from Claude's own percentage, which it reads from the Claude Code status line. Connect that first: the setup page has it under [Alone, as the Claude Code status line](https://github.com/dean0x/tokenmeter/blob/main/docs/setup.md#alone-as-the-claude-code-status-line). It measures each week from the start, so after a reset you get no range until that percentage is at 5% or more. If Anthropic resets the limit early, in the middle of a week, you may have to wait for 5 more points again.
 
 It also needs three finished tasks, each at least 0.1% of a week. Until then, the answer is `"basis":"none"` and no range. A line through one of your own numbers needs more: eight finished tasks that have the number, and around 50 once you have about 20 finished tasks in all.
 
 Then ask, with the name of your repo folder in place of `my-repo`:
 
 ```console
-$ npm install --global @dean0x/tokenmeter@0.18.0
+$ npm install --global @dean0x/tokenmeter@0.18.1
 $ tokenmeter collect
 $ echo '{"items":[{"key":"next","tags":{"repo":"my-repo"}}]}' | tokenmeter estimate
 ```
