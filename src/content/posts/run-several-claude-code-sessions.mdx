@@ -52,7 +52,7 @@ Before each merge and each release, file a question for me with
 
 An agent can still get that wrong. What it can't talk its way around is GitHub: [branch protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) can ask for green checks or a review before a merge. The agents work with your GitHub login, so if you're an admin of the repo, also turn on "Do not allow bypassing the above settings".
 
-The coordinator's instructions tell it to merge with `factory pr merge PR --wait`. That command waits for the checks, and it merges nothing if one fails or if there are none. Without `--wait`, it doesn't stop for red checks. It shows a missing review too, but there GitHub decides if the pull request can merge. If the pull request belongs to an item on the work list, the command also records the merge there. For the list, copy the `board` block from [the example file](https://github.com/dean0x/factory/blob/main/examples/factory.board.yaml) into `factory.yaml`, a config file in your factory folder. You can also skip that today, because a merge works without the list.
+The coordinator's instructions tell it to merge with `factory pr merge PR --wait`. That command waits for the checks, and it merges nothing if one fails or if there are none. Without `--wait`, it doesn't stop for red checks. It shows a missing review too, but there GitHub decides if the pull request can merge. If the task is on your [work list](#one-task-from-ticket-to-merge) with its worker's name, the command also records the merge there. You can skip the list today, because a merge works without it.
 
 Then start it:
 
@@ -111,11 +111,60 @@ The answer counts at once, and the question stays on record with both options. Y
 
 The agents can use `factory decide` too, and `--made-by` holds whatever name somebody typed there. So the record tells you what was decided, but it's no proof that it was you.
 
-## Everything on one screen
+## One task, from ticket to merge
 
-`factory board` prints the workers with their state, the open questions, and whether the machine still has memory and disk space for another worker.
+With one worker, you know what it's working on. With four, and more tasks waiting, you want that written down, and that's what the work list on the right is for. Copy the `board` block from [the example file](https://github.com/dean0x/factory/blob/main/examples/factory.board.yaml) into `factory.yaml`, a config file in your factory folder. Then ask the coordinator to keep the list:
 
-If you also use [tokenmeter](/posts/claude-code-weekly-limit-what-will-this-task-use/), the board shows how much of your Claude and Codex limits was gone at the last count. Every worker is one more session on your subscription, and four of them use it up faster than one.
+```text wrap
+Keep a work list. Before a worker starts on a task, add an item
+for it and put the worker's name on it. Move its stage when the
+work gets there.
+```
+
+An item goes through stages such as `ticket`, `building`, `review` and `merged`, and it can skip the ones you don't need. These are the commands for the login bug from above, and you can type them yourself too:
+
+```console title="factory 0.11.0, example data"
+$ factory item add --title "Login page loses the return address"
+Added B-1: Login page loses the return address
+$ factory item update B-1 --field worker=alpha --stage building
+Saved B-1: Login page loses the return address
+$ factory pr merge 12 --wait
+PR 12 at f029e8e13ab63d3c2780720a66eb093385694479: 1 check passed.
+MERGED AND RECORDED
+```
+
+Nobody told the last command which item it was. The pull request came from alpha's branch, and alpha's name is on B-1, so factory moved B-1 to `merged` and closed it. That's why the worker's name matters: without it, the merge still goes through, but the item stays open. The same happens if alpha's name is on two open items, because factory doesn't guess.
+
+## Everything on one screen, beside your chat
+
+`factory board` puts the list together with the rest: the workers and what each one is doing, the open questions, and whether the machine still has memory and disk space for another worker. If you also use [tokenmeter](/posts/claude-code-weekly-limit-what-will-this-task-use/), your Claude and Codex limits are at the top, as of its last count. Look there before you start another worker, because every one is one more session on your subscription, and four of them use it up faster than one:
+
+```text title="factory board, example data, shortened"
+┌─ Limits ───────────────────────────────────────────────────────┐
+│ Claude 7d [###.......] 34% 3d11h burn <1%/h                    │
+│ Codex 7d [####......] 40% 3d10h burn <1%/h                     │
+└────────────────────────────────────────────────────────────────┘
+── Requests open: 1
+┌─ Workers ──────────────────────────────────────────────────────┐
+│ ID     TITLE     STATE      PHASE  TOKENS  PROJECT  PANE  MARK │
+│ delta  Cart tax  busy       0m     -       web      %6         │
+│ gamma  Coupon …  at prompt  0m     -       web      %5         │
+└────────────────────────────────────────────────────────────────┘
+┌─ Board ────────────────────────────────────────────────────────┐
+│ TRACK       ITEMS  STAGES                                      │
+│ (no track)  3      ticket 1, building 1, review 1              │
+└────────────────────────────────────────────────────────────────┘
+```
+
+So a third of the Claude week is gone, it starts again in three days and 11 hours, and right now it goes down by less than 1% an hour. delta is working on the cart tax. gamma is back at its prompt, so look there next. `PHASE` is how long the task has been in its stage, and the dash under `TOKENS` means there's no estimate for it.
+
+You can have this beside your chat, so you don't have to ask for it. Open Claude Code in your factory folder and install the plugin:
+
+```text
+/plugin install factory-board --marketplace dean0x/factory
+```
+
+In your next session there, type `/board`. In a wide terminal with Claude Code's fullscreen view, which `/tui fullscreen` turns on, the pane sits beside the chat. Otherwise it's above the prompt. It reads the board every 10 seconds while you can see it, so the first one can take a moment. It finds your factory by the folder of the session, so for a session somewhere else, put the path of the factory folder into the plugin's `home` option, under `/plugin`. The pane shows what `factory board` prints, so if it ever stops working after an update of Claude Code, you have the same screen in any terminal.
 
 ## After a restart of the computer
 
