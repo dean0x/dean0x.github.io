@@ -2,7 +2,7 @@
 title: "Prompt linting: find the prompt bug that compiles"
 date: 2026-09-02
 written: 2026-12-23
-updated: 2026-12-25
+updated: 2026-12-28
 theme: prompts-as-code
 related: [prompt-template-with-variables, mds-fmt-refuses-to-change-what-a-prompt-compiles-to]
 description: "A prompt template can build without an error and still be wrong. mds lint finds dead branches and leftover braces, shows you a fix as a diff, and fails the job in CI."
@@ -13,7 +13,7 @@ tags: [mdscript, prompts, ci]
 draft: false
 ---
 
-This prompt builds without an error, and it's wrong in two places:
+A prompt that builds without an error can still be wrong. This one is, in two places:
 
 ```console title="mds 0.13.0"
 $ mds check triage.mds
@@ -125,7 +125,7 @@ $ mds lint --fix --diff triage.mds
 
 The braces are right now. The second change is safe and still not the right one. It deletes the dead branch, so the file is clean, and a low finding still gets "Say nothing." In this template, the second condition should say `low`. The linter can prove that a branch is dead. It can't know which word you wanted there.
 
-Fixes are careful in one more way. mds lints the changed source again before it accepts it. If the original compiles, it also compares the compiled output before and after, and drops a fix that changes it. There's one exception. A brace fix changes the output on purpose, so when a file has one, mds skips the comparison for every fix in that file. The example here is such a file, and that's a good reason to use `--diff`.
+mds lints the changed source again before it accepts a fix. If the original compiles, it also compares the compiled output before and after, and drops a fix that changes it. There's one exception. A brace fix changes the output on purpose, so when a file has one, mds skips the comparison for every fix in that file. The example here is such a file, and that's a good reason to use `--diff`.
 
 ## The 15 rules
 

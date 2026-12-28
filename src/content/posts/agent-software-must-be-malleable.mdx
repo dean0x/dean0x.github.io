@@ -2,7 +2,7 @@
 title: "Software for agents must be malleable, and still take updates"
 date: 2026-12-23
 written: 2026-12-23
-updated: 2026-12-25
+updated: 2026-12-28
 theme: prompts-as-code
 related: [devflow-keep-your-own-version-of-a-skill, agent-tools-need-a-packet-apply-command]
 description: "Users will change the agent software you ship. The hard part is that they still want your next release. Three ways to let them, and what each one costs."
@@ -58,7 +58,7 @@ A setting only covers what I built a switch for. I have one for compliance frame
 
 Between a full copy and a switch there's a third way: the base says which parts can be replaced, and the user's file holds only the part they changed.
 
-In [Markdown Script](https://github.com/dean0x/markdown-script), my template language for prompts, a team can change its one part and still get the fixes to the rest. Here's a small reviewer prompt as an example, and a version of it for a team that tests against a real Postgres:
+In [Markdown Script](https://github.com/dean0x/markdown-script), my template language for prompts, a team can change its one part and still get the fixes to the rest. Here's a small reviewer prompt, and a version of it for a team that tests against a real Postgres:
 
 <CodeGroup label="A base prompt, the team's change, and the result">
 
@@ -143,13 +143,13 @@ devflow's own prompts are written in Markdown Script, but devflow doesn't offer 
 
 ## Put side by side
 
-| | What the user can change | What an update does |
+| Way | What the user can change | What an update does |
 | --- | --- | --- |
 | Copy | anything | nothing, they merge by hand |
 | Setting | what I thought of | arrives, their choice stays |
 | Block | the parts I named | arrives, except in their own block |
 
-None of the three covers the last case, where the user and I both changed the same sentence. [Threadbear](https://github.com/mikecann/threadbear), a desktop app for agent threads, gives that case to an agent: you fork the code, and a thread works out how to merge a release into your fork and asks you. After your yes, it runs the checks and lands it. A prompt has no build that breaks, so there the sentence needs [a packet](/posts/agent-tools-need-a-packet-apply-command/), and an apply command that marks each line neither of us wrote.
+None of the three covers the last case, where the user and I both changed the same sentence. [Threadbear](https://github.com/mikecann/threadbear), a desktop app for agent threads, gives that case to an agent: you fork the code, and a thread works out how to merge a release into your fork and asks you. After your yes, it runs the checks and lands it. A prompt has no build that breaks, so there the sentence needs [a packet](/posts/agent-tools-need-a-packet-apply-command/) with all three versions of the text, and an apply command that marks each line neither of us wrote.
 
 ## This is a product question
 

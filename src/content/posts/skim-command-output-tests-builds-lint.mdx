@@ -2,7 +2,7 @@
 title: "What an agent needs to see from a test run"
 date: 2026-03-27
 written: 2026-12-24
-updated: 2026-12-25
+updated: 2026-12-28
 theme: context
 related: [claude-code-hooks-example, reduce-claude-code-token-usage, skim-token-budget-cap-what-a-read-costs]
 checkAgain: 2027-01-15
@@ -14,14 +14,14 @@ tags: [skim, testing, coding-agents]
 draft: false
 ---
 
-Thirty tests pass, `cargo test` prints a line for each of them, and your agent reads them all. This is the same run through skim:
+Thirty tests pass, `cargo test` prints a line for each of them, and your agent reads them all. This is the same run through skim, a command-line tool:
 
 ```console title="skim 3.14.0, December 2026"
 $ skim cargo test
 pass: 30 fail: 0 skip: 0
 ```
 
-With [skim](https://github.com/dean0x/skim), your agent reads what a command found out, without the noise around it. It's a command-line tool, and you put `skim` in front of a test, build or lint command. It runs the command, reads the result and prints a shorter one, with the same exit code.
+With [skim](https://github.com/dean0x/skim), your agent reads what a command found out, without the noise around it. You put `skim` in front of a test, build or lint command. It runs the command, reads the result and prints a shorter one, with the same exit code.
 
 The names of thirty tests that passed don't help an agent with its next step. Two that failed do.
 
@@ -47,7 +47,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 The ten good tests are a number now. The message, both values and the position are all there, and so is `prices: [40, 60]`, a `println!` from the test itself. If you turn on the backtrace, it stays too, and what cargo wrote to stderr comes along. So a failed run stays longer than a passed one: it's the part that the agent has to work with. If the test code doesn't even compile, the agent gets the compiler's text with nothing taken out.
 
-What happens to compiler warnings depends on the result. If a test fails, you get them in full. If the run passes, they go, and one line on stderr says so:
+If a test fails, you get the compiler warnings in full. If the run passes, they go, and one line on stderr says so:
 
 ```text
 [skim] cargo: 2 warnings not shown — SKIM_PASSTHROUGH=1 for full output
@@ -97,7 +97,7 @@ Sometimes the original comes without the variable. skim compares sizes before it
 
 ## The commands it knows
 
-In Claude Code, new sessions in the terminal and in VS Code [start in auto mode](https://code.claude.com/docs/en/permission-modes), unless you set another one. There, skim's hook doesn't change the command. It shortens the result afterwards, if the run succeeded. That covers `cargo test`, pytest and most of the linters, as long as the command is plain, without `2>&1`, a pipe or a variable in front. Builds, `cargo nextest`, vitest, jest, go test and the default format of `ruff check` stay as they are.
+What the hook shortens depends on the permission mode. In Claude Code, new sessions in the terminal and in VS Code [start in auto mode](https://code.claude.com/docs/en/permission-modes), unless you set another one. There, skim's hook doesn't change the command. It shortens the result afterwards, if the run succeeded. That covers `cargo test`, pytest and most of the linters, as long as the command is plain, without `2>&1`, a pipe or a variable in front. Builds, `cargo nextest`, vitest, jest, go test and the default format of `ruff check` stay as they are.
 
 In the other modes, the hook puts `skim` in front of the command. That way, and when you or your agent type `skim` yourselves, the list is longer:
 

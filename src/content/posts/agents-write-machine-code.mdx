@@ -2,6 +2,7 @@
 title: "Agents write machine code now, where a machine can check the result"
 date: 2026-12-25
 written: 2026-12-25
+updated: 2026-12-28
 theme: review-and-quality
 related: [ai-kills-research-in-2027, how-to-make-a-coding-agent-check-its-own-code, claude-code-says-tests-passed]
 checkAgain: 2027-03-25
@@ -94,7 +95,7 @@ Speed alone isn't a reason to skip the compiler either. Amund Tveit had Gemini 4
 
 ## Read the judge first
 
-A proof can also be about the wrong thing. [Rattle](https://github.com/anthropics/rattle), Anthropic's new language, can prove a program down to its bytes. But the proof starts after the first translation step, and that step "[silently miscompiles some programs](https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md)", as its own docs say. It's a research preview, and the team lists the holes itself.
+Random inputs can miss a difference, and a proof can be about the wrong thing. [Rattle](https://github.com/anthropics/rattle), Anthropic's new language, can prove a program down to its bytes. But the proof starts after the first translation step, and that step "[silently miscompiles some programs](https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md)", as its own docs say. It's a research preview, and the team lists the holes itself.
 
 Graydon Hoare, who created Rust, is just as open about [Millipede](https://github.com/graydon/millipede), an experimental language written by models, with about 2,000 theorems. "It is truly unclear to me how to do QA on something I substantially don't understand," Hoare writes. The models tested it in several ways, and Hoare isn't telling anyone to rush out and use it.
 

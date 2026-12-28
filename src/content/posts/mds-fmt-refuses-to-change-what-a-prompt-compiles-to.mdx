@@ -2,7 +2,7 @@
 title: "A formatter for prompts that won't save if the compiled prompt would change"
 date: 2026-09-02
 written: 2026-12-23
-updated: 2026-12-25
+updated: 2026-12-28
 theme: prompts-as-code
 related: [prompt-linting, mds-message-blocks-compile-to-chat-json]
 description: "mds fmt cleans up a prompt template, compiles it before and after, and saves it only if the finished prompt is the same. What it changes, and a check for CI."
@@ -83,7 +83,7 @@ mds::syntax
    ╰────
 ```
 
-The spaces after `@if strict:` are still in the file after that. A template that doesn't parse isn't touched at all.
+A template that doesn't parse isn't touched at all.
 
 ## When a value is missing or off
 
@@ -122,4 +122,6 @@ $ mds fmt prompt.mds
 $ mds fmt --check .
 ```
 
-The first and the last never write. `--check` exits with 1 if a file would change, which is the one for CI. With a folder, `mds fmt` also takes the shared parts, the files that start with `_`. It looks at the file again before it writes, and leaves it alone if somebody edited it in the meantime.
+The first and the last never write. `--check` exits with 1 if a file would change. With a folder, `mds fmt` also takes the shared parts, the files that start with `_`. It looks at the file again before it writes, and leaves it alone if somebody edited it in the meantime.
+
+And a template that compiles on its own isn't saved if the prompt, built with its front matter values, would lose a line break like the one at the start.
