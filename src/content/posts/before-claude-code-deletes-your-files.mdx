@@ -2,7 +2,7 @@
 title: "Before Claude Code deletes your files, make rm go to the trash"
 date: 2026-02-25
 written: 2026-12-23
-updated: 2026-12-27
+updated: 2026-12-28
 theme: safety
 related: [security-recap-nov-27-dec-11-2026, claude-code-hooks-example]
 checkAgain: 2027-03-23
@@ -39,14 +39,16 @@ Same command, same exit code, and both are still there.
 
 ## The whole trick is a shell function
 
-`devflow safe-delete --enable` adds one block to your shell profile. You can also copy it from here. If you use fish, you need both blocks, and devflow only writes the second one. This is what it writes on a Mac:
+`devflow safe-delete --enable` puts one block at the start of the file that Claude Code reads, your `~/.zshrc` or `~/.bashrc`. If you use fish, it writes the second block too, for your own terminal.
 
-<CodeGroup label="The block that devflow adds to the shell profile">
+You can also copy them from here. Then the first one has to go at the start of the file as well: on Debian and Ubuntu, the usual `~/.bashrc` stops at its first lines in a Claude Code session, so a function at the end never gets loaded. This is what devflow writes on a Mac. On Linux, the command in it is `trash-put` and not `trash`:
 
-```bash title="~/.zshrc or ~/.bashrc"
+<CodeGroup label="The blocks that devflow writes">
+
+```bash title="At the start of ~/.zshrc or ~/.bashrc"
 # >>> Devflow safe-delete >>>
-# v2
-rm() {
+# v3
+function rm {
   local files=()
   for arg in "$@"; do
     [[ "$arg" =~ ^- ]] || files+=("$arg")
@@ -59,7 +61,7 @@ rm() {
     trash "${existing[@]}"
   fi
 }
-command() {
+function command {
   if [[ "$1" == "rm" ]]; then
     shift; rm "$@"
   else
@@ -71,7 +73,7 @@ command() {
 
 ```fish title="~/.config/fish/functions/rm.fish"
 # >>> Devflow safe-delete >>>
-# v2
+# v3
 function rm --description "Safe delete via trash"
   set -l files
   for arg in $argv
@@ -94,7 +96,7 @@ end
 
 </CodeGroup>
 
-It works in an agent session because Claude Code takes a snapshot of the functions in your `~/.zshrc` or `~/.bashrc` and loads it for each command it runs. [It doesn't read the fish file](https://code.claude.com/docs/en/tools-reference#what-persists-between-commands). If your shell is fish, Claude Code runs its commands in zsh, or in bash if you have no zsh, and its `rm` still deletes for good. So put the first block into `~/.zshrc`, or into `~/.bashrc` if you have no zsh.
+It works in an agent session because Claude Code takes a snapshot of the functions in your `~/.zshrc` or `~/.bashrc` and loads it for each command it runs. [It doesn't read the fish file](https://code.claude.com/docs/en/tools-reference#what-persists-between-commands). If your shell is fish, or another one that isn't zsh or bash, Claude Code runs its commands in zsh, or in bash if you have no zsh. That's why devflow writes the first block for every shell. If you copy it by hand, it goes into `~/.bashrc` if your shell is bash, and into `~/.zshrc` if it's zsh. With any other shell, it goes into `~/.zshrc`, or into `~/.bashrc` if you have no zsh. With the fish block alone, `rm` in a Claude Code session deletes for good.
 
 Whatever your shell is, ask a new Claude Code session for `type rm` before you rely on this. If it says that `rm` is a function, a plain `rm` goes to the trash. With any other answer, your files aren't safe yet.
 
@@ -122,22 +124,25 @@ The function handles a plain `rm`. Know these cases before you rely on it:
 - **Other programs.** `find -delete`, `git clean`, a Makefile or a Node script never call your shell function. Neither does `/bin/rm`.
 - **It's looser than rm.** The function drops every flag. `rm folder` without `-r` should fail, and here it moves the folder to the trash. `rm missing.txt` should print an error, and here it's silent and exits with 0. If a script depends on either, that's a surprise.
 - **Names that start with a dash.** They look like flags, so they're skipped.
+- **Your own startup file.** The block is at the start, so an `rm` line further down in that file goes to the trash too.
 - **Disk space.** A deleted `node_modules` still takes its space until you empty the trash.
 
 For the common accident, where the agent runs a plain `rm` on the wrong path, this is enough. If you turn on [Claude Code's sandbox](/posts/claude-code-skip-permissions/) with `/sandbox`, it also holds for other programs: they can then only write to the folder you started in and a temporary one. Inside that folder, a commit is your way back.
 
 ## Turn it on
 
-You need a trash command. On a Mac, look for `/usr/bin/trash`. On Linux, devflow looks for `trash-put` from trash-cli. In PowerShell on Windows, it uses the Recycle Bin.
+You need a trash command. On a Mac, look for `/usr/bin/trash`. On Linux, devflow looks for `trash-put` from trash-cli. In PowerShell on Windows, it uses the Recycle Bin, but only in your own terminal: Claude Code sessions on Windows aren't covered.
 
 ```console
-$ npx devflow-kit safe-delete --enable
-$ npx devflow-kit safe-delete --status
-$ npx devflow-kit security --enable
+$ npx devflow-kit@latest safe-delete --enable
+$ npx devflow-kit@latest safe-delete --status
+$ npx devflow-kit@latest security --enable
 ```
 
-The last one installs the deny list. Both commands have a `--disable`.
+`--status` shows each startup file and who reads it: your terminal, your Claude Code sessions, or both. `partly installed` means that one of them doesn't have the function, and `--enable` adds what's missing. The last command installs the deny list. Both commands have a `--disable`, and the one of `safe-delete` takes the function out of every startup file that has it.
 
-If a 1.x version installed the function, delete the old block from your profile first. It starts with `# >>> DevFlow safe-delete >>>`, with a capital F. The spelling changed in 2.0.0, and today's version doesn't recognize the old one. It reports `absent` and adds a second block below the first.
+If you installed the function with an older devflow, run `npx devflow-kit@latest init`. Until then, `rm` in a Claude Code session can still delete for good if your shell is fish or PowerShell on macOS or Linux, or if you're on Debian or Ubuntu. If you copied the block by hand, move it to the start of the file.
+
+If a 1.x version installed the function, delete the old block from your profile first. It starts with `# >>> DevFlow safe-delete >>>`, with a capital F. The spelling changed in 2.0.0, and today's version doesn't recognize the old one. It reports `absent` and adds a second block.
 
 Then open a new shell, and a new Claude Code session, because the old one has the old snapshot. If `type rm` names a function there, the next plain `rm` goes to the trash.
