@@ -1,0 +1,57 @@
+---
+title: "Buy a package for your agent once, change it, and still get the updates"
+date: 2026-12-28
+written: 2026-12-28
+theme: prompts-as-code
+related: [agent-software-must-be-malleable, agent-tools-need-a-packet-apply-command, software-tasks-in-tokens-not-days]
+checkAgain: 2027-03-28
+seoTitle: "Selling agent skills: buy once, or pay for updates"
+description: "People sell what they know as Markdown for your agent. You buy it once and own it, or pay for updates, as with WordPress plugins. But you've changed your copy."
+kind: essay
+tags: [ai-agents, product, pricing, mdscript]
+draft: false
+---
+
+You buy a package for your agent. Somebody has written down what they know about a job, in Markdown, and your agent works by it. Three sentences don't fit the way you work, so you change them. A month later, the seller has a better version. What did you pay for: the package as it was, or the next version too? And what happens to your three sentences?
+
+I think we're going to see a lot of those packages, where you just buy what somebody knows. It'll work kind of like WordPress plugins: you buy it once, because then you own it, or you pay a subscription and get the updates. But an update has to respect what the buyer has changed.
+
+## It's on sale already
+
+This isn't far off. [Sigrix](https://sigrix.io/marketplace/skills) lists 53 paid skills for agents, from $1 to $500. A skill is a folder with a Markdown file that tells an agent how to do one job. One of them works out quotes for welding and septic tanks and costs $24. Another one is about checking a property in the UK.
+
+On Sigrix you pay once, and there's no subscription. The pages of both skills promise "every later version included". On [Agensi](https://www.agensi.io/about), another marketplace, the creator can choose: sell a skill once, or as a subscription.
+
+## Once, or for the updates
+
+If you know WordPress, you know the subscription. For many paid plugins, it's for the updates and the support, and when you stop, the plugin stays. At WooCommerce, [an extension then](https://woocommerce.com/document/managing-woocommerce-com-subscriptions/what-are-woocommerce-com-subscriptions/) "remains installed on your site but will no longer receive updates".
+
+Agensi has both deals. A one-time purchase, [its terms say](https://www.agensi.io/terms), does "not include a right to future updates". The creator may still make some, and then you get them for free. With a subscription, all updates are included. But when you stop paying, you lose the skill too, and not only its updates.
+
+And then there's the word "own". When you buy a plugin, the files are on your server. When you buy a skill on Agensi, you get a permanent license to use it through your agent, and you "may not copy, save, export" it. On Sigrix, you get "an editable copy". Both are a one-time payment, but only with the second one do you have a file that you can open and change.
+
+And maybe you want to fit it to your own needs. Software for agents [has to be malleable](/posts/agent-software-must-be-malleable/), and in a package of Markdown that's easy: you open the file and rewrite the sentence.
+
+## The update meets your changes
+
+Now the next version comes, and it doesn't know about your three sentences.
+
+WordPress has had this problem for years. If you put your own function into a theme's file, its handbook warns, "the next time your theme is updated, your function will disappear!" The way out is [a child theme](https://developer.wordpress.org/themes/advanced-topics/child-themes/): your changes go into files of your own, and the theme below them can be updated.
+
+A package can do that too, if it's written in [Markdown Script](https://github.com/dean0x/markdown-script), my template language for prompts. There, the seller can name the parts that a buyer may replace. Your file then holds only your part, and a new version of the package goes in around it. [This post](/posts/agent-software-must-be-malleable/#way-three-let-them-replace-one-part) has an example with both files.
+
+But you won't always want to change just the parts that the seller thought of. So we need to be able to apply only the differences: take what's new in the package, and take your changes into account. For skills from a Git repo, there's a tool that does the easy part of this. [`skillshare update --merge`](https://skillshare.runkids.cc/docs/reference/commands/update/#merging-upstream-changes) keeps your edits and merges the new ones from the repo into them. If both sides changed the same lines, it writes nothing and lists the files.
+
+Then somebody has to read both versions, and the one they came from, and decide. That can be your agent, with a person who has the last word. How that works is in [the post about a packet apply command](/posts/agent-tools-need-a-packet-apply-command/).
+
+## If you sell one
+
+For such a merge, Git needs the text that the buyer started from. So [keep each version](/posts/agent-tools-need-a-packet-apply-command/#start-with-the-copies) that you've sold, and write its number into the package. And if you've named the parts that a buyer can replace, a new name in the next version breaks the buyer's file.
+
+And before you choose a subscription, ask yourself as a buyer: would you pay every month for an update that takes out your own sentences?
+
+## If you buy one
+
+Three questions tell you what you're paying for. Do I get the files, or only the use of them? What do I still get when I stop paying? And what does an update do with a sentence that I've changed?
+
+If you do get the files, put them into Git on the first day, before you change a word. Then the seller can bring out the next version, and you have all you need to [merge it yourself](/posts/agent-tools-need-a-packet-apply-command/#git-can-already-merge-three-texts): the text you bought, the new one, and yours with the three sentences in it.
