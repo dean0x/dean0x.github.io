@@ -2,7 +2,7 @@
 title: "Run several Claude Code sessions, and talk to only one of them"
 date: 2026-12-17
 written: 2026-12-24
-updated: 2026-12-28
+updated: 2026-12-29
 theme: agents-together
 related: [multi-agent-orchestration-claude-code, claude-code-agents-talk-to-each-other, ai-code-review-bottleneck]
 checkAgain: 2027-02-16
@@ -57,7 +57,6 @@ The coordinator's instructions tell it to merge with `factory pr merge PR --wait
 Then start it:
 
 ```bash
-cd ~/work/web-factory
 factory start
 ```
 
@@ -80,7 +79,7 @@ It runs in the pane %3 of the window workers.
 
 ## A worker in your own folder
 
-Some work isn't in a repo that factory can clone, like a folder of notes. You can start a worker right there. The factory has to be running, and you type this in the factory folder:
+Some work isn't in a repo that factory can clone, like a folder of notes. You can start a worker right there. The factory has to be running, and you type this in your project folder:
 
 ```bash
 factory worker new notes --in ~/work/notes
@@ -92,7 +91,7 @@ If Claude Code asks about the folder, answer it in the worker's pane. Then tell 
 
 ## Questions wait for you in a list
 
-The coordinator can file a question with its options. You see it in `factory board` as `D-3`. Read it and answer it in the factory folder:
+The coordinator can file a question with its options. You see it in `factory board` as `D-3`. Read it and answer it in your project folder:
 
 ```console title="Example data, shortened"
 $ factory decide read D-3
@@ -171,21 +170,21 @@ Check the reasons. Run check again.
 
 So a third of the Claude week is gone, it starts again in three days and 11 hours, and right now it goes down by less than 1% an hour. delta is working on the cart tax. gamma is back at its prompt, so look there next. `PHASE` is how long the task has been in its stage, and the dash under `TOKENS` means there's no estimate for it.
 
-You can have this beside your chat, so you don't have to ask for it. Open Claude Code in your factory folder and install the plugin:
+You can have this beside your chat, so you don't have to ask for it. Open Claude Code in your project folder and install the plugin:
 
 ```text
 /plugin install factory-board --marketplace dean0x/factory
 ```
 
-In your next session there, type `/board`. In a wide terminal with Claude Code's fullscreen view, which `/tui fullscreen` turns on, the pane sits beside the chat. Otherwise it's above the prompt. It reads the board every 10 seconds while you can see it, so the first one can take a moment. It finds your factory by the folder of the session, so for a session somewhere else, put the path of the factory folder into the plugin's `home` option, under `/plugin`. The pane shows what `factory board` prints, so if it ever stops working after an update of Claude Code, you have the same screen in any terminal.
+In your next session there, type `/board`. In a wide terminal with Claude Code's fullscreen view, which `/tui fullscreen` turns on, the pane sits beside the chat. Otherwise it's above the prompt. It reads the board every 10 seconds while you can see it, so the first one can take a moment. It finds your factory from the project folder and from the factory folder. For a session somewhere else, put the path of the factory folder into the plugin's `home` option, under `/plugin`. The pane shows what `factory board` prints, so if it ever stops working after an update of Claude Code, you have the same screen in any terminal.
 
 ## After a restart of the computer
 
-Run `factory start` again in the factory folder. It brings back tmux, the coordinator and the workers, and their old conversations continue. Claude Code may ask the coordinator or a worker again whether it can use a folder. That session waits for your answer in its pane, and `factory look` shows you which one it is. For the end of the day there's `factory shutdown`.
+Run `factory start` again in your project folder. It brings back tmux, the coordinator and the workers, and their old conversations continue. Claude Code may ask the coordinator or a worker again whether it can use a folder. That session waits for your answer in its pane, and `factory look` shows you which one it is. For the end of the day there's `factory shutdown`.
 
 A session can also save short notes with `factory note "..."`, and factory's instructions tell it to read the last ones after a clear or a compact. When you dismiss a worker, its notes move to a folder in `.factory/reviews/`.
 
-When a worker is done, `factory dismiss alpha` shows what it would remove, and `factory dismiss alpha --yes` does it, also if the session is still busy. A changed or a new file that isn't committed stops it, and so does a copy whose current commit is on no branch. It doesn't tell you if the work isn't pushed yet, but the branch stays in the clone, with its commits. The worker's copy goes, and with it the files that Git ignores, such as a local `.env`.
+When a worker is done, `factory dismiss alpha` shows what it would remove, and `factory dismiss alpha --yes` does it, also if the session is still busy. A changed or a new file that isn't committed stops it, and so does a copy whose current commit is on no branch. Older commits that only the copy knows [get a name in the clone](/posts/close-claude-code-sessions-what-goes-with-them/), and `dismiss` prints it. It doesn't tell you if the work isn't pushed yet, but the branch stays in the clone, with its commits. The worker's copy goes, and with it the files that Git ignores, such as a local `.env`.
 
 A folder of your own stays, with everything in it. The last `dismiss` there puts your old settings file back, and if you've changed that file in the meantime, only factory's entries go. It doesn't check for work that isn't committed or pushed, because all of that stays where it is.
 

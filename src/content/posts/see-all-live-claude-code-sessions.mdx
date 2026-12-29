@@ -86,7 +86,7 @@ claude -n docs-search
 
 `Ctrl-b`, then `d`, leaves tmux, and the session goes on. If you use more than one tmux server, `send` only reaches the panes of the one you're in.
 
-What you send counts as typed by you, as if you were sitting there. So only send what you'd type there yourself, and be careful with text that you copied from somewhere else. And if you left something half-written in the input box, look at it first: `send` clears that line before it types, and your draft can be gone.
+What you send counts as typed by you, as if you were sitting there. So only send what you'd type there yourself, and be careful with text that you copied from somewhere else. And if you left something half-written in the input box, look at it first: `send` clears that line before it types. It prints your draft, so you can copy it back, but a part of a longer one can go to the session with your text.
 
 Claude Code can also [pass messages between sessions](https://code.claude.com/docs/en/cross-session-messaging): you ask Claude in one window to tell the other one something. That works without tmux, and it's the better way to hand over a finding. But the other Claude is told that the message comes from a session and not from you, and a command like `/compact` in it doesn't run. With `factory send`, such a command can run.
 
