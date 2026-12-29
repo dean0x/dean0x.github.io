@@ -1,0 +1,139 @@
+---
+title: "Close Claude Code sessions, and see what goes with them"
+date: 2026-12-29
+written: 2026-12-29
+updated: 2026-12-29
+theme: agents-together
+related: [run-several-claude-code-sessions, see-all-live-claude-code-sessions, before-claude-code-deletes-your-files]
+checkAgain: 2027-02-26
+seoTitle: "Close Claude Code sessions: what goes and what stays"
+description: "Close one of several Claude Code sessions, or all of them, and see what goes with them: the half-typed message, the commit that no branch holds, the script in the next window."
+kind: feature
+project: factory
+version: "0.12.0"
+tags: [factory, claude-code, git, tmux]
+draft: false
+---
+
+Four Claude Code sessions are open, and you only need one of them now. But there's a half-typed message in the second, the third has tried something in a commit that's on no branch, and in the window next to the fourth an import is still running. What do you lose if you close them and delete their work copies?
+
+Not the conversations, because Claude Code saves those while you work. The rest can go without a word. That's why [factory](https://github.com/dean0x/factory), my command-line tool for running a team of Claude Code sessions, tells you about these three when it ends a session. It prints the text you hadn't sent, or says that it couldn't read the box. It gives the commit a name so that it stays, and it names the programs in the other windows of the team. If a file in the copy is changed or new, it doesn't delete the copy at all.
+
+It does that for the sessions that it started, its workers. Each one normally has a copy of your project, made with `git worktree`, and a branch. For all other sessions, it helps to know what Claude Code and Git keep by themselves.
+
+## What's still there without any extra tool
+
+You get the conversation back with `claude --resume`, which shows you a list to pick from. Claude Code [saves each session as you work](https://code.claude.com/docs/en/sessions) and keeps it for 30 days, unless you've changed that. This also works after the worktree is gone: the session then continues [in the folder where you start it](https://code.claude.com/docs/en/worktrees#resume-without---worktree). If it isn't in the list, `Ctrl+A` shows the sessions of all your projects.
+
+A message that you've typed and not sent isn't part of the conversation. [A request to keep it](https://github.com/anthropics/claude-code/issues/107169) is open in Claude Code's repo, and the two people who tested it there got an empty box after the resume. The same goes for a message that's still in the queue while Claude works. A command that Claude had running in the background stops too, and the resumed conversation only has a note that it didn't finish.
+
+Then there's the work copy. `git worktree remove` [refuses](https://git-scm.com/docs/git-worktree) if there's a changed or a new file in it, so those are safe unless someone adds `--force`. Files that Git ignores, like a local `.env`, don't stop it. Neither does a commit that's on no branch, and an agent makes one of those quickly: it checks out a commit to try something, commits there, and goes back to its branch.
+
+The usual place to look for such a commit is the reflog. But each worktree has its own log of where it's been, and that log is deleted with the worktree. In a test run, `git worktree remove` printed nothing, and afterwards the commit was in no log. Only `git fsck` still found it, as one bare ID. And once it's more than two weeks old, [Git's own cleanup](https://git-scm.com/docs/git-gc) may delete it.
+
+So before you delete a copy, somebody has to look for these things.
+
+## Look first, then close one session
+
+With factory, the command that closes the session also looks. Say the worker `alpha` is done. You're in your project folder, `~/work/web`, and ask what would happen:
+
+```console title="factory 0.12.0, example data, shortened"
+$ factory dismiss alpha
+Would end the pane %3 of the worker alpha.
+Would remove the work copy /Users/you/work/web-factory/work-copies/web/alpha.
+The branch worker/alpha stays at the commit acbc1a21b61cb4bc0dd4886aac97c8a7a6d02250.
+Would keep 1 older commit that no branch holds, as refs/factory/kept/alpha/75274ab57717.
+The removal deletes 2 ignored files: .claude/, .env.
+Would delete the record of the worker alpha and its last-seen line.
+Nothing changed. Run "factory dismiss alpha --yes" to do it.
+```
+
+The two lines in the middle are the ones to read. There's a commit that you may not have known about, and factory will keep it. And there's an `.env`, which it won't keep, so copy that now if you need it. (`.claude/` holds the settings that factory wrote for this worker.)
+
+If a file is changed or new, you get a line with `STUCK` and the name of the file. Then `--yes` doesn't do anything either, until you've committed the file, undone the change or deleted the new file. The same happens if the copy is on a commit without a branch right now, and the line has the `git branch` command that saves it.
+
+Here, nothing is in the way. But the list doesn't show a half-typed message, so if you know that there's something long in the box, send it or copy it now. `--yes` ends the session even if factory can't read the box, for example because a dialog covers it. Then you only get a warning:
+
+```console title="The same example, shortened"
+$ factory dismiss alpha --yes
+Ended the pane %3 of the worker alpha.
+Deleted the draft in the input box of %3: also check the discount for
+Removed the work copy /Users/you/work/web-factory/work-copies/web/alpha.
+...
+Kept 1 older commit that no branch holds, as refs/factory/kept/alpha/75274ab57717. To see one, run "git -C /Users/you/work/web-factory/web log refs/factory/kept/alpha/75274ab57717".
+Deleted the record of the worker alpha.
+```
+
+The second line is the half-typed message. It's gone from the session, but now it's in your terminal, and you can copy it from there. Line breaks are lost, and a long text that you had pasted is only a placeholder. You see the line this late because factory reads the input box right before it ends the session.
+
+So the message is back on your screen. The commit isn't back on a branch yet, it only has a name.
+
+## Get the commit back
+
+The name is in the clone that factory works with, `~/work/web-factory/web`. List what's been kept there, and make a branch from it:
+
+```console title="The same example"
+$ cd ~/work/web-factory/web
+$ git for-each-ref refs/factory/kept
+75274ab57717c59618dfeac29073e9e0703d0dbc commit	refs/factory/kept/alpha/75274ab57717
+$ git branch try-rounding refs/factory/kept/alpha/75274ab57717
+$ git log --oneline -2 try-rounding
+75274ab Try rounding each line
+850ab96 Add the discount
+```
+
+Now it's a normal branch, with the commits before it. The kept name isn't one, so a usual `git push` leaves it out, and Git's cleanup leaves it alone. It stays until you delete it with `git update-ref -d` and the name.
+
+That was one session, and its copy is gone. More often, you only want to stop for today, with all of them, and go on tomorrow.
+
+## Close all of them, or restart one
+
+`factory shutdown` ends the whole tmux session: the workers, the coordinator that hands out their work, and each window that you've opened in there yourself. The copies stay. It doesn't ask first, so look at that window before you type it. This time, the third line is the one to read:
+
+```console title="factory 0.12.0, example data, shortened"
+$ factory shutdown
+Stopped the workers: beta.
+Deleted the draft in the input box of %4: when the tests pass, update the
+Panes that end with the session: %5 (node).
+Ended the tmux session web-factory.
+```
+
+`%5 (node)` is the import that ran in a window next to the workers. The line can't save the import, but it tells you what to start again tomorrow. If something has to run through the night, start it in a terminal outside this tmux session, and `shutdown` doesn't touch it.
+
+A worker in the middle of its work is stopped too, and you'd see `beta (it was busy)`. A server that Claude itself started in the background ends with its session, and it doesn't get a line of its own.
+
+The next day, `factory start` brings back the coordinator and the workers with their conversations, and you paste your half sentence into beta's box again. To restart only one worker, there's `factory restart beta`, which prints an unsent message in the same way. `factory refresh`, which restarts everything after an update, is different: it can't see what's in the boxes, so save your drafts before you run it.
+
+You can also lose a half-typed message while the session stays open.
+
+## When a message goes into a box where you've typed
+
+`factory send` [gives a session its next task](/posts/see-all-live-claude-code-sessions/#give-one-of-them-the-next-task) from another window. It types into the same box as you, so it has to clear that first. If your text there is one row on the screen and the cursor is at its end, `send` deletes it and prints it, with the same `Deleted the draft` as above.
+
+With more than one row, or with the cursor somewhere in the middle, the clear only gets a part, and the rest can go out together with the new task. The line then says that the draft `may be deleted`, with the text after it. In that case, look into the session before you send anything else.
+
+So most of these commands can end something or clear something. Before one does, you want to know which team it's about.
+
+## You don't have to change folders for this
+
+All the `factory` commands here were typed in `~/work/web`, the normal checkout, although the factory is in the folder next to it. It's found through the repo: if exactly one of your factories has a clone of it, the command uses that one, and says so first. I've left that line out of the outputs above:
+
+```text title="The same example, first line of each command above" wrap
+warning: This folder is a project of the factory folder /Users/you/work/web-factory. The command uses that factory.
+```
+
+That line matters when a command can end something, because you see which team it's about. It also works in a second clone of the same repo. If two of your factories have the repo, the command stops and names both, and you choose one with `--home`.
+
+## Start with one project
+
+You need tmux, Node 22 and GitHub's `gh`, and [this list](/posts/run-several-claude-code-sessions/#what-you-need) has the versions. Push your project first, because factory clones it from its remote. Then:
+
+```bash
+npm install --global @dean0x/factory
+cd ~/work/web
+factory init
+```
+
+The workers run in Claude Code's auto mode, so before you start the first one, read [how a team is set up](/posts/run-several-claude-code-sessions/) and what it's allowed to do. With several repos, [one factory can hold them all](/posts/claude-code-multiple-repos/).
+
+And the next time you have four workers open and need only one, go through the others with `factory dismiss` and the name, without `--yes`. You'll see the commit and the ignored files before anything is gone, and with `--yes` you usually get your half-typed message back on the screen.

@@ -100,7 +100,7 @@ Requested method: squash.
 No item changed: no factory folder.
 ```
 
-The last line only means that there's no factory here, so there's no work list to update. Without a factory folder, you name the repo with `--repo`, and the merge is always a squash. In a factory folder, the merge method comes from your config, and with only one project there you can leave out `--repo`.
+The last line only means that there's no factory here, so there's no work list to update. Without a factory folder, you name the repo with `--repo`, and the merge is always a squash. In a factory folder, or in the project folder that it was made from, the merge method comes from your config, and with only one project there you can leave out `--repo`.
 
 If a check fails, nothing gets merged, and the output starts with `FAILED`. If somebody pushes while it waits, it's `HEAD MOVED`, if the pull request has no checks at all, `NO CHECKS`, and if the hour is over, `NO CHANGE`. Each of these wakes the session, so it can read what's wrong and hand it back to `login-fix`.
 
