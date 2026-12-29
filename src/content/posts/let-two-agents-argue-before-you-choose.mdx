@@ -2,7 +2,7 @@
 title: "Make two agents argue about a design before you choose it"
 date: 2026-12-24
 written: 2026-12-25
-updated: 2026-12-27
+updated: 2026-12-29
 theme: agents-together
 related: [claude-code-agents-talk-to-each-other, claude-code-debugging, run-several-claude-code-sessions]
 checkAgain: 2027-03-25
@@ -165,10 +165,10 @@ After the close, `townhall log` shows no entries, but `townhall list` has the ol
 
 ## Install it from the repo
 
-You need Node 24.22.3 or a later version 24, or Node 26.13.1 or later:
+You need Node 24.22.3 or a later version 24, or Node 26.13.1 or later. The commands in this post are from version 0.3.2, and `--branch` gets you that one:
 
 ```bash
-git clone https://github.com/dean0x/townhall.git
+git clone --branch v0.3.2 https://github.com/dean0x/townhall.git
 cd townhall
 npm ci
 npm run build
