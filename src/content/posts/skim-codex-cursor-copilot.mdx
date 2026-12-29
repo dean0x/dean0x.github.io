@@ -65,7 +65,7 @@ With `--project`, the guide is in a file that you can commit, so everyone on the
 | Cursor | `cursor` | `~/.cursor/rules/skim.mdc` | `.cursor/rules/skim.mdc` |
 | Copilot CLI | `copilot` | `~/.copilot/copilot-instructions.md` | `.github/copilot-instructions.md` |
 
-In Codex, a second file can keep the guide away from the agent: if you have text in `~/.codex/AGENTS.override.md`, Codex reads that and not the `AGENTS.md` next to it. `skim init` tells you if that's the case. An `AGENTS.override.md` in a project does the same to the guide there, but skim doesn't tell you about that one.
+In Codex, a second file can keep the guide away from the agent: if you have text in `~/.codex/AGENTS.override.md`, Codex reads that and not the `AGENTS.md` next to it. `skim init` tells you if that's the case. An `AGENTS.override.md` in a project does the same to the guide there, and `skim init --agent codex --project` tells you about that one, too.
 
 Cursor's app has been called [Grok Build](https://grok.com/news/cursor-is-now-grok-build) since November 30, but it [still reads `.cursor/rules` in a project](https://docs.grok.com/build/agents-window/rules). [Codex](https://learn.chatgpt.com/docs/agent-configuration/agents-md) and [Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions) load their files by themselves too. Start a new session after the set-up, so that the agent has the guide from the start.
 
@@ -83,7 +83,7 @@ The guide explains how to read files, search code and look at the Git history. I
 - `skim eslint --via-npx .`
 ```
 
-The same command runs, sometimes with an option that skim adds, and ends with the same exit code. What the agent reads is shorter. In the last two lines, `--via-npx` uses the tools of your project. [What's left of a test run](/posts/skim-command-output-tests-builds-lint/), and what a failed one keeps, is in another post.
+The same command runs, sometimes with an option that skim adds, and ends with the same exit code. What the agent reads is usually shorter. A line that skim doesn't know stays in it, and if there are many, it's the tool's own output. In the last two lines, `--via-npx` uses the tools of your project. [What's left of a test run](/posts/skim-command-output-tests-builds-lint/), and what a failed one keeps, is in another post.
 
 If you've told your agent to ask before a command, or never to run it, that rule may only know the command without `skim`. So the guide says to run such a command as it is, and never to use `skim` for one that you've refused. It's an instruction to the agent, though, and not a lock.
 
@@ -97,8 +97,8 @@ When skim shows a file or runs a command, it notes the tokens before and after. 
 $ skim stats
 …
   Invocations:  7
-  Raw tokens:   26,156
-  Tokens saved: 15,806
+  Raw tokens:   26,140
+  Tokens saved: 15,781
 
   [██████████████████████████████░░░░░░░░░░░░░░░░░░░░]   60.4%
 …
@@ -145,6 +145,6 @@ $ skim stats --since 7d
 $ skim init --uninstall
 ```
 
-For a guide that you put into a project, run the last one there, with the same `--agent` and `--project` as before.
+For a guide that you put into a project, run the last one there with `--project`. It finds the guide of every agent in that project.
 
 After a week, the second line tells you how often your agent took the short view, and how many tokens of those thousand-line files it left out.
