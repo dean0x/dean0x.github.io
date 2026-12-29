@@ -2,9 +2,9 @@
 title: "Search for a name and get the definition first"
 date: 2026-11-13
 written: 2026-12-24
-updated: 2026-12-28
+updated: 2026-12-29
 theme: context
-related: [skim-symbol-read-one-declaration, claude-code-grep-vs-lsp, claude-code-large-codebase]
+related: [where-is-the-code-that-does-this, skim-symbol-read-one-declaration, claude-code-grep-vs-lsp]
 description: "skim search puts the definition first, then the calls. Don't know the name? A few words and a token limit get you the whole functions that fit, and a count of the rest."
 kind: feature
 project: skim
@@ -17,7 +17,7 @@ draft: false
 
 The same name with `skim search`. The first line is the definition:
 
-```console title="skim 3.18.0, Markdown Script at 25cbc5f8, December 2026"
+```console title="skim 3.19.0, Markdown Script at 25cbc5f8, December 2026"
 $ skim search validate_import_path
 def crates/mds-core/src/resolver/import_paths.rs:102-116: pub(super) fn validate_import_path(path: &str) -> Result<(), MdsError> {
 calls: 9 lines in 4 files
@@ -54,7 +54,7 @@ For a rare name, or one where nearly every line is a call, there's nothing to le
 
 Two functions in this repo are called `check_if_block`:
 
-```console title="skim 3.18.0"
+```console title="skim 3.19.0"
 $ skim search check_if_block
 def crates/mds-core/src/lint/rules/empty_block.rs:155-251: fn check_if_block(
 def crates/mds-core/src/lint/rules/unreachable_branch.rs:99-109: fn check_if_block(
@@ -70,40 +70,32 @@ With a plain list, an agent could read the wrong one of the two and not notice. 
 
 ## When you don't know the name
 
-Put a few words in quotes, and skim lists the files that have all of them. If fewer than three do, files with only some of the words follow.
-
-```console title="skim 3.18.0, the first lines"
-$ skim search "lock manifest" --limit 2
-files: 45 hold all 2 words; 2 listed
-crates/mds-cli/src/build/lock.rs  lock=15 manifest=56
-crates/mds-cli/src/build/lock.rs:1: [top] //! Read a lock manifest without following any path from its records.
-crates/mds-cli/src/build/lock.rs:20: [top] #[must_use = "a locked build must stop when the manifest cannot be read"]
-```
-
-In the first five files, source comes before tests, and tests before docs. Within each group, a file goes up if it defines a name with two or more of the words, and then if its own name has one of them. From the sixth file on, the order depends on how often the words come up. In a Markdown file, the name of the section is in brackets in front of a line.
+Put a few words in quotes, and skim lists the files that have all of them, in upper or lower case. If fewer than three do, files with only some of the words follow. Words like "the" or "where" don't count, as long as two others are left. So it can also be a whole question, and [another post](/posts/where-is-the-code-that-does-this/) goes from such a question to the code.
 
 A function can have a name that says little and a comment that says what it does. So skim also reads the comment directly above a definition, and in Python the docstring. Here, neither word is in the name of the function:
 
-```console title="skim 3.18.0, the third file, cuts marked with [...]"
+```console title="skim 3.19.0, the third file, cuts marked with [...]"
 $ skim search "secret header" --limit 3
 [...]
-crates/mds-core/src/data/wire.rs  secret=28 header=29
+crates/mds-core/src/data/wire.rs  secret=37 header=32
 def crates/mds-core/src/data/wire.rs:237-249: to_canonical_json, doc: secret, header
 crates/mds-core/src/data/wire.rs:228: [top] /// `{"name", "value"}`. A secret header is `{"name", "secret", "prefix"}`: [...]
 [...]
 ```
 
-The words after `doc:` are only in the comment. skim doesn't check whether a comment is true, so your agent should read the code before it relies on that.
+The words after `doc:` are in the comment and not in the name. skim doesn't check whether a comment is true, so your agent should read the code before it relies on that.
 
-Often you won't get the right function. In a test with questions that have a known right definition, the answer showed it for 24 of 64, and on 20 unseen questions for 4. If the answer doesn't fit, try other words.
+Often you won't get the right function. In a test with 135 questions about three repos, the first search named a right definition for 60 of them, and for the other 75 it didn't. If the answer doesn't fit, try other words.
 
-Pick words that are in the code or its comments, because skim compares text and not meaning. `"lock file changes"` doesn't find `lock.rs`: the file says "differ", and never "changes". Add `-w` for whole words, or "lock" also matches "clock".
+Pick words that are in the code or its comments, because skim compares text and not meaning. In this repo, `"lock file changes"` doesn't find `lock.rs`: the file says "differ", and never "changes".
+
+A word also matches inside a longer one, so "lock" brings you "clock" too. `-w` takes whole words only, but then upper and lower case matter, and so does each "the".
 
 ## Find a function without its exact name, within 1,500 tokens
 
-How does this repo save a file so that a crash can't leave half of it? You don't know the function, but you know what programmers call that: an atomic write. Give skim those two words, ask for whole definitions with `--def`, and set a limit:
+How does this repo save a file so that a crash can't leave half of it? You don't know the function, but you know what programmers call that: an atomic write. Give skim just those two words, because with `--def`, it doesn't leave out words like "an". Ask for whole definitions, and set a limit:
 
-```console title="skim 3.18.0, the first lines"
+```console title="skim 3.19.0, the first lines"
 $ skim search "atomic write" --def --tokens 1500 2>/dev/null
 bodies: 6 of 13; 7 budget; 26 weaker; 2 unparsed files
   crates/mds-cli/src/write.rs:287-297 atomic_write_file
@@ -139,7 +131,7 @@ The limit is for the whole answer, and `--tokens` works without `--def` too. ski
 
 ## Next to rg
 
-`-i`, `-w`, `-g` and `-t` do what they do in `rg`. The pattern is plain text, and `-E` turns it into a regex. Stay with `rg` for a list of exact lines or files, for several paths, or for anything with `-A`, `-B`, `-v` or a match over two lines.
+`-i`, `-w`, `-g` and `-t` do what they do in `rg`. In a list of words, `-i` and `-w` also make words like "the" count. The pattern is plain text, and `-E` turns it into a regex. Stay with `rg` for a list of exact lines or files, for several paths, or for anything with `-A`, `-B`, `-v` or a match over two lines.
 
 Five things work in another way than you may expect:
 

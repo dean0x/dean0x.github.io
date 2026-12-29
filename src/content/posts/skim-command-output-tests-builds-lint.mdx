@@ -78,7 +78,9 @@ help: you can convert a `usize` to a `u16` and panic if the converted value does
 
 "Expected `u16`, found `usize`" is the sentence that explains the error, and it stays, with the file and the line. The code around it goes, and so does the help on how to convert the value. To fix line 2, the agent has to open the file, and there it sees the code. An error with a note stays whole, and so does one from the linker, because the reason is in the lines below the first one.
 
-`ruff` gets the same treatment. From `ruff check .`, the agent sees the rule, the file and the line of each finding. The text "Undefined name `dta`" goes, so it has to know what `F821` means.
+`ruff check` gets the same treatment. Since skim 3.19.0, the message stays here too: the agent reads "Undefined name `dta`", with the rule `F821`, the file and the line. The code around it goes, and so does the help. In a test with ten findings, 603 tokens became 261, and with fifty, 2,887 became 1,026.
+
+If the short version of a `ruff check` isn't at least a quarter shorter, the agent gets ruff's own text. The same goes for eslint and swiftlint. eslint already prints one line per finding, so its text often stays as it is, unless many findings have the same message. Then skim can write the message once, with all its places.
 
 skim can do this because it knows how cargo and ruff write their results. But when something fails far away from your machine, what you get is often a log, and a log can hold anything.
 
@@ -118,11 +120,11 @@ $ SKIM_PASSTHROUGH=1 cargo build
 
 This also works with the hook, which needs no `skim` in the command. It leaves a command with this variable alone, and also one with a pipe, such as `cargo test | tail -5`.
 
-Sometimes the original comes without the variable, and not only because of lines that skim doesn't know. skim also compares sizes before it prints, and if its own version isn't smaller, you get the tool's. A very short result, such as a single finding from ruff, can still come out a little longer, because of the line that says it's compressed.
+Sometimes the original comes without the variable, and not only because of lines that skim doesn't know. skim also compares sizes before it prints, and if its own version isn't smaller, you get the tool's. A very short result can still come out a little longer, because of the line that says it's compressed.
 
 ## The commands it knows
 
-What the hook shortens depends on the permission mode. In Claude Code, new sessions in the terminal and in VS Code [start in auto mode](https://code.claude.com/docs/en/permission-modes), unless you set another one. There, skim's hook doesn't change the command. It shortens the result afterwards, if the run succeeded. That covers `cargo test`, pytest, and the warnings of eslint and swiftlint, as long as the command is plain, without `2>&1`, a pipe or a variable in front. The hook adds a line that says how many bytes the result had before and after, so the agent knows that it's reading a summary. Builds, `cargo nextest`, vitest, jest, go test, the usual text reports of the other linters and everything from `gh`, `docker` and `kubectl` stay as they are.
+What the hook shortens depends on the permission mode. In Claude Code, new sessions in the terminal and in VS Code [start in auto mode](https://code.claude.com/docs/en/permission-modes), unless you set another one. There, skim's hook doesn't change the command. It shortens the result afterwards, if the run succeeded. That covers `cargo test`, pytest, the warnings of eslint and swiftlint, and `ruff check` if it passes in spite of its findings, as with `--exit-zero`. It works as long as the command is plain, without `2>&1`, a pipe or a variable in front. The hook adds a line that says how many bytes the result had before and after, so the agent knows that it's reading a summary. Builds, `cargo nextest`, vitest, jest, go test, the usual text reports of the other linters and everything from `gh`, `docker` and `kubectl` stay as they are.
 
 In the other modes, the hook puts `skim` in front of the command. That way, and when you or your agent type `skim` yourselves, the list is longer:
 
