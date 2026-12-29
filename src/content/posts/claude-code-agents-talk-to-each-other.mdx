@@ -2,7 +2,7 @@
 title: "Let Claude Code agents talk to each other: propose, object, decide"
 date: 2026-12-12
 written: 2026-12-23
-updated: 2026-12-27
+updated: 2026-12-29
 theme: agents-together
 related: [multi-agent-orchestration-claude-code, claude-code-and-codex-together, claude-code-debugging]
 checkAgain: 2027-03-23
@@ -147,10 +147,10 @@ townhall never writes over a proposal, an evaluation or an objection. When it lo
 
 ## Install it from a clone
 
-townhall isn't on npm. It needs Node 24.22.3 or later on line 24, or Node 26.13.1 or later.
+townhall isn't on npm. It needs Node 24.22.3 or later on line 24, or Node 26.13.1 or later. The commands in this post are from version 0.3.2, and `--branch` gets you that one.
 
 ```console
-$ git clone https://github.com/dean0x/townhall.git
+$ git clone --branch v0.3.2 https://github.com/dean0x/townhall.git
 $ cd townhall
 $ npm ci
 $ npm run build
