@@ -2,7 +2,7 @@
 title: "Compile a prompt inside your program, or when you build it"
 date: 2026-05-31
 written: 2026-12-24
-updated: 2026-12-28
+updated: 2026-12-29
 theme: prompts-as-code
 related: [prompt-template-with-variables, mds-message-blocks-compile-to-chat-json, mds-share-one-part-between-prompts]
 description: "Keep a prompt in a Markdown file and compile it from JavaScript, Python or Rust, or with Vite and other bundlers. A typo in a variable stops the call."
@@ -55,7 +55,7 @@ help: "define 'name' in frontmatter or imports",
 span: { offset: 6, length: 4, line: 1, column: 7 }
 ```
 
-In Python it's an `MdsError` with the same fields. If you compile a file, the error also has `file`, with the path of the file that has the typo. To look for such typos before the program runs, give [`mds check`](/posts/mds-watch-check-and-source-maps/) the template and a JSON file with the values, as `--vars values.json`. The command comes with `cargo install mds-cli`.
+In Python it's an `MdsError` with the same fields. If you compile a file, the error also has `file`, with the path of the file that has the typo. To look for such typos before the program runs, give [`mds check`](/posts/mds-watch-check-and-source-maps/) the template and a JSON file with the values, as `--vars values.json`. The command comes with both packages.
 
 ## When you build
 

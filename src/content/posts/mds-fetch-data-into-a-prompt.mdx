@@ -2,7 +2,7 @@
 title: "Fetch data into a prompt when you build it"
 date: 2026-11-30
 written: 2026-12-24
-updated: 2026-12-28
+updated: 2026-12-29
 theme: prompts-as-code
 related: [mds-compile-prompts-from-javascript-and-python, prompt-template-with-variables, mds-share-one-part-between-prompts]
 description: "A prompt with today's open issues: Markdown Script reads a file and a web API at build time. The network is off until you name a host, and a build can repeat offline."
@@ -63,7 +63,7 @@ Sort these open issues of Tidemark. Ask Ann if you're not sure.
 
 Look at the last line. The title in the tracker has `{{product}}` in it, and it stays that way. What comes back is text, and Markdown Script doesn't run it as a template.
 
-The model still reads it. If strangers can write issue titles, a stranger can write into your prompt. Markdown Script doesn't filter that.
+The model still reads it. If strangers can write issue titles, a stranger can write into your prompt. From version 0.14.0 on, Markdown Script keeps such a title on one line and escapes Markdown marks where they could act, but it doesn't filter the words.
 
 ## What the host name covers
 
@@ -115,4 +115,4 @@ To test a template without the network, build it with a saved value. `mds check`
 
 The options above are for the network. JSON and YAML files work as they are, if they're in the project folder. A template can print any such file in the project, so keep the ones with passwords out of there.
 
-A good first candidate is a list in one of your prompts that also exists in a config file. After `cargo install mds-cli`, point `data:` at that file, and delete the copy in the prompt.
+A good first candidate is a list in one of your prompts that also exists in a config file. After `npm install -g @mdscript/mds`, point `data:` at that file, and delete the copy in the prompt.

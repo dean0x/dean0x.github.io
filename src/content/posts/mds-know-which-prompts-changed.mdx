@@ -2,7 +2,7 @@
 title: "Know which prompts changed before you ship them"
 date: 2026-12-11
 written: 2026-12-24
-updated: 2026-12-28
+updated: 2026-12-29
 theme: prompts-as-code
 related: [mds-share-one-part-between-prompts, mds-watch-check-and-source-maps, prompt-linting]
 description: "One edit in a shared file changes several prompts. A lock file for prompts lists which ones, a diff shows the new text, and a CI job stops when nobody rebuilt them."
@@ -137,4 +137,4 @@ The front matter stays as it is in both, so the finished `careful` prompt still 
 
 ## Start with the lock file
 
-Install `mds` with `cargo install mds-cli`, put `{}` in an `mds.json`, and build once with `--manifest`. Commit the lock file and `dist`, and add the `--locked` command to your CI job. From then on, a pull request that changes a shared rule also shows every finished prompt it changed, or the job fails.
+Install `mds` with `npm install -g @mdscript/mds`, put `{}` in an `mds.json`, and build once with `--manifest`. Commit the lock file and `dist`, and add the `--locked` command to your CI job. From then on, a pull request that changes a shared rule also shows every finished prompt it changed, or the job fails.
