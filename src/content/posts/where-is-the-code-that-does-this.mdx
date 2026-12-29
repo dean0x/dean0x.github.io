@@ -1,0 +1,114 @@
+---
+title: "Where is the code that does this? How to search when you don't know the name"
+date: 2026-12-29
+written: 2026-12-29
+updated: 2026-12-29
+theme: context
+related: [skim-search-definition-first, how-to-understand-a-codebase-with-a-coding-agent, claude-code-grep-vs-lsp]
+seoTitle: "Find code when you don't know the function name"
+description: "Type your question about the code as a list of words, and skim search shows the files and functions that fit. How to read the answer, and which words to try after a miss."
+kind: feature
+project: skim
+version: "3.19.0"
+tags: [skim, code-search, coding-agents]
+draft: false
+---
+
+You're in a repo that somebody else wrote, and you want to know where it does one particular thing. If you knew the name of the function, you or your agent could search for it. But all you have is a question, and a text search for a whole question normally finds nothing, because nobody wrote that sentence into the code.
+
+You can give the question to [skim](https://github.com/dean0x/skim), my command-line tool that helps coding agents find and read code. Put it in quotes after `skim search`. skim takes it apart into words and shows you the files that have them, with the functions in there that fit best. The first try misses more often than it hits, so half of this post is about the second one.
+
+## A question as you'd type it
+
+[requests](https://github.com/psf/requests) is a Python library that loads web pages and follows redirects. At some point it has to give up. Where? Look at the lines that start with `def`:
+
+```console title="skim 3.19.0, requests at c184a0aa, cut at each […]"
+$ skim search "where does it stop after too many redirects"
+note: only 2 files hold all 5 words; files with fewer words are listed too
+files: 2 hold all 5 words (ignored: where, does, it), 29 hold some; 10 listed
+HISTORY.md  stop=4 after=1 too=6 many=5 redirects=22
+[…]
+docs/user/quickstart.rst  stop=1 after=2 too=5 many=1 redirects=5
+[…]
+src/requests/sessions.py  stop=1 too=5 many=4 redirects=30
+def src/requests/sessions.py:557-653: request, doc: many, redirects [doc limited]
+def src/requests/sessions.py:186-307: resolve_redirects
+src/requests/sessions.py:34: TooManyRedirects,
+src/requests/sessions.py:217: [resolve_redirects] raise TooManyRedirects(
+[…]
+```
+
+`resolve_redirects` is the place, and line 217 is where it gives up. You read the rest like this:
+
+- **`ignored:`** lists the words that didn't count. The other five did. skim lists ten files, and more with `--limit 20`.
+- **Each file** comes with the number of lines that have each word. The changelog and the docs are on top because they have more of your words exactly as you typed them, the ignored ones included.
+- **`def`** is a definition that fits, with its first and last line, so the agent can read just that part.
+- **`doc:`** lists words that aren't in the name of that function but in its comment or docstring, and `[doc limited]` means that skim read only a part of it. A comment can be wrong, so read the code before you rely on it.
+
+The second `def` is an extra pointer. If a code file shows fewer than two definitions, skim can add one more, though not for functions in C and C++. It needs one of your words in its name, and at least two in its name, comment and body together. Here, that was the right one.
+
+## What happens to your words
+
+skim compares text and not meaning. It doesn't know that "give up" and "stop" can be the same thing, so the words you choose matter more than anything else.
+
+Capital letters don't matter in a list of words, and common ones such as "the", "is" and "where" are ignored. If fewer than two others are left, all of them count.
+
+The list has two parts. First come the files that have your words exactly as you typed them, common words and capitals included. Then come the files that match only if capitals and common words don't count. If fewer than three files in a part have every word, files with some of them fill it up. So a file with only some of your words can stand above one that has them all. Don't stop at the first file.
+
+## How often the first search is enough
+
+In a test with 135 questions about three repos, the answer named a right definition for 60. With the version before, it was 44, and no question lost its answer. For the other 75, the first search still didn't name one.
+
+The questions and the check came from separate AI agents. The test only looked at whether a right definition was in the answer, and not at what an agent did with it.
+
+So it's worth one try, and you should expect to need another. A miss doesn't mean that the code isn't there.
+
+## When the first try misses
+
+Django keeps a session for each visitor, and old ones have to go at some point. This is the top of the answer:
+
+```console title="skim 3.19.0, Django at e93b008b, cut at […]"
+$ skim search "where are old sessions deleted"
+files: 25 hold all 3 words (ignored: where, are); 10 listed
+not listed: 15 more files hold all 3 words (--limit 25 lists them)
+tests/auth_tests/test_views.py  old=11 sessions=2 deleted=1
+tests/auth_tests/test_views.py:28: from django.contrib.sessions.middleware import SessionMiddleware
+tests/auth_tests/test_views.py:320: [test_confirm_complete] # The reset token is deleted from the session.
+[…]
+```
+
+The rest is another test file and eight pages of docs. None of the other whole questions we tried on Django named the right function either, and on requests, most of them missed too. It's a big repo with long docs, and the everyday words of a question are all over them.
+
+Now think of what a programmer would write in the code. A session that's too old has *expired*. And "delete" also finds "deleted", but not the other way around:
+
+```console title="The same repo, cut at each […]"
+$ skim search "delete expired sessions"
+files: 12 hold all 3 words; 10 listed
+[…]
+django/contrib/sessions/backends/base.py  delete=12 expired=5 sessions=2
+def django/contrib/sessions/backends/base.py:516-524: clear_expired, doc: sessions
+[…]
+django/contrib/sessions/backends/db.py  delete=6 expired=2 sessions=5
+def django/contrib/sessions/backends/db.py:191-192: clear_expired
+[…]
+```
+
+There it is. Django calls it `clear_expired`, and the version in `db.py` deletes the expired ones from the database.
+
+You have more than one way to go on from a miss or half a hit:
+
+- **Search for a name from the answer.** `skim search clear_expired` lists all five definitions and the command that calls them. [Another post](/posts/skim-search-definition-first/) shows how to read that.
+- **Ask for whole functions.** `skim search "delete expired sessions" --def --tokens 1000` prints the best ones that fit into [the limit](/posts/skim-search-definition-first/). With `--def`, no word is ignored, so choose two or three words and leave out the "where" and the "the".
+- **Use `rg` for text that you can copy.** If you've seen "password is too short" on the screen, `rg -t py "password is too short"` lists every line in the Python files that has it.
+- **Let the agent read.** If you want to know how several parts work together, one function isn't the answer. For that, there's [a recipe that follows the path through the code](/posts/how-to-understand-a-codebase-with-a-coding-agent/).
+
+## So that your agent does it too
+
+```console
+$ npm install -g rskim
+$ skim init
+```
+
+`skim init` finds the coding agents on your machine and gives them a short guide. It tells them to use a few words in quotes when they look for the file behind an idea. In Claude Code, it also sets up [a hook that rewrites some shell commands](/posts/claude-code-hooks-example/), so that their output gets shorter. If you already have skim, run `skim init` again after the upgrade, with the same options as the first time.
+
+Then ask your agent where the code is that does this one thing. If it comes back with nothing, don't repeat the question. Give it the word that a programmer would have used.
