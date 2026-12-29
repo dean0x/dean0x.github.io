@@ -2,6 +2,7 @@
 title: "Let Claude Code make your release, with your steps and your yes before the tag"
 date: 2026-12-28
 written: 2026-12-28
+updated: 2026-12-29
 theme: agents-together
 related: [devflow-commands-from-plan-to-release, claude-code-skip-permissions]
 checkAgain: 2027-03-28
@@ -21,15 +22,15 @@ So write the steps down once, in a file in the repo, and have the agent show you
 
 If your releases need no judgement at all, a tool without a model does this better, and [I name three below](#when-a-fixed-tool-is-better).
 
-The command is `/devflow:release`, and it's part of [devflow](https://github.com/dean0x/devflow), my harness for Claude Code. Before you type it, there's one thing to know:
+The command is `/devflow:release`, and it's part of [devflow](https://github.com/dean0x/devflow), my harness for Claude Code. Claude can't start it by itself, so a release begins when you type it. Before you do, there's one thing to know:
 
 <Aside kind="warning" title="A pushed tag can be a published package">
-After your yes, the command commits, pushes the tag and creates the GitHub release, and it has no second question in between. If your CI publishes when a version tag arrives, that push is also the publish. npm [never accepts the same version number twice](https://docs.npmjs.com/policies/unpublish), even if you unpublish it. So start with `--dry-run`, which does none of this.
+After your yes, the command commits, pushes your branch and then the tag, and creates the GitHub release. It doesn't ask for a second yes before the tag. If your CI publishes on a version tag, or on a push to your main branch, that push is also the publish. npm [never accepts the same version number twice](https://docs.npmjs.com/policies/unpublish), even if you unpublish it. So start with `--dry-run`, which does none of this.
 </Aside>
 
 ## Start with a run that releases nothing
 
-Install the command if you don't have devflow yet, open a new Claude Code session in your repo, and ask for the dry run. For a real release later, you also need GitHub's `gh`, logged in.
+Install the command if you don't have devflow yet, open a new Claude Code session in your repo, and ask for the dry run. If you have devflow already, `npx devflow-kit@latest init` brings it up to date. If devflow then added lines to your `.gitignore`, commit those first, because the command wants a clean working tree. For a real release later, you also need GitHub's `gh`, logged in.
 
 ```console
 $ npx devflow-kit init --plugin=release
@@ -39,11 +40,11 @@ $ npx devflow-kit init --plugin=release
 /devflow:release patch --dry-run
 ```
 
-In place of `patch`, you can write `minor`, `major` or an exact version.
+In place of `patch`, you can write `minor`, `major` or an exact version such as `1.4.3`, but not a beta such as `1.5.0-beta.1`.
 
 The first time, it looks at what your repo already says about releases: the package file, the CI workflows, the changelog, the config of a release tool if there is one, and your tags and last 20 commits. What it can't tell from those, it asks you. Then it writes the result to `.release/RELEASE-FLOW.md`, also in a dry run.
 
-After that, it runs your build and tests, tells you what a real release would do, lists the commits since the last one, and stops. It may point out that the working tree isn't clean, because it has just written that file. There's no commit and no tag. What you do have is the file, and since the real run will follow it, that's the thing to check.
+After that, it runs your build and tests, tells you what a real release would do, lists the commits since the last one, and stops. There's no commit, no tag and no push. What you do have is the file, and since the real run will follow it, that's the thing to check.
 
 ## Read what it thinks your steps are
 
@@ -67,7 +68,9 @@ Here are a few lines of that file from devflow's own repo. The command wrote the
 
 Both of those lines come from a real release. The capitals are my rule: since version 2.4.0, I want to confirm the number myself, even if the commits leave no doubt. And check 8 is there because pull request 409 was missing from the changelog just before 3.0.0.
 
-Read your file for the same three things: who picks the version, what must be true before a release, and who publishes. Correct what's wrong in your editor, because it's plain Markdown. Then commit `.release/`, and the lines that devflow added to your `.gitignore`. Your team gets the same steps that way, and the real run wants a clean working tree.
+Read your file for the same three things: who picks the version, what must be true before a release, and who publishes. Two more things belong in there. If your main branch only takes pull requests, the file has to say that a release goes through one. And if a workflow of yours makes the GitHub release, its name has to be there, so that the command leaves that part to it.
+
+Correct what's wrong in your editor, because it's plain Markdown. The release commit takes the file along, so your team gets the same steps. If somebody else may make the next release, commit the file now.
 
 Now the steps are right, but nothing has been released yet.
 
@@ -83,22 +86,28 @@ It goes through the checks in your file, and another agent runs the build and th
 
 ```text title="The question before the first commit (example data)"
 Ready to release v1.4.3. Plan: set 1.4.3 in package.json, move the
-Unreleased notes to 1.4.3, commit, tag v1.4.3, push the tag, create the
-GitHub release. CI publishes to npm. Proceed?
+Unreleased notes to 1.4.3, commit, push the tag v1.4.3, create the
+GitHub release (CI publishes to npm), push the branch. Proceed?
 ```
 
-With a no, it ends, and nothing has been committed or tagged. The next run then offers you Resume or Restart, [as below](#if-it-stops-halfway). With a yes, it works through that list. Your file can change the list: in devflow's repo, the new version goes through a pull request first, and the tag goes on its merge commit. If your release commit goes straight to a branch, add a step that pushes the branch before the tag, because the tag is the only thing the command pushes by itself.
+With a no, it ends, and nothing has been committed or tagged. The next run then offers you Resume or Restart, [as below](#if-it-stops-halfway).
 
-It doesn't run `npm publish` for you. If your CI does that, it says so, and if you publish by hand, it gives you the instructions. Your issues stay as they are too, unless you've turned on devflow's compliance steps, for teams that have to prove what they shipped. Then it comments on the issues that shipped, and asks you for a reason when a commit belongs to none.
+With a yes, it works through that list. The branch comes last in the question, but it goes first: the command commits, pushes your branch, and only then tags that commit and pushes the tag. It never forces a push. If the branch is refused, it stops there, with no tag and no GitHub release, and shows you the reason that Git gives. If the reason is that your main branch only takes pull requests, it offers to ship this release through one.
 
-You may wonder what holds the agent to that question. It's an instruction to a model, so it isn't a lock. If a wrong publish would hurt, put a lock where the agent isn't: on GitHub, [an environment with required reviewers](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) keeps the publish job waiting until one of them approves it. Turn off the bypass for administrators there, because the agent works with your login. On the Free, Pro and Team plans, that's for public repos only.
+Your file can change the list. In devflow's repo, the new version goes through a pull request first. The command then pushes a branch for the release, opens the pull request and stops. You merge it, type `/devflow:release` again and pick Resume, and it tags the merge commit and goes on from there. It doesn't show you the plan again, so check the version and the changelog in the pull request before you merge.
+
+It doesn't run `npm publish` for you. If your CI does that, it says so, and if you publish by hand, it gives you the instructions. A GitHub release that's already there stays as it is. If your file names a workflow that makes it, the command waits about eight minutes for it to appear and creates none itself. Your issues stay as they are too, unless you've turned on devflow's compliance steps, for teams that have to prove what they shipped. Then it comments on the issues that shipped, marks them with the release, and asks you for a reason when a commit belongs to none.
+
+You may wonder what holds the agent to that question. It's an instruction to a model, so it isn't a lock. If a wrong publish would hurt, put a lock where the agent isn't: on GitHub, [an environment with required reviewers](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) keeps the publish job waiting until one of them approves it. The agent works with your login, so name a second person as the reviewer, prevent self-reviews, and don't let administrators skip the approval. On the Free, Pro and Team plans, required reviewers work in public repos only.
 
 ## If it stops halfway
 
-That leaves the case where you said yes and the push fails. The command then stops, shows you the error and suggests what to do by hand. It also keeps its progress in `.release/.progress.json`, so the next `/devflow:release` offers you two ways on:
+That leaves the case where you said yes and something fails, such as a push. The command then stops, shows you the error and says what you can do. It keeps its progress in `.release/.progress.json`, which it never commits, so the next `/devflow:release` offers you two ways on:
 
-- **Resume** goes on from the last step it saved. If the push failed, the tag is already there and can stop it, so look at `git tag` first.
-- **Restart** deletes the progress file and begins again. It doesn't take back a commit or a tag from the first try, so look at `git log -1`, `git tag` and the version in your package file before you pick it.
+- **Resume** goes on with the first step that isn't done, and keeps the version. If you've already said yes, it doesn't ask about the plan again. If your branch was refused because the remote has newer commits, merge those into yours first, and don't rebase. A tag that's already on the release commit stays and is used. If the tag is on another commit, the command stops, because it never moves or deletes one.
+- **Restart** deletes the progress file and begins again. It doesn't take back a commit, a push, a tag or a pull request from the first try, so look at `git log -1`, `git tag` and the version in your package file before you pick it.
+
+If your workflow hasn't made the GitHub release after those eight minutes, the command stops too, although the tag is already pushed. Wait until the workflow has ended, run the command again and pick Resume.
 
 When a release goes through, it looks for what could go better next time and shows you that as a diff to `RELEASE-FLOW.md`. It never applies the diff by itself. This is the moment to add your own check 8, while you still know what nearly went wrong.
 
@@ -112,6 +121,6 @@ All of this is worth it if a release has something to decide. If yours doesn't, 
 
 The first two are only as good as the commit messages, and an agent [may write `feat` just because it added something](https://aron.tw/en/blog/aronrepo-semver-release-ai-agents). devflow 2.1.0 had a commit that began with a plain `feat`, which makes a minor version. The breaking changes were in a section further down, without the mark that a tool looks for. The file now tells the agent to read that section too, and to bring the version to me.
 
-And if your release is the same five commands every time, write [a skill of your own](https://code.claude.com/docs/en/skills) with those five in it. Put `disable-model-invocation: true` at the top, so that Claude can't start it without you. `/devflow:release` doesn't have that line. Claude can start it too, but its instructions still tell it to ask you before the first commit.
+And if your release is the same five commands every time, write [a skill of your own](https://code.claude.com/docs/en/skills) with those five in it. Put `disable-model-invocation: true` at the top, as `/devflow:release` does, so that Claude can't start it without you.
 
-For everything in between, do the dry run today, even if the next release is weeks away. Correct the file and commit it. When you then tell the agent to make a release, it doesn't have to guess, and you see the version before there's a tag.
+For everything in between, do the dry run today, even if the next release is weeks away. Correct the file while there's no hurry. When the day comes, type `/devflow:release` instead of asking Claude to "make a release". It starts from your steps then, not from a guess, and you see the version before there's a tag.

@@ -1,0 +1,135 @@
+---
+title: "Claude Code under HIPAA, SOC 2 or PCI DSS: what you can show the auditor"
+date: 2026-12-29
+written: 2026-12-29
+theme: review-and-quality
+related: [devflow-test-plan-with-evidence, devflow-code-review-many-angles, claude-code-release-skill]
+checkAgain: 2027-01-29
+seoTitle: "Claude Code and HIPAA, SOC 2, PCI DSS: the audit trail"
+description: "Which contract covers Claude Code under HIPAA, what to ask for SOC 2 and PCI DSS, and how one switch adds a reviewer to each code review and a trail to the pull request."
+kind: feature
+project: devflow
+tags: [devflow, claude-code, compliance, code-review]
+draft: false
+---
+
+Your team works under HIPAA, SOC 2 or PCI DSS, and the developers want to use Claude Code. That raises two questions. May your code and your data go to Anthropic at all? And when an agent has written half of a change, what do you show the auditor?
+
+The first one is about contracts, and no tool can settle it. I'll go through what Anthropic's pages say today, and what to ask where they say nothing. For the second, [devflow](https://github.com/dean0x/devflow), my harness for Claude Code, has a switch. You name your frameworks once. From then on, each code review has one more reviewer that checks for them, and in a private repo, the pull request keeps the test results, the findings and the fixes, next to the approval.
+
+The switch doesn't make your team compliant. This post isn't legal advice, and neither of them replaces your auditor.
+
+## First the contract
+
+**HIPAA.** If patient data can get into a session, the contract to ask for is a Business Associate Agreement (BAA). With Anthropic, accepting it isn't enough, and if yours is from before December 2, 2025, ask what it covers. [It extends to Claude Code](https://code.claude.com/docs/en/legal-and-compliance#healthcare-compliance-baa) in two setups: with Anthropic's HIPAA configuration on an Enterprise plan, or with zero data retention, which Anthropic only turns on for qualified accounts.
+
+Turning on HIPAA for chat alone doesn't do it: with the HIPAA configuration, `/status` in Claude Code shows `HIPAA` on the `Organization configuration` line. If you have zero data retention now, that configuration replaces it, and you can't go back. With zero data retention, also ask which models you may use for patient data. [Team and individual plans](https://support.claude.com/en/articles/13296973-hipaa-ready-enterprise-plans) can't enable HIPAA.
+
+Have the developers back up their local sessions before the HIPAA configuration is applied. Applying it can't be undone, and [their computers can then delete](https://code.claude.com/docs/en/hipaa-setup#back-up-local-work) Claude Code transcripts that have been idle for 30 days, or for the cleanup period that's set.
+
+The way you connect counts too. Under the HIPAA configuration, the terminal is covered if you sign in with your Enterprise account, but [the extensions for VS Code and JetBrains aren't, and neither is a custom base URL](https://support.claude.com/en/articles/17318731). A gateway or a cloud provider such as Amazon Bedrock [isn't covered by it either](https://support.claude.com/en/articles/8114513). devflow's relay, the part that runs agents on models of other companies, sets such a URL, so the HIPAA configuration doesn't apply to those sessions. The relay is off by default. If you rely on the BAA, leave it off.
+
+devflow also puts skills, commands, agents and hooks on your computer. [Anthropic's list](https://support.claude.com/en/articles/8114513) marks skills that are stored there as not covered. Using one "doesn't take a covered session out of coverage", but what it makes Claude do, such as a command or data sent somewhere else, is your responsibility. The list doesn't name commands, agents or hooks that you've added, so ask about those.
+
+**SOC 2.** Anthropic's [Trust Center](https://trust.anthropic.com) has a SOC 2 Type 2 report that you can request. It's about Anthropic, not about you. The table there has rows for Claude Enterprise, Team and the API, but none for Claude Code, so ask if the report covers it on your plan.
+
+**PCI DSS.** The front page of the Trust Center doesn't name it, so ask about that as well. The better protection is that no real card number is there to send: requirement 6.5.5 of [PCI DSS 4.0.1](https://www.pcisecuritystandards.org/document_library/) keeps live ones out of pre-production environments, unless those are protected like the rest of your card data.
+
+For Team, Enterprise and the API, [Anthropic says](https://code.claude.com/docs/en/data-usage) that it doesn't train on your code or prompts unless you've agreed to it, and that the standard retention is 30 days. What a developer sends with `/feedback` is kept for 5 years, and the sessions are also on their computer, in plain text. If your auditor needs more than that, get it in writing. That's the contract. It doesn't tell you yet how to check what comes back.
+
+## Name your frameworks
+
+If you don't have devflow yet, the first line installs it. The second one is the switch:
+
+```console
+$ npx devflow-kit init
+$ npx devflow-kit compliance --set hipaa,soc2
+```
+
+The other names are `pci-dss`, `gdpr`, `iso-27001` and `sox`. Then open a new Claude Code session. This is different now:
+
+- Claude gets a short rule with your frameworks in it, for example to keep access to patient data to the minimum.
+- `/devflow:plan` has one more agent. It looks for what the plan forgot: how long data is kept, who changed what, or a step where one person approves their own work.
+- `/devflow:code-review` has a compliance reviewer in every review, whatever the change touches. The cost is one more agent for each review.
+- The commands post their results to the pull request. Without the switch, they stay on your machine.
+
+`--set` replaces the list each time, so name all of your frameworks in it. What the reviewer does with them is easiest to see on a few lines of code.
+
+## You have to log it, and you mustn't log it
+
+This log line looks harmless. Watch what goes into the log:
+
+```ts title="Example: src/logging/appointments.ts"
+logger.info('appointment booked', {
+  patient: patient.name,
+  dob: patient.dateOfBirth,
+  reason: visit.reason,
+});
+```
+
+HIPAA does want records. Systems with patient data need [a way to record and examine activity](https://www.ecfr.gov/current/title-45/section-164.312). But with a few exceptions, HIPAA also wants a reasonable effort to [keep the use of patient data to the minimum necessary](https://www.ecfr.gov/current/title-45/section-164.502), and a general log with names and birth dates is one more place where it lies around.
+
+The HIPAA checklist in devflow keeps the two apart. Each access is logged with the user, the time, the record and the action, while the logs hold "event metadata, never PHI content". PHI is protected health information. A patient's name next to the reason for a visit is that, so by that rule, the name, the birth date and the reason all go. For the reviewer, personal data in a log is a HIGH finding, and so is a change to regulated data without an audit entry. This is the direction it points to, with the audit entry written before the change itself:
+
+```ts title="Example: the same event, with an audit entry"
+await audit.append({
+  actor: session.userId,
+  action: 'appointment.create',
+  target: appointment.id,
+  purpose: 'booking',
+  at: new Date().toISOString(),
+});
+logger.info('appointment booked', { appointmentId: appointment.id });
+```
+
+Now you can answer who did what and when, and the general log no longer has the name, the birth date or the reason. Ask your auditor if the appointment ID may stay. The other frameworks have lists of their own:
+
+| Framework | What the reviewer looks for, among other things |
+| --- | --- |
+| HIPAA | patient fields in error messages, or in API responses where the caller doesn't need them; patient data in a request to an outside service |
+| SOC 2 | audit events without a user, bulk exports without a limit or an alert, database migrations outside the pipeline |
+| PCI DSS | a card security code that's stored after the authorization (3.3.1.2), a full card number in a log (3.5.1 counts logs too), a webhook that sends the card data back |
+
+File names don't matter for this. The same log line in a `utils.ts` gets the same reviewer as one in a folder called `logging`. If nothing in the change has to do with regulated data, the reviewer is told to say so in one line and to invent no findings. It's still a model that reads a diff, so it can miss something, and a report without findings isn't proof that there are none.
+
+A finding helps you today. The auditor comes months later, and needs to see that it was found and fixed.
+
+## What stays on the pull request
+
+With the switch on, a change needs more before it starts. `/devflow:implement` wants a linked issue and a test plan. If one is missing, you give a reason, which goes into the pull request with your GitHub name and the time, or it stops. In a public repo, everybody can read that.
+
+After that, each devflow command adds to the trail. How much of it others can read depends on the repo:
+
+| | Private or internal repo | Public repo |
+| --- | --- | --- |
+| Test plan and its ticks | in the description | the same, and everybody can read it |
+| Result of each test line | in a comment that names the commit | the same |
+| Findings of the review | the summary with the findings, and the full ID of the reviewed commit | only the counts, and the same ID |
+| Fixes | each fixed finding with its commit | only the counts |
+| Reports of the single reviewers | on your machine | on your machine |
+
+The table is about the pull request. With the switch on, the plan also goes into the issue, in full, and in a public repo everybody can read it there. Security and compliance findings that you put off go into a GitHub issue only if the repo is private or internal. Otherwise, they stay in a file on your machine by default, and devflow tells you how many there are.
+
+A script sets the ticks in the test plan, not the model, and [it has its own post](/posts/devflow-test-plan-with-evidence/). For a test that ran on your machine, the script still relies on what the agent reported. Keep patient data out of all of these texts, because your BAA with Anthropic [doesn't cover what goes to GitHub](https://code.claude.com/docs/en/hipaa-setup).
+
+At the end, `/devflow:resolve` tells you if the pull request is ready. For that, every line of the test plan has to be verified, no check may be red or still running, no review thread or change request may be open, and somebody other than the author, with the right to push, must have approved. If your branch doesn't require a review in GitHub, that approval also has to be for the newest commit, so one more push means one more approval. `/devflow:resolve` only tells you, though. To block the merge, [use the branch protection of GitHub](/posts/devflow-test-plan-with-evidence/#let-github-block-the-merge).
+
+Mind the last row of the table. Those reports are in a folder that Git ignores, and they're gone when you delete the worktree. HIPAA's Security Rule wants the documentation that it requires [kept for six years](https://www.ecfr.gov/current/title-45/section-164.316), counted from the day it was written or was last in effect, whichever is later. If your auditor counts the reports as part of that, copy them to a place that lasts.
+
+## Where a person has to sign
+
+A trail like this fits one kind of question best: how does a change get into production? In [SOC 2](https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022), that's criterion CC8.1, which covers how you authorize, document, test and approve changes. The issue, the test plan and the approval each show a part of it.
+
+Don't count an agent as the second person, though. If you use manual code reviews for PCI DSS, requirement 6.2.3.1 asks for "individuals other than the originating code author", who know code review and secure coding, and for an approval by management before the release. So treat the compliance reviewer as preparation for that person. And what your system logs in production, no pull request can show.
+
+For the whole team, commit the frameworks on your main branch:
+
+```json title=".devflow/project.json"
+{"version":1,"evidence":"required","compliance":["hipaa","soc2"]}
+```
+
+Now a feature branch can't lower the bar or drop a framework, and the compliance reviewer runs for everybody who reviews with devflow, switch or not. The posts to the pull request still need the switch on each machine.
+
+## Ask before the audit
+
+Send Anthropic your questions about the contract first. Then set the switch, take one small change through to the merge, and show that pull request to your auditor. Ask what's missing as proof of a change. Then you know what to show for the half that the agent wrote, and you still have time to add the rest.

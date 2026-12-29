@@ -2,7 +2,7 @@
 title: "Multi-agent orchestration in Claude Code: which agents can you leave out?"
 date: 2026-10-16
 written: 2026-12-23
-updated: 2026-12-28
+updated: 2026-12-29
 theme: agents-together
 related: [claude-code-subagent-model, ai-code-review-bottleneck, claude-code-agents-talk-to-each-other]
 checkAgain: 2027-03-23
@@ -52,7 +52,7 @@ The table shows what that means for a normal code change. `plan` and `implement`
 | `/devflow:resolve`, Polish | runs | off | off |
 | `/devflow:resolve`, fixes | everything that its Triage agent sorts under "fix now" | security, critical and high findings, but only some of the medium and low ones | same as `standard` |
 
-The last row means that at `standard` and `lean`, real findings can stay unfixed, and a fault that was there before your branch does, unless it's a security finding. They're listed in a summary file on your machine. If you've turned on a compliance framework in devflow, they also go into one backlog issue, except the ones that were judged to have no effect.
+The last row means that at `standard` and `lean`, real findings can stay unfixed, and a fault that was there before your branch does, unless it's a security finding. They're listed in a summary file on your machine. If you've turned on a compliance framework in devflow, they also go into one backlog issue, except the ones that were judged to have no effect. If that issue is on GitHub and the repo is public, security and compliance findings stay in the file on your machine by default.
 
 For a small fix, `/devflow:plan` can propose the depth `small`, with fewer agents than any level, and you confirm it or change it. And `lean` has one check of its own: it runs your project's `lint-pack` script, if there is one. devflow has a template for it.
 
