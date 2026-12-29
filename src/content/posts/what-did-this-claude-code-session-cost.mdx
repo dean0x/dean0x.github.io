@@ -1,0 +1,109 @@
+---
+title: "What did this Claude Code session cost? Ask it, subagents included"
+date: 2026-12-29
+written: 2026-12-29
+theme: limits-and-cost
+related: [claude-code-pricing-what-a-task-costs, claude-code-weekly-limit-what-will-this-task-use, reduce-claude-code-token-usage]
+checkAgain: 2027-02-01
+seoTitle: "What did this Claude Code or Codex session cost?"
+description: "One command shows what a Claude Code or Codex session cost at API list prices, with its subagents on a line of their own. It needs no proxy and no key."
+kind: feature
+project: tokenmeter
+version: "0.19.0"
+tags: [tokenmeter, claude-code, codex, pricing]
+draft: false
+---
+
+The session has run all morning. It sent off three subagents, and the conversation got so long that it had to be compacted. Now the work is done, and you'd like to know what it cost.
+
+In Claude Code, [`/usage`](https://code.claude.com/docs/en/costs#using-the-usage-command) shows an estimate for the session you're in, split by model. After a `/clear`, it starts at zero again. It doesn't answer for the session you closed yesterday, or for the one that ran in Codex.
+
+`tokenmeter cost` answers for all of these. It reads the logs that Claude Code and Codex leave on your disk, counts the tokens of the main session and its subagents, and multiplies them by the API list prices. [tokenmeter](https://github.com/dean0x/tokenmeter) is a command-line tool of mine. For this command, you install it and that's all: no proxy, no key, nothing to configure, and it makes no network request.
+
+The result is a list price and not a bill. On a subscription, you don't pay that amount. But you can compare one session with another, and see which part of a session was expensive.
+
+## Let the agent ask about itself
+
+The hard part would be to find the right log, and you can skip it. Tell your agent:
+
+```text title="In Claude Code or Codex"
+Run `tokenmeter cost` and tell me what this session cost.
+```
+
+Both programs put the ID of the session into a variable for the commands they run, so tokenmeter knows who's asking. Look at the first line of the answer, and then at the row of the subagents:
+
+```text title="Example data from the docs, without the four token columns"
+The session of this agent cost at least $13.20.
+Claude Code 5f2c9a7d01be, folder webapp.
+Started 2026-12-29 09:12. Last reply 2026-12-29 11:47.
+API list prices of 2026-12-29. This is not a bill.
+
+                      Requests       Cost
+Main session                96      $9.56
+  of that, compacts          2      $0.20
+Subagents (3)              140      $3.64
+Total                      236     $13.20
+
+claude-opus-5-6             96      $9.56
+claude-sonnet-5-6          140      $3.64
+
+About 1.5% of one Claude week, at the rate of this week.
+
+At least, because:
+- 2 web calls: the log does not show the tokens that they used.
+[...]
+```
+
+The full answer also has the tokens of each row: input, cache write, cache read and output. The subagents made more requests than the main session here, but they cost much less. One reason is in the lower table: they ran on Sonnet, which costs half as much per token as Opus. The compacts are the requests that shorten a long conversation. They're part of the main session, and in this one they hardly matter.
+
+On a subscription, you may care less about the dollars than about your week. The line with the 1.5% is for that. The percentage needs data that `tokenmeter collect` has saved, and [the post on the weekly limit](/posts/claude-code-weekly-limit-what-will-this-task-use/) shows how to set that up. Until then, the line tells you what's missing, and the rest of the answer stays the same.
+
+If the agent asks, that's at least two more requests, each with the whole conversation in it. For a long session, you may prefer to ask from a second terminal.
+
+## From your own terminal
+
+In a second terminal, no agent tells tokenmeter which session you mean. So go to the folder where the session started, and `tokenmeter cost` takes the newest one of that folder. It has to be exactly that folder, not one above or below it.
+
+For any other session, add its ID:
+
+```bash
+tokenmeter cost 5f2c9a7d01be
+```
+
+That's the short ID from `tokenmeter sessions`, which lists what was [active in the last 30 minutes](/posts/claude-code-context-usage-all-sessions/). The full session ID works too. And if you run `tokenmeter cost` in a folder that never had a session, it lists the last ones on your computer, with their IDs. Don't wait too long, though: without its log, a session has no cost, and Claude Code [deletes old logs after 30 days](https://code.claude.com/docs/en/claude-directory#cleaned-up-automatically) by default.
+
+If another session of the folder was active in the last 30 minutes, the answer names that one too. And when tokenmeter can't tell which session is the newest, you get an error and no number.
+
+Once you have the right session, one thing about the number is still open: the two words in front of it.
+
+## Why it says "at least"
+
+A log doesn't hold everything. When Claude Code searches the web or fetches a page, the tokens for that aren't in it, and neither is the fee for a search. A few other requests aren't in any log. So the number is a little too low, and the answer names the gaps it can see. Even without "at least", a little can be missing.
+
+How low? We compared it with the total that Claude Code keeps itself, on copies of 120 real sessions. tokenmeter was never above it. Claude Code's total was usually about 4% higher, and 68% higher in the worst case, a session with much web research. If yours did a lot of that, trust the number less.
+
+Codex keeps a total too, in tokens. In 192 of 193 threads, tokenmeter counted exactly the same. The other one was a fork that a person had made.
+
+If the number can also be too high, the answer says "about" instead of "at least". A model without a list price shows `unknown`, never 0. And an old session gets the prices in your version of tokenmeter, not those of its day.
+
+A script gets the same from the JSON. There, `partial` says that something is missing, and `can_be_too_high` stands for the "about":
+
+```bash
+tokenmeter cost --format json | jq '.data | {cost_usd, partial, can_be_too_high}'
+```
+
+## What isn't in the sum
+
+Subagents are included, but an agent that yours started as a program of its own isn't. It has its own session, so run `tokenmeter cost` for that one too. Kimi, Gemini CLI, Grok Build and Devin CLI aren't supported.
+
+## Try it on your last session
+
+You need Node 22 or later. Codex compresses some of its logs, and for those it has to be 22.15 or later.
+
+```bash
+npm install --global @dean0x/tokenmeter@0.19.0
+cd my-project
+tokenmeter cost
+```
+
+Put the folder of your last session in place of `my-project`. If the number surprises you, look at the cache columns first: [in our tasks on Claude](/posts/claude-code-pricing-what-a-task-costs/#where-the-money-goes), the cache made about three quarters of the cost. And when the next long session is done, you can look up its price before you close it.

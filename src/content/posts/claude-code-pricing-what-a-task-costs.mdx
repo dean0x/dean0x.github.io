@@ -2,7 +2,7 @@
 title: "Claude Code pricing: a small task costs about $9, a full one about $91"
 date: 2026-12-23
 written: 2026-12-23
-updated: 2026-12-28
+updated: 2026-12-29
 theme: limits-and-cost
 related: [claude-code-weekly-limit-what-will-this-task-use, reduce-claude-code-token-usage, claude-code-opus-vs-sonnet]
 checkAgain: 2027-01-04
@@ -84,7 +84,7 @@ Max has 5 times the weekly usage of Pro, and Ultra has 10 times, so on a smaller
 
 ## Get the number for your own task
 
-For sessions that are already over, [ccusage](https://ccusage.com/guide/session-reports) reads the logs on your disk and prints a cost for each one with `ccusage claude session`.
+For sessions that are already over, [ccusage](https://ccusage.com/guide/session-reports) reads the logs on your disk and prints a cost for each one with `ccusage claude session`. `tokenmeter cost`, from a tool of mine, takes one Claude Code or Codex session and [shows its subagents on a line of their own](/posts/what-did-this-claude-code-session-cost/).
 
 In a session that's still open, `/usage` shows an estimated cost, computed on your machine from the token counts and the list prices. `/clear` sets it back to zero, so read it before that. In print mode (`claude -p`), the number is in the JSON:
 
