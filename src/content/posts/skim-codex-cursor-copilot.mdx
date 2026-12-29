@@ -1,0 +1,150 @@
+---
+title: "Reduce token usage in Codex, Cursor and Copilot, and count what you saved"
+date: 2026-12-28
+written: 2026-12-29
+theme: context
+related: [skim-command-output-tests-builds-lint, claude-code-large-codebase, skim-search-definition-first]
+checkAgain: 2027-01-29
+seoTitle: "Reduce Codex token usage, and Cursor's and Copilot's too"
+description: "One command gives Codex, Cursor and Copilot a short view of long files and test runs. What it writes, what it costs, and how to count the tokens you saved."
+kind: feature
+project: skim
+tags: [skim, codex, cursor, copilot, tokens]
+draft: false
+---
+
+Your agent wants to know which functions a file has. So it reads the file, and all thousand lines of it end up in the conversation, although a list of the functions would've been enough.
+
+[skim](https://github.com/dean0x/skim), my command-line tool for coding agents, prints that list. This post sets it up for Codex, Cursor and Copilot, and shows how to count the tokens you save. In these three, the agent gets a written guide and has to type `skim` itself. If you use Claude Code, [a hook can change the commands](/posts/claude-code-hooks-example/) for it.
+
+This is a file of 1,068 lines from skim's own repo. Look at what's left of the functions:
+
+```console title="skim 3.18.1, cut at each …"
+$ skim crates/rskim/src/cmd/session/types.rs
+…
+impl AgentKind {
+    /// Parse from CLI flag value.
+    pub(crate) fn from_str(s: &str) -> Option<Self>  {...}
+
+    pub(crate) fn display_name(&self) -> &'static str  {...}
+
+    pub(crate) fn cli_name(&self) -> &'static str  {...}
+…
+```
+
+Names, types and the comments outside the functions stay, and each body is a `{...}`. That takes the file from about 9,400 tokens to 3,800. To change a function, the agent still has to read the real code, and the guide tells it so. [Another post](/posts/claude-code-large-codebase/) shows the other views.
+
+## One command for all of them
+
+Install skim and let it look for your agents:
+
+```console title="skim 3.18.1, paths shortened, cut at each …"
+$ npm install -g rskim
+$ skim init
+  + Codex CLI: instructions added to ~/.codex/AGENTS.md
+  + Copilot CLI: instructions added to ~/.copilot/copilot-instructions.md
+  + Cursor: instructions added to ~/.cursor/rules/skim.mdc;   Note: …
+  skim does not change commands in Codex CLI, Copilot CLI, Cursor yet.
+  Undo: skim init --uninstall
+…
+```
+
+Codex and Copilot have the guide now, each in the file that it reads by itself, below anything you already had there. If Claude Code is on the machine too, it gets the guide and the hook. To set up only one agent, add `--agent codex`, for example.
+
+Cursor is less certain, and that's what the note in its line is about: the app may not read the rules in your home folder. So for Cursor, go to your project and set it up there too:
+
+```console
+$ skim init --agent cursor --project
+```
+
+With `--project`, the guide is in a file that you can commit, so everyone on the project can have it. It works for the other two as well:
+
+| Agent | `--agent` | For all your projects | With `--project` |
+| --- | --- | --- | --- |
+| Codex | `codex` | `~/.codex/AGENTS.md` | `AGENTS.md` |
+| Cursor | `cursor` | `~/.cursor/rules/skim.mdc` | `.cursor/rules/skim.mdc` |
+| Copilot CLI | `copilot` | `~/.copilot/copilot-instructions.md` | `.github/copilot-instructions.md` |
+
+In Codex, a second file can keep the guide away from the agent: if you have text in `~/.codex/AGENTS.override.md`, Codex reads that and not the `AGENTS.md` next to it. `skim init` tells you if that's the case. An `AGENTS.override.md` in a project does the same to the guide there, but skim doesn't tell you about that one.
+
+Cursor's app has been called [Grok Build](https://grok.com/news/cursor-is-now-grok-build) since November 30, but it [still reads `.cursor/rules` in a project](https://docs.grok.com/build/agents-window/rules). [Codex](https://learn.chatgpt.com/docs/agent-configuration/agents-md) and [Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions) load their files by themselves too. Start a new session after the set-up, so that the agent has the guide from the start.
+
+The guide has a price: it's about 1,250 tokens, and they're in every session. If an agent reads it in two files, you can pay for it twice. That can also happen inside one project, because Cursor reads `AGENTS.md` too. And if you commit it, the others on the project need skim too.
+
+## Tests and builds are in the guide too
+
+The guide explains how to read files, search code and look at the Git history. It also tells the agent to put `skim` in front of tests, builds and linters, because their output can be long too:
+
+```text title="From the guide"
+- `skim cargo test`
+- `skim cargo build`
+- `skim pytest`
+- `skim tsc --via-npx`
+- `skim eslint --via-npx .`
+```
+
+The same command runs, sometimes with an option that skim adds, and ends with the same exit code. What the agent reads is shorter. In the last two lines, `--via-npx` uses the tools of your project. [What's left of a test run](/posts/skim-command-output-tests-builds-lint/), and what a failed one keeps, is in another post.
+
+If you've told your agent to ask before a command, or never to run it, that rule may only know the command without `skim`. So the guide says to run such a command as it is, and never to use `skim` for one that you've refused. It's an instruction to the agent, though, and not a lock.
+
+Now the agent knows what to do. Whether it does it, you can count.
+
+## What `skim stats` counts
+
+When skim shows a file or runs a command, it notes the tokens before and after. Here are the counts after ten example commands on skim's repo: five files, two Git commands, two searches and one single function. The line to look at is "Tokens saved":
+
+```console title="Example commands, the first part of the output"
+$ skim stats
+…
+  Invocations:  7
+  Raw tokens:   26,156
+  Tokens saved: 15,806
+
+  [██████████████████████████████░░░░░░░░░░░░░░░░░░░░]   60.4%
+…
+```
+
+Seven and not ten, because skim doesn't count searches or reads of a single function.
+
+For a file, "raw" is the whole file. So the number is the most you can have saved: if your agent would've read only 200 lines, it was less. If it opened the whole file right after, you saved nothing, and skim can't see that.
+
+For a failed `pytest` run, the count is a little low instead, because skim asks pytest for short error reports and compares with those.
+
+Further down, there are dollar amounts. They're the saved tokens at four fixed prices, from $1 to $15 per million, and not your bill. The tokens are an estimate too, counted the way GPT-4 splits text, whichever model you use.
+
+All of this stays on your computer, in one file with the commands, the project folder and the counts. Rows older than 90 days are deleted.
+
+## If a sandbox blocks the count
+
+By default, [Codex](https://learn.chatgpt.com/docs/agent-approvals-security) lets commands in a Git project write only to the project and to temporary folders, and so does [Cursor](https://docs.grok.com/build/agents-window/agent/security/run-modes), except for commands on your allowlist. skim keeps its counts somewhere else. If it can't write there, the short view still comes, and once a day there's a line like this one with it:
+
+```text title="The path is shortened"
+[skim] this run is not in skim stats: Error code 14: Unable to open the database file (…/skim/analytics.db). To stop this message, set SKIM_DISABLE_ANALYTICS=1
+```
+
+Run one skim command yourself, so that the folder exists. Then allow it, here with the path on a Mac (on Linux, it's `/home/you/.cache/skim`):
+
+```toml title="~/.codex/config.toml"
+[sandbox_workspace_write]
+writable_roots = ["/Users/you/Library/Caches/skim"]
+```
+
+```json title="~/.cursor/sandbox.json"
+{ "additionalReadwritePaths": ["/Users/you/Library/Caches/skim"] }
+```
+
+The second file is for the app. In the `grok` program in the terminal, and in Copilot CLI, the sandbox is off until you turn it on. If you have, add the path as `read_write` to your profile in `~/.grok/sandbox.toml`, or in Copilot CLI with `/sandbox config`. After that, the counts arrive.
+
+## Try it for a week
+
+Set it up, work as you always do, and look at the count after a week. If you don't like it, the last command lists what it will change, asks once, and takes the guide out again. Your own text stays:
+
+```console
+$ skim init
+$ skim stats --since 7d
+$ skim init --uninstall
+```
+
+For a guide that you put into a project, run the last one there, with the same `--agent` and `--project` as before.
+
+After a week, the second line tells you how often your agent took the short view, and how many tokens of those thousand-line files it left out.
