@@ -2,7 +2,7 @@
 title: "Search your old Claude Code sessions, or let Claude do it"
 date: 2026-12-18
 written: 2026-12-24
-updated: 2026-12-28
+updated: 2026-12-29
 theme: context
 related: [claude-code-compact-vs-clear, devflow-decisions-and-pitfalls, lessons-from-past-claude-code-sessions]
 checkAgain: 2027-03-24
@@ -98,7 +98,7 @@ Saving and searching happen on your machine, without a model and without a netwo
 The background job is different. It's called curation, and it goes through your sessions, earlier ones too, and writes down what's worth knowing next time. [What that gives you](/posts/lessons-from-past-claude-code-sessions/) has its own post.
 
 <Aside title="What curation sends">
-archive sends selected parts of your sessions, with the secrets it found removed, to the model through your own Claude Code. That happens at most 10 times a day for each project, and it counts toward your usage. You can't turn it off on its own: only `archive uninstall` stops it, and that also stops saving. `archive doctor` shows the calls and the tokens for each day.
+archive sends selected parts of your sessions, with the secrets it found removed, to the model through your own Claude Code. That happens at most 10 times in 24 hours for each project, with an allowance of 150,000 tokens per UTC day, and it counts toward your usage. You can't turn it off on its own: only `archive uninstall` stops it, and that also stops saving. `archive doctor` shows the calls and the tokens for each day.
 </Aside>
 
 You can choose the model for it with `archive init --curator-model <id>`.

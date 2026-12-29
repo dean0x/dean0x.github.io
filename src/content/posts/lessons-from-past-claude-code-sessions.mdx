@@ -2,7 +2,7 @@
 title: "Correct Claude Code twice, and have it remember the third time"
 date: 2026-12-18
 written: 2026-12-24
-updated: 2026-12-28
+updated: 2026-12-29
 theme: context
 related: [search-claude-code-session-history, devflow-decisions-and-pitfalls, devflow-rules-in-every-prompt]
 checkAgain: 2027-03-24
@@ -47,15 +47,15 @@ It's one line, because Claude reads it in every new session. The reason is store
 
 A tool that writes down everything gives you a second pile to read. So a note from a single session is only a candidate, and Claude doesn't see it at the start of a session.
 
-It becomes active when two different sessions support it and at least one of the sources is a message that you typed. Claude can't promote its own opinion just by repeating it. Each source has to be a real message in a stored session. The model can still get a message wrong, so read the list now and then.
+It becomes active when two different sessions support it and the newest support includes a message that you typed. Claude can't promote its own opinion just by repeating it. Each source has to be a real message in a stored session. The model can still get a message wrong, so read the list now and then.
 
 Claude Code's own memory stays as you set it, and the two can run side by side.
 
-Notes also leave again. One that hasn't been used for 90 days is retired, and so is one that two later sessions contradict. At most 30 are active, so the start of your session doesn't grow with every week of work.
+Notes also leave again. One that hasn't been used for 90 days is retired, and so is one that two sessions contradict. At most 30 are active, so the start of your session doesn't grow with every week of work.
 
 ## Get it with archive
 
-curation starts together with archive, which also [keeps your old sessions searchable](/posts/search-claude-code-session-history/). Run this once in a Git project:
+curation starts together with archive, which also [keeps your old sessions searchable](/posts/search-claude-code-session-history/). It runs on macOS and Linux, with Node.js 22.22 or later and Claude Code 2.1.286 or later. You have to be signed in to Claude Code, because with only an API key there are no notes. Run this once in a Git project:
 
 ```bash
 npm install --global @dean0x/archive
@@ -70,12 +70,14 @@ After a few days of work, see what it found, and correct it where it's wrong:
 | `archive notes` | lists the active notes, with their IDs |
 | `archive notes mock` | lists only those with this word |
 | `archive notes --full <id>` | shows one note with its reason |
-| `archive curation status` | says why the last answer of the model, or a note in it, was refused |
+| `archive curation status` | shows today's calls and tokens, and why the last answer of the model, or a note in it, was refused |
 | `archive curation retire <id>` | takes it out |
 | `archive curation pin <id>` | keeps the background job from changing it |
 | `archive curation promote <id>` | makes it a skill for the project |
 
-If you use [devflow](https://github.com/dean0x/devflow), archive comes with it, switched off. `npx devflow-kit archive --enable --project` turns it on for the project you're in, and the commands in the table then start with `npx devflow-kit archive`. In place of `archive init` and `archive uninstall`, use `--enable` and `--disable`. With devflow, archive needs macOS or Linux, Node 22.22, Claude Code 2.1.286 and a signed-in Claude Code, because with only an API key there are no notes. It starts with your next session, not with your old ones.
+The notes are also there for a tool of your own. Install `@dean0x/curation` 0.2.0 or later from npm, and its function `runNotesCommand` gives you the text that `archive notes` prints. The [API page](https://github.com/dean0x/archive/blob/main/docs/api.md#curation-api) shows how to call it.
+
+If you use [devflow](https://github.com/dean0x/devflow), archive comes with it, switched off. `npx devflow-kit archive --enable --project` turns it on for the project you're in, and the commands in the table then start with `npx devflow-kit archive`. In place of `archive init` and `archive uninstall`, use `--enable` and `--disable`. It starts with your next session, not with your old ones.
 
 devflow also has [a curation of its own](/posts/devflow-decisions-and-pitfalls/), off by default and only until devflow 4.0.0. One is enough for a project, so archive switches that one off there, without asking. It does that in `.devflow/config.json`. If that file is in Git, or already has a setting for curation, nothing changes, and then both can run.
 
@@ -85,7 +87,18 @@ devflow also has [a curation of its own](/posts/devflow-decisions-and-pitfalls/)
 curation asks a model what's worth keeping. It sends selected parts of your sessions, earlier ones too, through your own Claude Code, after the secrets that archive recognizes are removed. That counts toward your usage. You can't turn it off on its own: only `archive uninstall` stops it, together with the archive.
 </Aside>
 
-It normally waits until you've written at least five new messages. Then it runs at most once in 30 minutes, and 10 times a day for each project. `archive doctor` shows the calls and the tokens of each day. From Claude Code 2.1.354 on, most calls take two turns and use about 2,000 more input tokens. A call with a correction uses about twice the input. You choose the model by its ID, for example:
+It normally waits until you've written at least five new messages. Then it runs at most once in 30 minutes, and 10 times in 24 hours for each project.
+
+There's a daily allowance for tokens too: 150,000 for each project, input and output together. Before each call, curation estimates what the call will use and adds that to what the project has already used that day. If the sum is over 150,000, the call waits for the next UTC day, and the messages it would have read wait with it. `archive curation status` tells you when that happens:
+
+```text title="Two lines of the status (example data)"
+UTC today: 6/10 calls, 131400/150000 tokens
+The daily limit is reached. The curator goes on tomorrow (UTC).
+```
+
+The curator is the background job that makes these calls. It still has tokens left here, but the next call wouldn't fit. The check rests on an estimate, so it's not a hard stop: a call that uses more than expected can take the day over 150,000. `archive doctor` shows the same under `dailyUsage`, and the calls and tokens of each day in its log. If you use archive through devflow, you get the allowance, and these lines in the status, once devflow brings archive 0.2.3 or later.
+
+From Claude Code 2.1.354 on, most calls take two turns and use about 2,000 more input tokens. A call with a correction uses about twice the input. You choose the model by its ID, for example:
 
 ```bash
 archive init --curator-model claude-haiku-5-5
