@@ -1,12 +1,13 @@
 ---
-title: "What an agent needs to see from a test run"
+title: "What an agent needs to see from a test, a build or a red run on GitHub"
+seoTitle: "Shorter test, build and CI output for coding agents"
 date: 2026-03-27
 written: 2026-12-24
-updated: 2026-12-28
+updated: 2026-12-29
 theme: context
 related: [claude-code-hooks-example, reduce-claude-code-token-usage, skim-token-budget-cap-what-a-read-costs]
 checkAgain: 2027-01-15
-description: "For your coding agent, a passed test run becomes one line, and a failed one keeps the message, the values and the position. skim does this for tests, builds and linters."
+description: "For your coding agent, a clean test run becomes one line, and a failed one keeps the message, the values and the position. A line that skim doesn't know stays."
 kind: feature
 project: skim
 version: "2.0.0"
@@ -16,12 +17,12 @@ draft: false
 
 Thirty tests pass, `cargo test` prints a line for each of them, and your agent reads them all. This is the same run through skim, a command-line tool:
 
-```console title="skim 3.14.0, December 2026"
+```console title="skim 3.18.2, December 2026"
 $ skim cargo test
 pass: 30 fail: 0 skip: 0
 ```
 
-With [skim](https://github.com/dean0x/skim), your agent reads what a command found out, without the noise around it. You put `skim` in front of a test, build or lint command. It runs the command, reads the result and prints a shorter one, with the same exit code.
+With [skim](https://github.com/dean0x/skim), your agent reads what a command found out, without the noise around it. You put `skim` in front of a test, build or lint command. It runs the command, reads the result and prints a shorter one if it knows what it leaves out. The exit code stays the same.
 
 The names of thirty tests that passed don't help an agent with its next step. Two that failed do.
 
@@ -29,7 +30,7 @@ The names of thirty tests that passed don't help an agent with its next step. Tw
 
 Here's a small Rust project with ten good tests and two bad ones:
 
-```console title="A failed run, without the lines from stderr"
+```console title="A failed run with skim 3.18.2, without the lines from stderr"
 $ skim cargo test
 pass: 10 fail: 2 skip: 0
  FAIL: tests::applies_discount
@@ -47,19 +48,15 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 The ten good tests are a number now. The message, both values and the position are all there, and so is `prices: [40, 60]`, a `println!` from the test itself. If you turn on the backtrace, it stays too, and what cargo wrote to stderr comes along. So a failed run stays longer than a passed one: it's the part that the agent has to work with. If the test code doesn't even compile, the agent gets the compiler's text with nothing taken out.
 
-If a test fails, you get the compiler warnings in full. If the run passes, they go, and one line on stderr says so:
+Compiler warnings stay in full, even if every test passes, because the agent can do something about them. After a passed run, an ignored test keeps its name too, with the reason if you gave one.
 
-```text
-[skim] cargo: 2 warnings not shown — SKIM_PASSTHROUGH=1 for full output
-```
-
-## A failed build: one line per error
+## A failed build: often one line per error
 
 This project has two type errors:
 
-```console title="A failed build, skim 3.14.0"
+```console title="A failed build, skim 3.18.2"
 $ skim cargo build
-[skim] cargo: 2 diagnostics summarised (source snippets, help/note lines, explain hints dropped) — run 'cargo' directly for the full output
+[skim] cargo: 2 diagnostics summarised (source snippets, help/note lines, explain hints dropped) — SKIM_PASSTHROUGH=1 for full output
 FAILED warnings: 0 errors: 2
  error[E0308]: mismatched types: expected `u16`, found `usize` in src/lib.rs:2
  error[E0308]: mismatched types: expected `String`, found `&str` in src/lib.rs:7
@@ -79,31 +76,60 @@ error[E0308]: mismatched types
 help: you can convert a `usize` to a `u16` and panic if the converted value doesn't fit
 ```
 
-"Expected `u16`, found `usize`" is the sentence that explains the error, and it stays, with the file and the line. The code around it goes, and so does the help on how to convert the value. To fix line 2, the agent has to open the file, and there it sees the code.
+"Expected `u16`, found `usize`" is the sentence that explains the error, and it stays, with the file and the line. The code around it goes, and so does the help on how to convert the value. To fix line 2, the agent has to open the file, and there it sees the code. An error with a note stays whole, and so does one from the linker, because the reason is in the lines below the first one.
 
 `ruff` gets the same treatment. From `ruff check .`, the agent sees the rule, the file and the line of each finding. The text "Undefined name `dta`" goes, so it has to know what `F821` means.
 
+skim can do this because it knows how cargo and ruff write their results. But when something fails far away from your machine, what you get is often a log, and a log can hold anything.
+
+## A failed run on GitHub, a crashed pod
+
+Say your pull request is red, and the agent looks up why. For [this public run](https://github.com/dean0x/devflow/actions/runs/52296770229), `gh run view 52296770229 -R dean0x/devflow --log-failed` prints 206 lines. Most of them set up the machine or clean it up again. The reason that the agent can fix is in one, shown here without the job name and the time:
+
+```text title="One line of 206"
+##[error]tsconfig.json(6,25): error TS5108: Option 'moduleResolution=node10' has been removed. Please remove it from your configuration.
+```
+
+With `skim gh run view`, the agent still gets all 206. The other 205 look like noise, but skim can't be sure of that, and a short view that hides the reason is worse than a long log. So skim follows one rule, both when you put `skim` in front of a command and when its [hook](/posts/claude-code-hooks-example/) shortens the output for you. After a run that passed, you get the short view only if skim knows each line that it leaves out. After a run that failed, the view also has to show the failure. Otherwise you get the original. That goes for `cargo test` too: a line on stdout that skim doesn't know stays in the short view, and with more than ten of them, the whole run stays as cargo printed it.
+
+A pod that keeps crashing is the same case. `skim kubectl describe pod` prints what `kubectl` prints, and the reason is in the state of the container:
+
+```text title="Part of kubectl describe pod, example data"
+    Last State:     Terminated
+      Reason:       OOMKilled
+      Exit Code:    137
+    Ready:          False
+    Restart Count:  12
+    Limits:
+      memory:  128Mi
+```
+
+`OOMKilled` means that the container needed more memory than it was allowed to have, and the limit is right below it.
+
+Some of this output does repeat itself, and there skim can save something. `skim kubectl logs` and `skim docker logs` join lines that are equal apart from the time, and shorten long stack traces in the middle. `skim gh run watch` drops the screens that a newer one has replaced. In each case, a line in the output says that something is missing.
+
 ## Getting the original
 
-For everything that skim took out, put one variable in front:
+If you want to see what skim took out, put one variable in front:
 
 ```console
 $ SKIM_PASSTHROUGH=1 cargo build
 ```
 
-This also works if skim's [hook](/posts/claude-code-hooks-example/) is installed, which shortens the output without a `skim` in the command. The hook leaves a command with this variable alone, and also one with a pipe, such as `cargo test | tail -5`.
+This also works with the hook, which needs no `skim` in the command. It leaves a command with this variable alone, and also one with a pipe, such as `cargo test | tail -5`.
 
-Sometimes the original comes without the variable. skim compares sizes before it prints, and if its own version isn't smaller, you get the tool's. A very short result, such as a single finding from ruff, can still come out a little longer, because of the line that says it's compressed.
+Sometimes the original comes without the variable, and not only because of lines that skim doesn't know. skim also compares sizes before it prints, and if its own version isn't smaller, you get the tool's. A very short result, such as a single finding from ruff, can still come out a little longer, because of the line that says it's compressed.
 
 ## The commands it knows
 
-What the hook shortens depends on the permission mode. In Claude Code, new sessions in the terminal and in VS Code [start in auto mode](https://code.claude.com/docs/en/permission-modes), unless you set another one. There, skim's hook doesn't change the command. It shortens the result afterwards, if the run succeeded. That covers `cargo test`, pytest and most of the linters, as long as the command is plain, without `2>&1`, a pipe or a variable in front. Builds, `cargo nextest`, vitest, jest, go test and the default format of `ruff check` stay as they are.
+What the hook shortens depends on the permission mode. In Claude Code, new sessions in the terminal and in VS Code [start in auto mode](https://code.claude.com/docs/en/permission-modes), unless you set another one. There, skim's hook doesn't change the command. It shortens the result afterwards, if the run succeeded. That covers `cargo test`, pytest, and the warnings of eslint and swiftlint, as long as the command is plain, without `2>&1`, a pipe or a variable in front. The hook adds a line that says how many bytes the result had before and after, so the agent knows that it's reading a summary. Builds, `cargo nextest`, vitest, jest, go test, the usual text reports of the other linters and everything from `gh`, `docker` and `kubectl` stay as they are.
 
 In the other modes, the hook puts `skim` in front of the command. That way, and when you or your agent type `skim` yourselves, the list is longer:
 
-- **Tests:** cargo test and nextest, go test, pytest, vitest, jest, playwright, cypress, swift, dotnet
+- **Tests:** cargo test and nextest, go test, pytest, vitest, jest, playwright, swift, dotnet
 - **Builds:** cargo (build, check, clippy), tsc, make, gradle, mvn
-- **Linters and formatters:** eslint, ruff, mypy, golangci-lint, biome, oxlint, rubocop, swiftlint, prettier, black, dprint, gofmt, rustfmt
+- **Linters and formatters:** eslint, ruff, mypy, golangci-lint, biome, oxlint, rubocop, swiftlint, rustfmt, black
+- **GitHub and containers:** `gh run watch`, `docker logs`, `docker compose logs`, `kubectl logs`
 
 ## Try it on your last 24 hours
 
@@ -111,4 +137,4 @@ In the other modes, the hook puts `skim` in front of the command. That way, and 
 $ npx rskim discover
 ```
 
-`discover` reads the stored sessions of your agents from the last day and shows which kinds of commands skim could have shortened. `--since` sets another time. It changes nothing, so it's a good first look before you [install the hook](/posts/claude-code-hooks-example/).
+`discover` reads the stored sessions of your agents from the last day and shows which kinds of commands skim could have shortened. `--since` sets another time. It changes nothing, so it's a good first look before you [install the hook](/posts/claude-code-hooks-example/). After that, thirty passed tests are one line for your agent, too.
