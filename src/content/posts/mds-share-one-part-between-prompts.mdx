@@ -2,7 +2,7 @@
 title: "One safety rule in three prompts, and one file to change it in"
 date: 2026-05-31
 written: 2026-12-24
-updated: 2026-12-28
+updated: 2026-12-29
 theme: prompts-as-code
 related: [prompt-template-with-variables, agent-software-must-be-malleable, prompt-linting]
 description: "Write a rule for your agents once and import it into each prompt. One edit changes it in all of them, and if two files use the same name, you get a warning or an error."
@@ -168,13 +168,13 @@ The shared part doesn't see the front matter of the prompt that uses it. Pass th
 
 ## Roles that are already written
 
-Your own rule is one line. A role such as "code reviewer" is more work to write, and the Markdown Script repo has [a few parts](https://github.com/dean0x/markdown-script/tree/main/examples/prompt-library) to start from: roles in `personas.mds`, and output formats, tones and a general safety text in `guardrails.mds`. `mds` doesn't fetch them for you, so copy the file you want into your project:
+Your own rule is one line. A role such as "code reviewer" is more work to write, and the Markdown Script repo has [a few parts](https://github.com/dean0x/markdown-script/tree/main/examples/prompt-library) to start from: roles in `_personas.mds`, and output formats, tones and a general safety text in `_guardrails.mds`. `mds` doesn't fetch them for you, so copy the file you want into your project:
 
 ```console
-$ curl -fsSL https://raw.githubusercontent.com/dean0x/markdown-script/v0.13.1/examples/prompt-library/personas.mds -o src/_personas.mds
+$ curl -fsSL https://raw.githubusercontent.com/dean0x/markdown-script/v0.14.0/examples/prompt-library/_personas.mds -o src/_personas.mds
 ```
 
-The `_` in the new name is there for the same reason as in `_shared.mds`. Without it, a folder build also writes an empty `personas.md`.
+The `_` in the name is there for the same reason as in `_shared.mds`. Without it, a folder build also writes an empty `personas.md`.
 
 The file has three roles: `teacher`, `code_reviewer` and `creative_writer`. Each one takes a value, so this prompt asks for a Rust reviewer and adds your own rule from `_shared.mds`:
 
@@ -208,5 +208,5 @@ If the shared text is for `CLAUDE.md`, Claude Code can do this alone. A line suc
 For prompts in Markdown files, where the rule says "files" in one and "tables" in the next, take `mds`:
 
 ```console
-$ cargo install mds-cli
+$ npm install -g @mdscript/mds
 ```

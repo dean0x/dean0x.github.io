@@ -2,7 +2,7 @@
 title: "Write a chat prompt as plain text, and compile it to the JSON list of messages"
 date: 2026-06-28
 written: 2026-12-23
-updated: 2026-12-28
+updated: 2026-12-29
 theme: prompts-as-code
 related: [prompt-template-with-variables, mds-fmt-refuses-to-change-what-a-prompt-compiles-to]
 description: "Write a chat prompt without quotes and brackets. @message blocks in a template become the JSON list with roles, examples come from a loop, and pasted code stays text."
@@ -159,4 +159,4 @@ if (result.kind === 'messages') send(result.messages);
 
 `send` is yours. The blocks also work with a base template, so one team can replace the system message and keep the examples: see [the post on malleable software](/posts/agent-software-must-be-malleable/).
 
-The command comes with `cargo install mds-cli`, the package with `npm install @mdscript/mds`. With either one, you edit the instructions as plain text, and the compiler makes the list.
+`npm install @mdscript/mds` gives you both the package and the command, which you start with `npx mds`. With either one, you edit the instructions as plain text, and the compiler makes the list.

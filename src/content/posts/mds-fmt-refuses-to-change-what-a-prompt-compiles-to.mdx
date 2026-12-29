@@ -2,7 +2,7 @@
 title: "A formatter for prompts that won't save if the compiled prompt would change"
 date: 2026-09-02
 written: 2026-12-23
-updated: 2026-12-28
+updated: 2026-12-29
 theme: prompts-as-code
 related: [prompt-linting, mds-message-blocks-compile-to-chat-json]
 description: "mds fmt cleans up a prompt template, compiles it before and after, and saves it only if the finished prompt is the same. What it changes, and a check for CI."
@@ -114,7 +114,7 @@ The message is the same as before, `\r` included. Bodies of `@define` functions 
 
 ## Look, write, check in CI
 
-`cargo install mds-cli` gives you `mds`, and the formatter is part of it. Look at the diff, write the file, and check the folder in CI:
+`npm install -g @mdscript/mds` gives you `mds`, and the formatter is part of it. Look at the diff, write the file, and check the folder in CI:
 
 ```console
 $ mds fmt --diff prompt.mds

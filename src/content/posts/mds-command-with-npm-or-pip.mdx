@@ -1,0 +1,175 @@
+---
+title: "Prompts as code: build them with npm or pip, on your laptop and in CI"
+date: 2026-12-29
+written: 2026-12-29
+updated: 2026-12-29
+theme: prompts-as-code
+related: [mds-share-one-part-between-prompts, mds-know-which-prompts-changed, mds-compile-prompts-from-javascript-and-python]
+seoTitle: "Prompts as code: build them with npm or pip, and in CI"
+description: "Keep a shared paragraph in one Markdown file and build your prompts with a command from npm or pip. Your team and your CI job get the same version of it."
+kind: guide
+project: mds
+version: "0.14.0"
+tags: [mdscript, prompts, npm, python, ci]
+draft: false
+---
+
+import Aside from '@post/Aside.astro';
+import CodeGroup from '@post/CodeGroup.astro';
+
+You've pasted the same paragraph into four prompt files. Then somebody improves it in one of them, and now your project has two versions of a rule that was meant to be the same everywhere. A build step would fix that: the paragraph gets a file of its own, and a command puts it into each prompt. But then everyone on the project needs that command, and so does the CI job. If it takes a toolchain that your project doesn't use, that's a hard thing to ask for one paragraph.
+
+It can come from the package manager you already have. [Markdown Script](https://github.com/dean0x/markdown-script) is my compiler for prompts in Markdown files, and its command, `mds`, is in the npm package and in the Python package. One install is enough. The version goes into your lockfile or your requirements file, next to all the others. You need Node.js 22.12 or Python 3.11, or anything later.
+
+## Two prompts and the paragraph they share
+
+Here's a small project with two prompts. One answers support tickets, the other writes release notes, and both should sound like the same company. So the paragraph about the tone is in `_voice.mds`, and what's different is only who reads the text:
+
+<CodeGroup label="The shared paragraph and the two prompts">
+
+```text title="prompts/_voice.mds"
+@define voice(audience):
+Write for {{audience}}. Use short sentences and no slang.
+If you don't know something, say so.
+@end
+```
+
+```text title="prompts/reply.mds"
+@import "./_voice.mds" as house
+You answer support tickets.
+
+{{house.voice("customers")}}
+```
+
+```text title="prompts/changelog.mds"
+@import "./_voice.mds" as house
+You turn merged pull requests into release notes.
+
+{{house.voice("developers")}}
+```
+
+</CodeGroup>
+
+With Node on your machine, you can build them before you add anything to the project. `npx` asks if it may fetch the package, puts it in npm's cache, and runs the command:
+
+```console title="Example data"
+$ npx @mdscript/mds build prompts --out-dir compiled
+Compiled to compiled/changelog.md
+Compiled to compiled/reply.md
+2 built, 0 failed
+```
+
+`_voice.mds` isn't in the list, because the `_` at the start marks a file that's only a part. The two others are finished prompts now, in plain Markdown:
+
+```text title="compiled/reply.md"
+You answer support tickets.
+
+Write for customers. Use short sentences and no slang.
+If you don't know something, say so.
+```
+
+Change the paragraph once, build again, and both prompts have the new one. [There's more than one way to import a part](/posts/mds-share-one-part-between-prompts/), and that post also shows what happens when two files use the same name. For now, the command works on your machine only, and `npx` hasn't written down which version it took.
+
+## Put it in package.json
+
+If you treat your prompts as code, their compiler is a dev dependency like any other:
+
+```console
+$ npm install --save-dev @mdscript/mds
+```
+
+Then give it two scripts, one that builds and one that only looks for mistakes:
+
+```json title="package.json, the scripts"
+{
+  "scripts": {
+    "prompts": "mds build prompts --out-dir compiled",
+    "prompts:check": "mds check prompts"
+  }
+}
+```
+
+A colleague who pulls this runs `npm ci` and then `npm run prompts`. It's the same `mds` as yours, because `npm ci` installs the versions from `package-lock.json` and never changes that file. An update of `mds` is then a change in a pull request, like any other update.
+
+The program itself comes inside an npm package for your system. There's no install script, and nothing gets downloaded later, so it also works if your team has turned install scripts off. On a Mac with Apple silicon, that package is about 5 MB to download and 10 MB on disk. The rest of `@mdscript/mds` adds about 3 MB on disk.
+
+<Aside kind="warning" title="Keep the @mdscript/ in the name">
+On npm, `mds` without `@mdscript/` is somebody else's package, an old server for Markdown pages. Inside your project `npx mds` finds the right command, because it's installed there. In any other folder, write `npx @mdscript/mds`.
+</Aside>
+
+So everyone can build the prompts. Nothing makes them do it yet, and a typo in the shared paragraph now reaches two prompts at once.
+
+## Let the CI job read the prompts first
+
+In CI, two commands are enough, after the step that sets up Node:
+
+```yaml title="The steps in a GitHub Actions job"
+- run: npm ci
+- run: npm run prompts:check
+```
+
+`mds check` goes through every prompt in the folder and writes no files. Say somebody edits the shared paragraph and types `audiance`. Look at the file name in the message, and at the last line:
+
+```console title="Example data. The same error comes twice, once for each prompt, and is shown once here"
+$ mds check prompts
+mds::undefined_var
+
+  × undefined variable 'audiance'
+   ╭─[prompts/_voice.mds:2:11]
+ 1 │ @define voice(audience):
+ 2 │ Write for {{audiance}}. Use short sentences and no slang.
+   ·           ────┬───
+   ·               ╰── not defined
+ 3 │ If you don't know something, say so.
+   ╰────
+  help: define 'audiance' in frontmatter or imports
+
+0 passed, 2 failed
+```
+
+The message points at the shared file, and the count says that both prompts would have been broken. The exit code is 1, so the job stops there. [The post on `mds watch`](/posts/mds-watch-check-and-source-maps/#before-the-build-mds-check) shows what else the check finds, and what it can't know.
+
+If your program fills in some values while it runs, `npm run prompts` can't build those prompts, and the check reports the values as undefined. So keep such prompts in a folder of their own. To check them, put sample values in a JSON file and run `npx mds check` on that folder with `--vars values.json`. The check doesn't read data files, so it sees less of a prompt with a `data:` entry.
+
+Whether you commit `compiled` decides what else the job has to do. If you don't commit it, run `npm run prompts` wherever you build the app. Do that before the dev dependencies go, because an install with `--omit=dev` has no `mds`. If you do commit it, somebody can change the paragraph and forget to build, and `mds check` won't notice. For that there's [a lock file for prompts](/posts/mds-know-which-prompts-changed/), which stops the job when a finished prompt is out of date.
+
+## In a Python project, use pip
+
+You don't need Node for any of this, only Python 3.11 or later. The Python package brings the same program, and it lands in the virtual environment:
+
+```console title="macOS and Linux"
+$ python3 -m venv .venv
+$ source .venv/bin/activate
+$ pip install markdown-script
+$ mds build prompts --out-dir compiled
+```
+
+On Windows, the first two lines are `py -m venv .venv` and `.venv\Scripts\activate`. The download is about 5 MB here too.
+
+`pip install` writes no lockfile, so put the version in the file that your team and your CI job install from:
+
+```text title="requirements.txt"
+markdown-script==0.14.0
+```
+
+In CI, the check is `mds check prompts` after `pip install -r requirements.txt`. The name matters here as well: `mds` and `mdscript` on PyPI are two other projects.
+
+The package is also a library, so your program can [compile a prompt while it runs](/posts/mds-compile-prompts-from-javascript-and-python/), from JavaScript or from Python.
+
+## If one machine has no program
+
+Both packages carry the program for macOS and Linux, each on x64 and arm64, and for Windows on x64. Alpine Linux is included. A colleague with Windows on ARM, and Node built for ARM, sees this from the npm command, with exit code 2:
+
+```console title="Example data, without the lines that npm adds"
+$ npm run prompts
+mds: there is no mds program for this system (win32-arm64).
+Install it with Rust: cargo install mds-cli
+```
+
+On a system like that, somebody does need Rust. Once `mds` is installed that way, type `mds build prompts --out-dir compiled` yourself, because `npm run prompts` still starts the command from npm. A Python built for ARM is no way around it, because pip then builds the package from source, and a package built that way has no `mds` command. If that colleague only reads the prompts or runs the app, commit `compiled`, and they don't have to build at all.
+
+On the other systems you can get a similar message, which says that the program is `not installed`. Then npm left out the optional packages, for example with `--omit=optional`, or the `node_modules` folder came from another system. The second one happens when a Docker build copies it from your Mac into a Linux image. Leave the folder out of the copy and run `npm ci` inside the image.
+
+## Start with the paragraph you've pasted most
+
+Take two of the four files that have it. Copy them into `prompts/` with the extension `.mds`, move the paragraph into `_voice.mds`, and run the `npx` command from the top. Then compare `compiled/` with your old files. If only the paragraph has changed, add the dev dependency and the two scripts, and bring in the other two files. The next time somebody improves that paragraph, they do it in one place, and all four prompts get it with the next build.

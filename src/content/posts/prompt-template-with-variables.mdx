@@ -2,7 +2,7 @@
 title: "Prompt templates with variables in plain Markdown files"
 date: 2026-05-31
 written: 2026-12-23
-updated: 2026-12-28
+updated: 2026-12-29
 theme: prompts-as-code
 related: [prompt-linting, mds-message-blocks-compile-to-chat-json, mds-fmt-refuses-to-change-what-a-prompt-compiles-to]
 seoTitle: "Prompt template with variables, in plain Markdown"
@@ -151,10 +151,10 @@ The `type: mds` line in a `.md` file is for a template that already exists, has 
 
 ## Try it on one file
 
-The CLI is a Rust program, so you need cargo:
+If you use Python, [get the command with pip](/posts/mds-command-with-npm-or-pip/#in-a-python-project-use-pip). With npm, you need Node.js 22.12 or later:
 
 ```console
-$ cargo install mds-cli
+$ npm install -g @mdscript/mds
 $ mkdir -p src agents
 $ cp path/to/your/agent.md src/
 ```

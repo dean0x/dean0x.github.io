@@ -2,7 +2,7 @@
 title: "Use your knowledge pages in a prompt, without a copy"
 date: 2026-12-13
 written: 2026-12-24
-updated: 2026-12-28
+updated: 2026-12-29
 theme: prompts-as-code
 related: [mds-share-one-part-between-prompts, mds-fetch-data-into-a-prompt, mds-know-which-prompts-changed]
 description: "Keep your rules as Markdown pages, and let each prompt pick the ones it needs by tag. Markdown Script reads the Open Knowledge Format, so an edit in a page is in the prompt after the next build."
@@ -82,7 +82,7 @@ For a single page there's a shorter form: `@import "../knowledge/rules/money.md"
 
 ## What the format asks for
 
-The pages follow the [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format/blob/527e81a/SPEC.md), version 0.3. For Markdown Script, one field is required: `type`, with any text in it except `mds`. Everything else in the header is yours, as long as it's valid YAML, and a template reaches it through `rule.meta`.
+The pages follow the [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format/blob/527e81a/SPEC.md), version 0.3. For Markdown Script, one field is required: `type`, with any text in it except `mds`. Except for the names `ask` and `on_fault`, everything else in the header is yours, as long as it's valid YAML, and a template reaches it through `rule.meta`.
 
 The files stay plain Markdown. An editor, GitHub or a person without any of these tools can read them.
 
@@ -113,4 +113,4 @@ When you add a page, look at the finished prompt once. A page with `tags: [revie
 
 You could also tell the agent to read the pages in `knowledge/rules` that are tagged `review`. It then has to do that in each session, and it can skip a page. In a built prompt, the rules are there before the agent starts.
 
-To replace your first pasted rule, run `cargo install mds-cli`, add `type: Rule`, a `title` and the tag `review` to its page, and build the prompt with the loop from above in place of the pasted text.
+To replace your first pasted rule, run `npm install -g @mdscript/mds`, add `type: Rule`, a `title` and the tag `review` to its page, and build the prompt with the loop from above in place of the pasted text.
