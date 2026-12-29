@@ -32,7 +32,7 @@ Here are two piles of real tokens from our work, as if all of them had run on on
 | Haiku 5.5, prompts over 100,000 tokens | $1.97 | $155 |
 | Haiku 5.5, prompts up to 100,000 tokens | $0.39 | $31 |
 
-The task is the middle one of 303 that ran only on Claude and would cost at least $1 on Opus. The month is every token that went to Haiku from 1 to 26 December. Our agents on Haiku run the tests, handle Git and write summaries.
+The task is the middle one of 303 that ran only on Claude and would cost at least $1 on Opus. The month is what went to Haiku from 1 to 26 December, as tokenmeter 0.16.0 counted it. Neither pile has the requests that compact a long conversation, because tokenmeter only counts those since 0.18.2. Our agents on Haiku run the tests, handle Git and write summaries.
 
 The number of tokens won't stay the same, though: a weaker model can need more turns, or hand you something that Opus has to repair. But there's room for that. Even at the higher price, Haiku could use about six times the tokens of that task before it costs as much as Opus.
 
@@ -127,7 +127,7 @@ def share($all): . / $all * 1000 | round / 10;
 Then install tokenmeter. The third line prints the table, and the last one estimates your next task:
 
 ```console
-$ npm install --global @dean0x/tokenmeter@0.18.1
+$ npm install --global @dean0x/tokenmeter@0.18.2
 $ tokenmeter collect
 $ tokenmeter usage | jq -r -f models.jq | column -t
 $ echo '{"items":[{"key":"next","tags":{"repo":"my-repo"}}]}' | tokenmeter estimate

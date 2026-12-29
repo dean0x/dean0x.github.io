@@ -65,7 +65,7 @@ The other half is history: which tasks are finished, and what they used. `tokenm
 
 ## How the number is made
 
-Tokens aren't equal, so tokenmeter first weights those of each finished task by [the official prices](https://platform.claude.com/docs/en/about-claude/pricing) of the models that did the work. On Opus 5.6, an output token counts as much as 5 tokens of new input, and a token read from the cache as 0.05. The same tokens on Sonnet 5.6 count half as much, and on Haiku 5.5 far less. tokenmeter also compares its counts with the percent that Claude shows for your week, and so it learns how many weighted tokens make one percent.
+Tokens aren't equal, so tokenmeter first weights those of each finished task by [the official prices](https://platform.claude.com/docs/en/about-claude/pricing) of the models that did the work. On Opus 5.6, an output token counts as much as 5 tokens of new input, and a token read from the cache as 0.05. The same tokens on Sonnet 5.6 count half as much, and on Haiku 5.5 far less. tokenmeter also compares its counts with the percent that Claude shows for your week, and so it learns how many weighted tokens make one percent. Since tokenmeter 0.18.2, the request that compacts a long conversation counts too, if it ran on Claude Code 2.1.339 or Codex 0.153.0, or on a newer version. Tasks that were already finished keep their old totals.
 
 That makes each share an estimate, also for a task that's finished. Anthropic doesn't say how the weekly limit counts, and it may not follow the price list. Almost all of my finished tasks have one more guess in them: they were saved before version 0.16.0, without a list of their models, so tokenmeter guesses the mix from the days when they ran.
 
@@ -138,7 +138,7 @@ It also needs three finished tasks, each at least 0.1% of a week. Until then, th
 Then ask, with the name of your repo folder in place of `my-repo`:
 
 ```console
-$ npm install --global @dean0x/tokenmeter@0.18.1
+$ npm install --global @dean0x/tokenmeter@0.18.2
 $ tokenmeter collect
 $ echo '{"items":[{"key":"next","tags":{"repo":"my-repo"}}]}' | tokenmeter estimate
 ```
