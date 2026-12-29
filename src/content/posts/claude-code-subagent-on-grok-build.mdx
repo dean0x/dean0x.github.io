@@ -1,0 +1,115 @@
+---
+title: "Give one Claude Code subagent a Grok model, through the Grok Build you're signed in to"
+date: 2026-12-29
+written: 2026-12-29
+updated: 2026-12-29
+theme: agents-together
+related: [claude-code-subagent-on-kimi-cursor-or-together, antigravity-in-claude-code, claude-code-subagent-model]
+checkAgain: 2027-02-28
+seoTitle: "Grok in Claude Code: a subagent on your Grok Build plan"
+description: "One line in an agent file gives that subagent Grok 4.7 on your own Grok plan. Claude Code still reads the files and runs the commands, and Claude keeps the conversation."
+kind: feature
+project: subswitch
+version: "0.19.0"
+tags: [subswitch, claude-code, grok-build, subagents]
+draft: false
+---
+
+You pay for Claude and you pay for Grok, but you do your work in Claude Code. So one weekly limit runs low while the other has hardly been touched. You don't want to move to another program for that. You'd like to hand over one part, say the search for the cause of a bug, and stay in the session you're in.
+
+One line in the file of a subagent does that:
+
+```yaml title="One line in .claude/agents/<name>.md"
+model: grok:grok
+```
+
+That subagent then thinks with Grok 4.7, through the Grok Build program on your machine and the account you're signed in to there. Claude keeps the conversation and all your other agents. Whatever this one subagent reads goes to SpaceXSI, the company behind Grok, so first decide if your code may go there.
+
+Claude Code can't do this alone, because it has one address for all its model requests. [subswitch](https://github.com/dean0x/subswitch), a small relay of mine, sits at that address on your own machine and reads the model name in each request. For a Claude name, it passes the request on to Anthropic. For the name above, it starts `grok`, the terminal program of Grok Build, which uses its own sign-in. You don't need an API key.
+
+## An agent that only reads
+
+Here's a whole agent for that bug. Look at two lines: `model` sends it to Grok, and `tools` says what it may use.
+
+```markdown title=".claude/agents/grok-bug-finder.md"
+---
+name: grok-bug-finder
+description: Finds the cause of a bug. Reads code, changes nothing.
+tools: Read, Grep, Glob
+model: grok:grok
+---
+
+Find the cause of the bug you are given. Follow the code from the
+symptom to the line that causes it. Report the file, the line and
+the reason. If you can't prove a cause, say what is missing.
+```
+
+`grok:grok` stands for Grok 4.7. If you'd rather name a version, you can write `grok:grok-4.6` or `grok:grok-4.5`. And if the agent ends up on another model, [look at what ranks above its file](/posts/claude-code-subagent-model/).
+
+The `tools` line is Claude Code's own setting, and it counts for Grok as well, because the relay only offers Grok the tools that come with the request. This agent can read and search, but it gets no tool to edit a file or run a command. That leaves the tools that Grok Build brings along itself.
+
+## Grok asks, Claude Code does the work
+
+Grok Build is a whole coding agent, so it comes with tools for files, the shell and the web. The relay refuses those, apart from the lookup that Grok uses to find a tool. When the model wants to read a file, the request goes back to Claude Code. Claude Code does the reading, under your permission rules and your hooks, and the relay hands the result to Grok.
+
+If Grok reports that one of its own tools ran anyway, the relay stops the chat, and the agent gets an error. That can't undo what the tool did. Your own Grok settings and hooks load too, so a hook that blocks messages there also blocks them here.
+
+The makers of Grok also have [a plugin of their own](https://github.com/xai-org/grok-build-plugin-cc) that starts Grok Build from Claude Code. With that one, Grok works as an agent of its own, with its own tools and permission modes. Take it if you want all of Grok Build on a task. The way shown here is for a Grok model in a subagent that you've written, under the rules you already have in Claude Code.
+
+## Give it one question with an end
+
+Every read and every search takes that way through Claude Code, and you should plan for one at a time. So a task with many small steps takes longer, and it can't go on forever: a task has an hour and at most 256 tool calls. The hour also runs while Claude Code waits for your answer to a permission question.
+
+A long command can fit into that hour. In a check on my Mac, with Grok Build 2.0.25 and Grok 4.7, one that ran for ten minutes came back whole.
+
+"Why does this total come out wrong?" is a good size. "Get to know this repo" isn't. If the bug report is a screenshot, describe it in words, because images and documents are refused. You can leave out an `effort` line, since it has no effect on this route.
+
+## Which limit it uses
+
+Whatever size you choose, the agent's work counts against your Grok account. On Claude's side, that leaves handing over the task and reading the report.
+
+On a paid plan of The X Subscription, which Grok Build is part of, Grok models draw on [a weekly pool that Grok and Grok Build share](https://docs.grok.com/build/agents-window/models-and-pricing). When it's empty, you can wait for the next week or go on with credit that you've bought.
+
+Look out for two things that can cost you extra. One is Auto Top-up, which buys new credit when yours runs low. It's [off until you turn it on](https://docs.grok.com/x-subscription/extra-usage). The other is a plan from the time when Grok Build was called Cursor, because [those can have on-demand usage](https://docs.grok.com/build/agents-window/account/pricing/legacy-cursor-plans), which is billed afterwards. The relay sees neither your balance nor the switch to paid use, so set your limits on [the billing page](https://grok.com/dashboard/billing) before you hand over a long task.
+
+## What leaves your machine, and what stays on it
+
+The question from the start was whether your code may go to SpaceXSI. It gets the full text of the agent's requests: the task, your `CLAUDE.md`, the descriptions of the tools and everything the agent reads. To see or change your privacy and data-retention setting there, type `/privacy` in `grok`.
+
+There's a copy on your own disk as well. Grok keeps its chats in `~/.grok/sessions`, and subswitch doesn't remove them. If the agent has read something that shouldn't stay around, delete it there.
+
+The route needs no setting to be on, and that includes agent files that somebody else wrote. If you clone a repo that has one with a `grok:` line and connect it to the relay, that agent uses your sign-in as soon as it starts. `subswitch doctor` lists such agent files, but it doesn't look into Claude Code's settings files, so check those yourself.
+
+If you don't want the route at all, this turns it off for every project:
+
+```json title="~/.config/subswitch/config.json"
+{ "providers": { "grok": { "enabled": false } } }
+```
+
+If the file has other settings, add only the `grok` part to `providers`. The relay picks up the change while it runs. An agent with a `grok:` name then gets an error, and its request goes neither to Grok nor to Claude.
+
+## Install Grok Build first
+
+If you keep the route on, you need a Mac or Linux, Node 22.15 or a later 22, or 24 and up, and a Claude subscription in Claude Code. On Linux, the route hasn't been tried with the real Grok yet.
+
+Get Grok Build, version 2.0.25 or a later 2, with [the installer from its docs](https://docs.grok.com/build/overview) or as the Homebrew cask `grok-build`. The Homebrew formula `grok` is a different tool. If you already have `grok`, look at `grok --version`: if it starts with 1, run `grok update --channel unified`. Start the program once and sign in:
+
+```bash
+grok
+```
+
+After that, the relay, in your project folder:
+
+```bash
+npm install -g subswitch
+subswitch init
+subswitch serve --detach
+```
+
+`init` connects Claude Code in this project to the relay, and `serve` starts it. If you have no Codex sign-in, `init` warns about that, and for Grok you can ignore it. If an older subswitch is still running, run `subswitch stop` before that last line. `subswitch doctor` then tells you if it finds `grok`. It doesn't check your sign-in there, so if that's missing, you'll hear it from the agent, as an error that says what to do.
+
+From now on, Claude's own requests from this project go through the relay too, so it has to keep running. Anthropic [doesn't support](https://code.claude.com/docs/en/gateways) sending Claude Code to other companies' models, and subswitch is my project, not one of SpaceXSI's.
+
+Other plans can join in the same way: there's a post for [ChatGPT](/posts/run-a-claude-code-subagent-on-an-openai-model/), one for [Antigravity](/posts/antigravity-in-claude-code/) and one for [Kimi and DeepSeek](/posts/claude-code-subagent-on-kimi-cursor-or-together/).
+
+Now save the agent file, open a new Claude Code session and describe the bug you're stuck on: "Use the grok-bug-finder agent to find out why the invoice total is wrong." The search counts against the limit you've hardly touched, and the answer comes back to the session you're in.

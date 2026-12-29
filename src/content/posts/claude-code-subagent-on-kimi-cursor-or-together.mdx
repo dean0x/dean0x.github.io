@@ -2,12 +2,12 @@
 title: "Kimi, Grok Build or DeepSeek in one Claude Code subagent, with one line in its file"
 date: 2026-11-22
 written: 2026-12-24
-updated: 2026-12-28
+updated: 2026-12-29
 theme: agents-together
-related: [run-a-claude-code-subagent-on-an-openai-model, devflow-agents-on-several-providers, claude-code-subagent-model]
+related: [claude-code-subagent-on-grok-build, run-a-claude-code-subagent-on-an-openai-model, devflow-agents-on-several-providers]
 checkAgain: 2027-02-24
 seoTitle: "Claude Code with Kimi, Grok Build or DeepSeek, per subagent"
-description: "Get a second opinion from Kimi, Grok Build (formerly Cursor) or DeepSeek inside Claude Code. One line in an agent file moves that subagent, and the rest of your session stays on Claude."
+description: "Get a second opinion from Kimi, Grok Build or DeepSeek inside Claude Code. One line in an agent file moves that subagent, and the rest of your session stays on Claude."
 kind: feature
 project: subswitch
 version: "0.9.0"
@@ -21,13 +21,13 @@ Pick one of these lines for the file of a Claude Code subagent, and that agent w
 
 ```yaml title="One line in .claude/agents/<name>.md"
 model: kimi                  # Kimi, on your Kimi plan
-model: composer              # Grok Build (formerly Cursor), on that plan
+model: grok:grok             # Grok 4.7, on your Grok Build plan
 model: deepseek-v4.1-flash   # Together AI, billed per token
 ```
 
 Claude Code can't do this alone, because it has one address for all its requests. [subswitch](https://github.com/dean0x/subswitch) puts models from other companies on your Claude Code team, and for Kimi and Grok Build it uses the plan that you already pay for. It's a small relay of mine that sits at that address on your own machine, reads the model name in each request and sends it to the right place. The same works for [an agent on an OpenAI model](/posts/run-a-claude-code-subagent-on-an-openai-model/).
 
-Whatever a subagent reads goes to the company behind its model: the instructions, the files, the output of its commands. With `deepseek-v4.1-flash` that's Together, and with `composer` it's SpaceXSI, the maker of Grok Build. Anthropic [doesn't support](https://code.claude.com/docs/en/gateways) routing Claude Code to non-Claude models through any gateway, and this relay does that kind of routing.
+Whatever a subagent reads goes to the company behind its model: the instructions, the files, the output of its commands. With `deepseek-v4.1-flash` that's Together, and with `grok:grok` it's SpaceXSI, the maker of Grok Build. Anthropic [doesn't support](https://code.claude.com/docs/en/gateways) routing Claude Code to non-Claude models through any gateway, and this relay does that kind of routing.
 
 ## Kimi hardly needs translating
 
@@ -39,15 +39,13 @@ Kimi's [guidelines](https://www.kimi.ai/help/kimi-code/community-guidelines) nam
 
 Two things can surprise you. Kimi knows the effort levels `low`, `high` and `max`, so a `medium` in your agent file is left out and Kimi uses its default, `high`. And a request that forces one particular tool is refused by the relay.
 
-## Grok Build gets stopped at every tool call
+## Grok Build runs as a program on your machine
 
-For Grok Build, the relay sends no request itself. It starts a command-line program on your machine, `agent`, with the sign-in from `agent login`. The install script at [cursor.com/install](https://cursor.com/install) puts it on your machine. Grok Build's newer program is called `grok`, and this route was only checked with `agent`. If you've already switched, `cursor-agent update --channel cursor` [takes you back](https://docs.grok.com/build/whats-new).
+For Grok Build, the relay sends no request itself. It starts Grok Build's command-line program, `grok`, with the sign-in that you've given it there. `grok` also has its own tools for files, commands and the web, but the relay refuses those. The model asks for a tool of Claude Code instead, and Claude Code runs it under your normal permissions. If Grok finishes one of its own tools anyway, the relay stops the chat.
 
-`agent` has its own way to read files and run commands, and here it isn't supposed to use them. The relay starts it in a separate folder and allows only the tools of Claude Code. When the model asks for one of those, the relay stops the program, Claude Code runs the tool under your normal permissions, and the next request resumes the chat with the result. If the agent loads one more tool on the way, the relay starts a new chat with the whole conversation, and you pay for that input again.
+`grok:grok` is Grok 4.7. Plan for one tool call at a time, so a task with many calls takes longer. Images, documents and forced tools are refused, and an effort level in your agent file has no effect. This route is the newest of the three, so try it first on a job that you can check yourself.
 
-Each start takes 2 to 3 seconds, and a new chat needs 6 to 9 seconds until the first word. It also uses 8,000 to 14,000 tokens before it gets to your task. So give this agent one larger job, and not ten tiny ones.
-
-`composer` is Composer 2.5 and `grok` is Grok 4.7. Images, documents and forced tools are refused. The hooks, rules and global MCP servers that you've set up for `agent` can still load. And use this one on a Mac: that's where it has run against the real service.
+What else is different with Grok, from the setup to the chats that it keeps on your disk, is in [the post on Grok Build alone](/posts/claude-code-subagent-on-grok-build/).
 
 ## Together has the longest list
 
@@ -60,33 +58,35 @@ This route is a full translation into another format. Documents, web search on t
 | Provider | You pay with | When it's used up |
 | --- | --- | --- |
 | Kimi | your plan | the agent gets Kimi's refusal as an error |
-| Grok Build | your plan, for `composer` and `grok` | with prepaid credit or on-demand use, you can pay extra, and the relay can't see or stop it |
+| Grok Build | your plan | the agent gets an error, or you pay extra if you have prepaid credit or on-demand use, and the relay can't see or stop that |
 | Together | your balance, per token | a 402, and no automatic retry |
 
 An agent spends nothing at Together until you've set a key and either switched the provider on or written a rule that can send a Claude model's requests there, with `"metered": true`. After that, there's no budget to set, and subswitch doesn't count what you spend. The [subswitch docs](https://github.com/dean0x/subswitch/blob/main/docs/providers/together.md#together-spend) advise a small prepaid balance with auto-recharge off. Even that can go below zero, since Together counts with a delay.
 
-Grok Build also sells models outside the plan. They're off, unless you set `allowPaidModels` to `true` yourself. On its [older plans](https://docs.grok.com/build/agents-window/account/pricing/legacy-cursor-plans), on-demand use is off for a personal account until you turn it on, and on by default for a team.
+Grok Build also sells models from other companies, but this route only takes Grok models, and [your plan's usage covers those](https://docs.grok.com/build/agents-window/models-and-pricing). Extra cost can come from credit that you buy or that Auto Top-up buys for you. On the [older plans](https://docs.grok.com/build/agents-window/account/pricing/legacy-cursor-plans), from when it was called Cursor, on-demand use is off for a personal account until you turn it on, and on by default for a team.
 
 ## When one of them fails
 
-If a request fails, the agent gets an error that names the provider. For Grok Build, that name is Cursor. If you aren't signed in to Kimi or Grok Build, it has the command to run, too. The agent doesn't move to Claude by itself. For Kimi and Together you can allow that for one case, a sign-in that the provider rejects with a 401. The setting is `authFallbacks`. Grok Build has no such option.
+If a request fails, the agent gets an error, which usually names the provider. If you aren't signed in to Kimi or Grok Build, it also tells you which command to run. The agent doesn't move to Claude by itself. For Kimi and Together you can allow that for one case, a sign-in that the provider rejects with a 401. The setting is `authFallbacks`. Grok Build has no such option.
 
 A typo ends somewhere else. `kimee` isn't a name that subswitch knows, so the request goes to Anthropic, and the error comes from there.
 
 ## From nothing to one agent
 
-You need Node 22.15 or a later 22, or 24 and up, and a Claude subscription in Claude Code. If you want Kimi or Grok Build, install its command-line program first.
+You need Node 22.15 or a later 22, or 24 and up, and a Claude subscription in Claude Code. If you want Kimi or Grok Build, install its command-line program first. For Grok Build, that's `grok` [from its docs](https://docs.grok.com/build/overview), in version 2.0.25 or a later 2. If yours starts with 1, run `grok update --channel unified`.
 
 ```bash
 npm install -g subswitch
 ```
 
+If an older subswitch is still running, stop it now with `subswitch stop`.
+
 ```bash title="For Kimi"
 kimi login
 ```
 
-```bash title="For Grok Build"
-agent login
+```bash title="For Grok Build: start it once and sign in"
+grok
 ```
 
 ```bash title="In your project folder"
@@ -108,10 +108,12 @@ security add-generic-password -s "Subswitch Together API key" -a subswitch -w
 On Linux, set `TOGETHER_API_KEY` for the `serve` command. Then switch the provider on, in your own config and not in the one of the project:
 
 ```json title="~/.config/subswitch/config.json"
-{ "providers": { "together": {}, "kimi": {}, "cursor": {} } }
+{ "providers": { "together": {}, "kimi": {}, "grok": {} } }
 ```
 
-Kimi and Grok Build, which is `cursor` in this file, work without their entries. They're in there for `subswitch doctor`, which only checks a sign-in if the provider has one. For Kimi that check is worth a minute: subswitch supports the sign-in files of Kimi CLI 0.38.0 to 2.7.2, and `doctor` tells you if it can't read the one from a newer version. Leave out what you don't use.
+Kimi and Grok Build work without their entries. That also counts for an agent file in a repo that you've cloned, so look at its `model` lines first, or turn a provider off with `"enabled": false` in its entry.
+
+The empty entries are there for `subswitch doctor`, which checks more if a provider has one. For Grok Build, that's the version of `grok`, but not your sign-in. For Kimi, it's the sign-in, and that check is worth a minute: subswitch supports the sign-in files of Kimi CLI 0.38.0 to 2.7.2, [newer ones are out](https://www.kimi.com/code/docs/en/kimi-code/whats-new.html), and `doctor` tells you if it can't read yours. Leave out what you don't use.
 
 Now the agent itself:
 
