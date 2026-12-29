@@ -2,7 +2,7 @@
 title: "One command, 8 to 11 reviewers: what devflow's code review does with your branch"
 date: 2025-10-17
 written: 2026-12-24
-updated: 2026-12-28
+updated: 2026-12-29
 theme: review-and-quality
 related: [ai-code-review-bottleneck, devflow-sort-review-findings-by-confidence, multi-agent-orchestration-claude-code]
 checkAgain: 2027-03-24
@@ -104,7 +104,7 @@ After three finished rounds, the command starts no reviewer, not even with `--fu
 
 ## How to get to 20
 
-The default setup starts 11 reviewers at most. Of nine more, eight know one language or area each: TypeScript, React, accessibility, UI design, Go, Java, Python and Rust. You install the plugin for the ones you need, and each starts only when a file of its kind is in the diff. The ninth checks for compliance, if that's switched on and the code you changed touches things like personal data, logins or payments.
+The default setup starts 11 reviewers at most. Of nine more, eight know one language or area each: TypeScript, React, accessibility, UI design, Go, Java, Python and Rust. You install the plugin for the ones you need, and each of these eight starts only when a file of its kind is in the diff. The ninth checks for compliance. If you've switched that on, it runs in every review.
 
 You can go the other way too. devflow has three levels, and the default is the middle one, `standard`. At the lightest, `lean`, three reviewers are left for code: security, testing and reliability. The strictest, `full`, is the one that the TypeScript reviewer needs, for [reasons that come from counting](/posts/multi-agent-orchestration-claude-code/).
 

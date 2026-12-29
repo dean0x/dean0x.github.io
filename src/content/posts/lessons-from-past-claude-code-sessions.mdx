@@ -96,7 +96,7 @@ UTC today: 6/10 calls, 131400/150000 tokens
 The daily limit is reached. The curator goes on tomorrow (UTC).
 ```
 
-The curator is the background job that makes these calls. It still has tokens left here, but the next call wouldn't fit. The check rests on an estimate, so it's not a hard stop: a call that uses more than expected can take the day over 150,000. `archive doctor` shows the same under `dailyUsage`, and the calls and tokens of each day in its log. If you use archive through devflow, you get the allowance, and these lines in the status, once devflow brings archive 0.2.3 or later.
+The curator is the background job that makes these calls. It still has tokens left here, but the next call wouldn't fit. The check rests on an estimate, so it's not a hard stop: a call that uses more than expected can take the day over 150,000. `archive doctor` shows the same under `dailyUsage`, and the calls and tokens of each day in its log. If you use archive through devflow, you get the allowance, and these lines in the status, from devflow 3.37.0 on. Run `npx devflow-kit@latest init` for the update.
 
 From Claude Code 2.1.354 on, most calls take two turns and use about 2,000 more input tokens. A call with a correction uses about twice the input. You choose the model by its ID, for example:
 

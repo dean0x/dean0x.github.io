@@ -2,7 +2,7 @@
 title: "A test plan where a script sets the ticks, not the model"
 date: 2026-09-27
 written: 2026-12-24
-updated: 2026-12-28
+updated: 2026-12-29
 theme: review-and-quality
 related: [devflow-commands-from-plan-to-release, ai-code-review-bottleneck, devflow-code-review-many-angles]
 checkAgain: 2027-03-24
@@ -69,7 +69,7 @@ It's called that because it started as a review for rules like GDPR and HIPAA. Y
 
 - The test plan goes into the description, and the states into one comment that's updated in place. In a public repo, everybody can read the lines.
 - If a change has no issue or no test plan, devflow asks you for a reason and writes it into the description, or it stops.
-- The code review gets one more reviewer when the diff touches things like personal data, logins, payments or logs.
+- Every code review gets one more reviewer, also when only docs or tests changed.
 - Before a release, every commit since the last one is matched to an issue. For a commit without one, devflow asks you for a reason, or it stops.
 
 A team can ask for the stricter rules with one line in `.devflow/project.json`, `{"version":1,"evidence":"required"}`. It counts from the main branch, so a feature branch can't lower it. But for the lines in the pull request, each person needs the command above.

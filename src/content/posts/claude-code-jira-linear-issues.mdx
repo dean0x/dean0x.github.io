@@ -1,0 +1,144 @@
+---
+title: "Claude Code with Jira or Linear: from the issue to the pull request"
+date: 2026-12-29
+written: 2026-12-29
+theme: agents-together
+related: [devflow-commands-from-plan-to-release, how-to-build-from-a-plan-with-a-coding-agent, devflow-test-plan-with-evidence]
+checkAgain: 2027-03-29
+seoTitle: "Claude Code with Jira or Linear: from issue to PR"
+description: "Connect Claude Code to Jira or Linear, give it an issue key, and find the same key in the plan, the branch and the pull request. With the settings for a team."
+kind: guide
+project: devflow
+version: "3.37.0"
+tags: [devflow, claude-code, jira, linear, workflow]
+draft: false
+---
+
+The issue is in Jira, and the code is on GitHub. So you paste the description into Claude Code, tell it how your team names branches, and add the key to the pull request yourself. If you forget the key, nothing on the issue shows that there's a pull request for it.
+
+Claude Code can read Jira and Linear on its own, once you connect them. For a single issue, that may be all you need. If you want every issue to go the same way, with its key in the plan, the branch and the pull request, that takes two commands and a small settings file for the team. This post has both ways, for Jira and for Linear.
+
+## Connect the tracker
+
+Atlassian and Linear each run an MCP server, which is how Claude Code calls other tools. Run the line for yours in the folder of your repo:
+
+```bash title="Jira"
+claude mcp add --transport http atlassian https://mcp.atlassian.com/v2/mcp
+```
+
+```bash title="Linear"
+claude mcp add --transport http linear-server https://mcp.linear.app/mcp
+```
+
+Then start Claude Code, type `/mcp`, and sign in. If you already have the connector on claude.ai and are signed in to Claude Code with that subscription, skip this step, because the connector is there already. From then on, Claude works in the tracker with your account, so it can make changes there in your name. Linear also has an address that only reads, `https://mcp.linear.app/mcp/readonly`.
+
+Claude also reads whatever is written in an issue, and that can include instructions that [somebody else wrote for Claude](https://code.claude.com/docs/en/security#protect-against-prompt-injection). So think about who can write in your tracker.
+
+Now you can ask for an issue by its key. [The docs of Claude Code](https://code.claude.com/docs/en/mcp) have this example:
+
+```text title="From the Claude Code docs"
+Add the feature described in JIRA issue ENG-4521 and create a PR on GitHub.
+```
+
+For a small issue that you finish in one session, stop here. You don't need anything of mine for that.
+
+And if you'd rather hand over the issue and get a pull request back, both companies have an agent in the cloud. [Claude Agent for Jira](https://support.atlassian.com/jira-software-cloud/docs/set-up-claude-agent-for-jira/) is a beta that typically opens a draft pull request. A Jira admin has to install it, and it needs a GitHub organization and your own Anthropic API key. [Linear Code](https://linear.app/docs/linear-cloud-coding-agent) works with Claude Code or Codex, opens a pull request when you ask for one, and uses up Linear's AI credits.
+
+On your own machine, the sentence from the docs leaves the rest to you. It doesn't say what your branches are called or where the key goes, so you type that again for the next issue. And if you want to see a plan first, the plan has to stay connected to the issue as well.
+
+## Let the key travel along
+
+That's a job for [devflow](https://github.com/dean0x/devflow), my harness for Claude Code: its commands plan a change, build it, test it and open the pull request. They take an issue from Jira or Linear as well as one from GitHub. The pull request itself always goes to GitHub, so your code has to be there.
+
+We haven't tested devflow with a real Jira or Linear account yet. What follows is what its instructions tell the agents to do, so the last section starts with one small issue.
+
+With devflow, an issue takes two commands. The first one plans, and the second one gets the path that the first one prints:
+
+```text title="Two commands (example data)"
+/devflow:plan ACME-142
+/devflow:implement .devflow/docs/design/ACME-142-invoice-export.2026-12-29_1015.md
+```
+
+`/devflow:plan` reads the description, the acceptance criteria and the comments, and is told to skip the questions that the issue already answers. If you want to add a sentence of your own after the key, put a `#` in front of it, as in `#ACME-142 only the CSV export`. Without the `#`, devflow takes the whole line as a description. Then look for the key in what the two commands leave behind:
+
+| Where | What's there (example data) |
+| --- | --- |
+| The plan, first lines | `issue: ACME-142` |
+| The branch | `feature/ACME-142-export-invoices-as-csv` |
+| The pull request, "Related Issues" | `Closes ACME-142` |
+
+The end of the branch name comes from the title of the issue. For the start, devflow looks at the branches on your remote: if your team writes `feat/` and not `feature/`, so does devflow. And if your plan says that the pull request is only one part of the issue, its line is `Refs ACME-142`, because the issue isn't finished yet.
+
+The branch name is also what makes the connection visible. If your repo is connected to Jira, [Jira links a pull request](https://support.atlassian.com/jira-software-cloud/docs/reference-issues-in-your-development-work/) when the key is in its branch name. [Linear does that too](https://linear.app/docs/github), and it also reads the line in the pull request.
+
+The same key helps with the review. `/devflow:code-review` takes it from the branch name, or else from the `Closes` line in the pull request, and looks for the plan of that issue in your checkout. The reviewers then get the overview of the plan, which also says what you left out on purpose. That works in the folder where you made the plan, as long as you haven't committed the plan. After the review, `/devflow:resolve` works from the findings and doesn't need the key.
+
+If the issue is clear enough without a plan, skip the first command and type `/devflow:implement ACME-142`. What happens between the branch and the pull request is in [the post on all the commands](/posts/devflow-commands-from-plan-to-release/).
+
+What's still missing is how devflow knows that `ACME-142` is an issue in Jira, and in which one.
+
+## One file for the whole team
+
+You tell it in a small file that you write yourself and commit to your main branch:
+
+```json title=".devflow/project.json"
+{
+  "version": 1,
+  "tracker": {
+    "provider": "jira",
+    "site": "https://acme.atlassian.net",
+    "key": "ACME"
+  }
+}
+```
+
+`key` is the part in front of the number. For Linear, write `linear` as the provider, `https://linear.app` as the site, and the key of your team. The site needs no path, so leave out the name of your workspace: devflow only checks the form, and the connection decides which workspace it is. If the file has a mistake that makes it invalid JSON, `/devflow:plan ACME-142` prints a line that starts with `Tracker settings unusable`, and takes the key as plain text.
+
+By default, everyone who has this file in their branch now gets the same tracker. There's no password in the file, because each person connects the tracker and signs in with their own account. Another repo on the same machine can stay with GitHub issues. If most of your repos use Jira, `npx devflow-kit tracker --set jira` (or `linear`) makes it the default on your machine, for repos that don't choose one.
+
+Once devflow is [installed](#start-with-one-issue), you can ask in a repo which tracker counts there:
+
+```console
+$ npx devflow-kit tracker --status
+```
+
+The line to look for is `Effective:   jira (project)`, where `project` means that the choice comes from the file. The `Servers:` line has the names under which devflow looks for the connection. `atlassian` and `linear-server` from above are on it, and so are the connectors from claude.ai. If yours has another name, such as `work-jira`, set it with `npx devflow-kit tracker --servers work-jira`. The same command helps if you have two connections to your tracker, because devflow uses neither until you name one.
+
+Your team also has issue types, required fields and statuses. When you next start a session in the repo, an agent called Setup looks them up in the background. It changes nothing in the tracker and writes what it found to `~/.devflow/tracker/jira.md` (or `linear.md`). There's one file per tracker on your machine, not one per repo. Read it before you start on the first issue. Where it says `UNRESOLVED`, Setup couldn't tell, so fill in the line yourself.
+
+Now devflow knows your tracker, and it's signed in as you. So the next question is what it writes there.
+
+## What it writes on your issues
+
+In the default setup, very little:
+
+- **A new issue**, if you started without one and say yes when `/devflow:plan` asks.
+- **A new status**, if the file from Setup names one under `## Transitions` for the start of the work. If you'd rather move issues yourself, delete that section.
+
+It doesn't comment on your issues, and it never rewrites the description of an issue that's already there. It doesn't close the issue either, but the merge can. If you've connected Linear to GitHub, Linear moves the issue to **Done** when the pull request is merged, unless your team has set something else. If a pull request has only `Refs` in it, check the status after the merge, because the key is in the branch name too, and Linear also reads that. In Jira, what a merge does is up to your own settings.
+
+`/devflow:release` leaves the tracker alone, too, unless you want a trail from each issue to its release. That's part of a switch for teams that have to prove what they shipped, `npx devflow-kit compliance --enable`. With it, a release looks through the commit messages for `Closes ACME-142`, which `/devflow:implement` also writes into one commit. It then comments "This was shipped in v1.8.0." on those issues and adds the version: as a fix version in Jira, as a label in Linear.
+
+If you squash on GitHub, that line has to survive the merge. In the settings of the repo, under "Allow squash merging", choose the pull request title and description, because the title alone doesn't have it.
+
+But the switch does more than that. If you start without an issue, devflow creates one without asking. The plan is posted on the issue as a comment, and review summaries on the pull request. Findings that `/devflow:resolve` puts off go into a backlog issue in your tracker, and a release stops and asks you if a commit names no issue. So decide that as a team.
+
+If the connection is missing or signed out, devflow says so and names what it couldn't do:
+
+```text title="No connection to the tracker (example data)"
+TRACEABILITY: DEGRADED (no tracker tool for fetch by key)
+```
+
+`/devflow:plan` then goes on with your answers and without the text of the issue. Cancel it, sign in through `/mcp`, and start again. Its instructions forbid it to file the issue on GitHub in place of your tracker.
+
+## Start with one issue
+
+Because we haven't tested this with a real account, take one small issue first, and look for its key in the three places from the table: the plan, the branch and the pull request.
+
+Connect the tracker, install devflow, and commit the file from above with your own site and key:
+
+```console
+$ npx devflow-kit init
+```
+
+Then open a new session and give `/devflow:plan` the key of an issue with clear acceptance criteria, one that you'd otherwise paste in now. You read the plan before there's a branch. If the key is in all three places at the end, you can stop adding it yourself.
