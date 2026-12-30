@@ -1,0 +1,89 @@
+---
+/** <Tweet id="2135547173458911373" /> quotes a post from X. The text is in src/lib/tweets.ts, so the page asks X for nothing. */
+import { fullDate } from '@/lib/dates';
+import { findTweet } from '@/lib/tweets';
+
+interface Props {
+  /** The number at the end of the address of the post. */
+  id: string;
+}
+
+const { name, handle, date, text, cut, url } = findTweet(Astro.props.id);
+---
+
+<figure class="tweet">
+  <p class="pixel">Quoted from X <span aria-hidden="true">/</span> <time datetime={date.toISOString()}>{fullDate(date)}</time></p>
+  <blockquote cite={url}><p>{text}</p></blockquote>
+  <figcaption>
+    <span class="who"><b>{name}</b> <span class="handle">@{handle}</span></span>
+    <a class="out" href={url}>Read the {cut ? 'whole post' : 'post'}<span class="sr"> by {name}</span> on X</a>
+  </figcaption>
+</figure>
+
+<style>
+  .tweet {
+    padding: 16px 20px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+  }
+
+  .pixel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 9px;
+    color: var(--quiet);
+    font-size: 13px;
+    letter-spacing: -0.4px;
+  }
+
+  .pixel span {
+    color: var(--accent);
+  }
+
+  .tweet blockquote {
+    margin-block: 12px 16px;
+    padding: 0 0 0 14px;
+    font-size: 17px;
+    font-style: normal;
+    line-height: 1.65;
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+
+  .tweet figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 20px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    letter-spacing: 0;
+  }
+
+  .who b {
+    color: var(--text);
+    font-weight: 560;
+  }
+
+  /* A larger area for a tap, at the same place. */
+  .tweet .out {
+    display: inline-block;
+    padding-block: 5px;
+    margin-block: -5px;
+  }
+
+  @media print {
+    .tweet {
+      break-inside: avoid;
+    }
+
+    .tweet .out::after {
+      content: ' (' attr(href) ')';
+      padding: 0;
+      background: none;
+      mask: none;
+    }
+  }
+</style>
