@@ -2,7 +2,7 @@
 title: "From a line in the finished prompt back to the file it came from"
 date: 2026-09-02
 written: 2026-12-24
-updated: 2026-12-29
+updated: 2026-12-30
 theme: prompts-as-code
 related: [mds-share-one-part-between-prompts, mds-compile-prompts-from-javascript-and-python, prompt-linting]
 description: "A prompt built from parts has a bad sentence. A source map and a script of 13 lines say which file it's in. Plus the check before a build and the rebuild on save."
@@ -119,7 +119,7 @@ Compiled to dist/support.md
 Recompiled dist/support.md (1 deps) in 0ms
 ```
 
-The save was in the shared file, and the prompt that imports it was built again. If a save has an error, you get the message from above, and `dist` keeps the last good version. Repair it, and there may be no message at all: when the output is the same as before, `watch` prints nothing.
+The save was in the shared file, and the prompt that imports it was built again. If a save has an error, you get the message from above, and `dist` keeps the last good version. Repair it, and there may be no message at all: when the output is the same as before, `watch` prints nothing. `mds watch` is made for the time while you write. For finished pages that have to follow their data, [there's `mds start`](/posts/keep-markdown-files-up-to-date/).
 
 ## A map with every build
 

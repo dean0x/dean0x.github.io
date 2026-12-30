@@ -2,7 +2,7 @@
 title: "Let the page work out the date and the limit, before the agent reads it"
 date: 2026-12-29
 written: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 theme: prompts-as-code
 related: [mds-command-with-npm-or-pip, prompt-template-with-variables, mds-fetch-data-into-a-prompt]
 checkAgain: 2027-03-29
@@ -145,6 +145,8 @@ The page tells the agent what to do, and it can't stop it. If the agent can plac
 </Aside>
 
 You can do the same from a program, because the npm and Python packages take `ask` and `today` as options. How to call them is in [the post on JavaScript and Python](/posts/mds-compile-prompts-from-javascript-and-python/).
+
+A page that needs the day but no typed answers doesn't have to wait for a build. [`mds start` keeps such a page current](/posts/keep-markdown-files-up-to-date/), and it goes by the day in UTC.
 
 ## Start with one sentence that has a date in it
 

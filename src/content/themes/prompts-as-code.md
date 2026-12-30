@@ -15,6 +15,7 @@ Remove one variable and build the prompt. `envsubst` gives you half a sentence a
 
 - [Prompt templates with variables](/posts/prompt-template-with-variables/)
 - [One rule, imported into each prompt](/posts/mds-share-one-part-between-prompts/)
+- [A runtime that keeps the facts in your pages up to date](/posts/keep-markdown-files-up-to-date/)
 - [A chat prompt as plain text](/posts/mds-message-blocks-compile-to-chat-json/)
 
 ## What a build finds, and what a linter finds

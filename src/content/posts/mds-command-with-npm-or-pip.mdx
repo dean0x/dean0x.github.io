@@ -2,7 +2,7 @@
 title: "Prompts as code: build them with npm or pip, on your laptop and in CI"
 date: 2026-12-29
 written: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 theme: prompts-as-code
 related: [mds-share-one-part-between-prompts, mds-know-which-prompts-changed, mds-compile-prompts-from-javascript-and-python]
 seoTitle: "Prompts as code: build them with npm or pip, and in CI"
@@ -91,7 +91,7 @@ Then give it two scripts, one that builds and one that only looks for mistakes:
 
 A colleague who pulls this runs `npm ci` and then `npm run prompts`. It's the same `mds` as yours, because `npm ci` installs the versions from `package-lock.json` and never changes that file. An update of `mds` is then a change in a pull request, like any other update.
 
-The program itself comes inside an npm package for your system. There's no install script, and nothing gets downloaded later, so it also works if your team has turned install scripts off. On a Mac with Apple silicon, that package is about 5 MB to download and 10 MB on disk. The rest of `@mdscript/mds` adds about 3 MB on disk.
+The program itself comes inside an npm package for your system. There's no install script, and nothing gets downloaded later, so it also works if your team has turned install scripts off. On a Mac with Apple silicon, that package is about 6 MB to download and 12 MB on disk. The rest of `@mdscript/mds` adds about 3 MB on disk.
 
 <Aside kind="warning" title="Keep the @mdscript/ in the name">
 On npm, `mds` without `@mdscript/` is somebody else's package, an old server for Markdown pages. Inside your project `npx mds` finds the right command, because it's installed there. In any other folder, write `npx @mdscript/mds`.
@@ -144,7 +144,7 @@ $ pip install markdown-script
 $ mds build prompts --out-dir compiled
 ```
 
-On Windows, the first two lines are `py -m venv .venv` and `.venv\Scripts\activate`. The download is about 5 MB here too.
+On Windows, the first two lines are `py -m venv .venv` and `.venv\Scripts\activate`. The download is 6 to 7 MB here, depending on the system.
 
 `pip install` writes no lockfile, so put the version in the file that your team and your CI job install from:
 
