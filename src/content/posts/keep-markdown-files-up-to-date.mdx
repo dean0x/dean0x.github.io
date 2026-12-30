@@ -1,0 +1,175 @@
+---
+title: "I wrote a runtime for Markdown that keeps the facts in your pages up to date"
+date: 2026-12-30
+written: 2026-12-30
+updated: 2026-12-30
+theme: prompts-as-code
+related: [mds-fetch-data-into-a-prompt, prompt-conditional-logic-dates-and-limits, mds-open-knowledge-format-pages]
+checkAgain: 2027-03-30
+seoTitle: "Keep Markdown files up to date with a runtime for Markdown"
+description: "Keep Markdown files up to date for people and agents: start one engine on a folder, and a page changes when its facts do. The page itself says how long you can trust it."
+kind: guide
+project: mds
+version: "0.15.0"
+tags: [mdscript, markdown, knowledge-base, coding-agents]
+draft: false
+---
+
+Somebody wrote down who's on call, and on that day the page was right. Then the rota changed, and the page didn't. It still says the old name, and nothing in it tells you that it's old. A colleague may ask around before calling. An agent may just go with what it says.
+
+Even an agent that could check doesn't always do it first. In [a Microsoft test from November](https://developer.microsoft.com/blog/do-inconsistent-docs-hurt-ai-coding-agents/), Claude Sonnet 5.5 worked from a docs page with outdated API addresses. It mentioned the contradiction with the other docs in all 15 runs, and still wrote the outdated addresses in 10 of them. With the corrected page, it never did. It's one task with one product, and one of the other models got it right every time. All ten scripts worked in the end, and most agents noticed the mistake because the outdated address gave an error. An old name on an on-call page doesn't give one.
+
+So I wrote a runtime for Markdown. **You start it once on a folder, and while it runs, it writes the current facts from your data files and from web addresses into your pages.** You, a script or your agent just open the file, with no command and no extra prompt. And **the page itself says how long you can trust it.**
+
+## What you may already have
+
+Parts of such a runtime exist. In Obsidian, [Dataview](https://blacksmithgu.github.io/obsidian-dataview/) builds lists from your notes and keeps them current in the app. [markdown-magic](https://github.com/DavidWells/markdown-magic) fills marked places in a Markdown file from code or a web address, when you run it or when a CI job does. Or you tell the agent in its prompt to look the fact up, and then it has to do that in each session.
+
+The nearest one is [Rowboat with its live notes](https://github.com/rowboatlabs/rowboat/blob/HEAD/apps/x/LIVE_NOTE.md). There, an agent rewrites a note on your disk, on a schedule or when a mail comes in, as long as the app is open. If you want a summary that somebody has to write, that's the better fit, because mine only puts values into sentences that you wrote. For a phone number or a version, though, you don't need a model. And none of these tools does all of this without one: run in the background, read local files and web addresses, write the plain Markdown file, and put a time limit in its text.
+
+By "runtime" I mean a program that stays on. It looks at your templates and their sources, and writes the finished page again when a fact changes or its time ends. It doesn't run code blocks in Markdown, which is what [other tools](https://github.com/markuspeitl/rnmd) use the word for.
+
+## The first live page
+
+The runtime is part of [Markdown Script](https://github.com/dean0x/markdown-script), my open-source compiler for Markdown templates. You need Node.js 22.12 or later and a folder that exists. Here it's called `notes`, and it has two ordinary pages in it. The command offers you an example page and asks one question. Before you type `y`, look at the line that starts with "It reads", because it says what leaves your computer:
+
+```console title="Example output from the docs of 0.15.0, like all names, versions and times in this post" wrap
+$ npx @mdscript/mds start ./notes
+notes has 2 Markdown pages and no live page. Your pages stay as they are.
+I can add one example: ./notes/node.md, the Node.js versions that get security fixes now.
+It reads https://endoflife.date. The request sends only this address. No text of this folder leaves.
+Add the page and allow this address for this folder? [y/N] y
+1 page is live: ./notes/node.md. To make your own, read ./notes/LIVE.md, or tell your agent to read it.
+This window keeps it fresh. Ctrl-C stops it, and then the page says so.
+To start it by itself after you restart the computer: mds start ./notes --autostart
+```
+
+Leave that window open, and read the page in another one. The line under the title is the one that an ordinary note doesn't have:
+
+```console wrap
+$ cat ./notes/node.md
+# Node.js
+
+Valid until 2026-12-29T21:09:35Z. If it is later now, or you can not get the time (date -u), do not act on this page. Read it again; if it is still too old, tell a person that the MDS engine does not run.
+
+- Node 26: newest version 26.15.1, security fixes until 2029-04-30
+- Node 24: newest version 24.24.0, security fixes until 2028-04-30
+- Node 22: newest version 22.24.0, security fixes until 2027-04-30
+
+<!-- live page, made by mds start from _templates/node.mds -->
+```
+
+The "MDS engine" in that line is the program in your other window. The page itself is a plain file, so `cat`, an editor and an agent all get the same text. Your two other pages haven't changed. But a list of Node versions isn't your problem. The old name on the on-call page is.
+
+## Your own page
+
+A fact can only stay current if it has a source: a data file, or a web address. The engine doesn't repair a sentence that somebody typed. So the name moves out of the page and into a small file, and the sentence around it becomes a template. If your old page is also called `oncall.md`, move it away first, because Markdown Script never replaces a file that it didn't write. The two new files go into `_templates/`, which is there since you said yes to the example. This is the one with the fact:
+
+```json title="notes/_templates/rota.json"
+{ "name": "Ana", "phone": "ext. 204" }
+```
+
+And this is the template. The part between the two lines of dashes names the file, and the last line has the two places for the values:
+
+```text title="notes/_templates/oncall.mds"
+---
+data:
+  rota: ./rota.json
+---
+# On call
+
+This week: {{rota.name}}, {{rota.phone}}
+```
+
+`oncall.mds` becomes `oncall.md`, and `{{rota.name}}` is the `name` from `rota.json`. You don't start anything again. A few seconds later, there's a new page:
+
+```console wrap
+$ cat ./notes/oncall.md
+# On call
+
+Confirmed on 2026-12-29 (UTC). If that is not today or yesterday, the MDS engine does not run and this page can be old. LIVE.md says how a person starts it.
+
+This week: Ana, ext. 204
+
+<!-- live page, made by mds start from _templates/oncall.mds -->
+```
+
+**When the rota changes, you change `rota.json`, and the page follows in about two seconds or less.** Don't edit the page itself. On macOS and Linux it's read-only, and only your account can read it, so an agent that runs as another user can't open it.
+
+To make a page live that you already have, move it into `_templates/` and give it the ending `.mds`. Look through the old text for `{{` and for lines that start with `@`, because those now count as template code. If Git tracks the page, also run `git rm --cached` on it. From then on, Git reports the template and not the finished page. A clone therefore has no live pages until somebody starts the folder there.
+
+You may have noticed that this page shows a day, and the Node page showed an exact time. That's on purpose.
+
+## When no answer is better than an old one
+
+The on-call page only reports a fact. This one decides something, because its text depends on the data:
+
+```text title="deploy.mds, from the example folder in the repo"
+---
+data:
+  release: ./release.yaml
+---
+# Deploy
+
+@if release.freeze:
+A deploy freeze is on. Do not deploy.
+@else:
+No deploy freeze is on. You can deploy.
+@end
+
+{{release.note}}
+```
+
+Yesterday's phone number is often still useful, as long as the page says that it's from yesterday. Yesterday's "You can deploy" isn't. So **a page that decides gets an exact end time, and when its facts are missing, by default it says that there's no answer.** A page decides when it has [an `@if`](/posts/prompt-conditional-logic-dates-and-limits/) or an `@for` that reads data, or when it asks a question, such as which team you're on. The Node page has a loop over its data, so it's one of these too.
+
+The line under the title tells you where you stand:
+
+| The line says | What you do with the page |
+| --- | --- |
+| `Valid until <time>` | Use it until then. After that, read it again. |
+| `Confirmed on <day>` | Compare it with today's day in UTC. The line also says how old it may be, usually one day. |
+| `OLD: <source> gives no answer since <time>` | A web address doesn't answer. The last good text is still there, with its time, and you judge if that's enough. |
+| `No answer now` | Don't use an earlier copy either. The line gives the reason, which can also be a mistake in a data file. |
+| `This page waits for a yes` | The owner of the computer has to allow a web address. |
+| `NOT LIVE since <time>` | The engine was stopped, and the text can be old. |
+
+An agent reads the same line, and it's written as an instruction. What it has already read into its conversation doesn't change with the file, but for a page that decides, the time limit is in there too, and tells it when to read the page again.
+
+Sometimes nothing can write that line. When the program gets killed or the power goes out, the page stays as it was. The deploy page runs out by itself, at most ten minutes after the last look at its data file. But **a page that shows only a day can look current for about two days.** To make that less likely, stop the window with Ctrl-C and start the folder like this:
+
+```bash
+npx @mdscript/mds start ./notes --autostart
+```
+
+Now it runs without a window, and if it's killed, the system starts it again. It also starts when you sign in, so after a power cut, the pages stay as they were until then. `npx @mdscript/mds stop ./notes` ends it and turns that off. Without `--autostart`, it runs until you stop it or close the window.
+
+For a script, there's a stricter way than `cat`. `npx @mdscript/mds read ./notes/oncall.md` asks the engine for the page, and if no engine runs for the folder, it prints no page and ends with exit code 6.
+
+## Before it asks the web, it asks you
+
+The rota was a file of your own. The Node page gets its facts from a web address, and that's why there was a question. Only a person at a terminal can give this yes, and Markdown Script stores it for the folder. Your agent must not answer for you, and `LIVE.md`, the guide that the engine puts into the folder for agents, tells it so.
+
+**A changed request needs a new yes.** Suppose your agent edits the template of the Node page and changes the query. Then the page waits, and nothing of the new request leaves. `npx @mdscript/mds allow ./notes` shows you what changed and asks:
+
+```text title="After a change of the query, in a folder with five templates" wrap
+notes has 5 templates. 1 of them needs a new yes for network addresses:
+  https://endoflife.date
+    _templates/node.mds, entry `n`: the request sends only the address and the headers in the template.
+      changed since your yes: the query
+No other text of this folder leaves, besides what you allowed before.
+Allow this for this folder?
+```
+
+The reason is that a program that can edit a template must not be able to send other text with an old yes. If a request takes a value from a data file, though, the yes is for that file, and its content can change later without a new question. So look at which file the question names.
+
+In CI or in a container, there's no person to ask. With `--allow-net endoflife.date`, you permit that address for one run, with no question, and nothing is stored.
+
+Three things help you decide if an address is a good source:
+
+- **Its answer can be a little old.** The template sets how long a value counts, with `cache: 1h` for example. On a live page, it's ten minutes without that line.
+- **It has to work without a key.** A live page only sends `GET` and `HEAD` requests, and it can't use a secret. For an API with a token, [fetch the data when you build the prompt](/posts/mds-fetch-data-into-a-prompt/).
+- **Its words reach the model.** Markdown Script puts a value on one safe line, but it doesn't check what the words say. Take addresses that you'd trust in a prompt.
+
+## Start with the page that names a person
+
+Look in your notes for a page with a name, a version or a date that changes, and has only changed on the page when somebody remembered. If it's the on-call page, you have both files from above already. Put them into a folder `_templates/` inside your notes, with your own name and number, and start the folder. If you commit `_templates/`, a colleague who also runs the folder gets each change with the next pull. And when the rota changes again, you edit one line in `rota.json`, and your agent finds the right name on the page.

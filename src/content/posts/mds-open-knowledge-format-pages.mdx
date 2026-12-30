@@ -2,7 +2,7 @@
 title: "Use your knowledge pages in a prompt, without a copy"
 date: 2026-12-13
 written: 2026-12-24
-updated: 2026-12-29
+updated: 2026-12-30
 theme: prompts-as-code
 related: [mds-share-one-part-between-prompts, mds-fetch-data-into-a-prompt, mds-know-which-prompts-changed]
 description: "Keep your rules as Markdown pages, and let each prompt pick the ones it needs by tag. Markdown Script reads the Open Knowledge Format, so an edit in a page is in the prompt after the next build."
@@ -108,7 +108,7 @@ When you add a page, look at the finished prompt once. A page with `tags: [revie
 
 - Subfolders are included, and the pages come sorted by path. `index.md` and `log.md` never count as pages.
 - Links in a page are not followed. If a rule says "see the other page", the prompt has the sentence and not the other page.
-- `mds watch` builds the prompt again when a page changes or a new one is added.
+- `mds watch` builds the prompt again when a page changes or a new one is added. For a page that your agents open themselves, [`mds start` can keep the facts current](/posts/keep-markdown-files-up-to-date/).
 - Whoever can edit a page can change what your agents are told. The review of a pull request on the rules folder is now a review of the prompts.
 
 You could also tell the agent to read the pages in `knowledge/rules` that are tagged `review`. It then has to do that in each session, and it can skip a page. In a built prompt, the rules are there before the agent starts.
