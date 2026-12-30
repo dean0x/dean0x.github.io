@@ -1,0 +1,120 @@
+---
+title: "Your command-line tool starts slowly. Find the part that really takes the time"
+date: 2026-12-30
+written: 2026-12-31
+related: [skim-codex-cursor-copilot, the-connect-timeout-that-started-after-the-connection, skim-token-budget-cap-what-a-read-costs]
+seoTitle: "Find what makes a command-line tool slow to start"
+description: "A small read took 40 ms and now takes 9. How to find a slow start in your own command-line tool, why the first suspect was wrong, and how to build a finished table into the program."
+kind: guide
+project: skim
+version: "3.20.0"
+tags: [skim, performance, rust, coding-agents]
+draft: false
+---
+
+A command that takes 40 milliseconds feels instant. You press Enter, the answer is there, and you never think about it again. But a coding agent runs the same command for one file after another, and each time it waits until the program has ended. If 30 of those milliseconds are wasted, a thousand runs lose 30 seconds.
+
+My own tool did that. [skim](https://github.com/dean0x/skim) shows a coding agent the outline of a file, so that it doesn't have to read the whole thing, and even a small read took about 40 ms. Most of that went into a table for counting tokens, which was built from scratch at every start. The same read now takes about 9 ms. Here's how you find such a cost in your own tool, why the wrong part got the blame at first, and how a finished table gets into the program.
+
+## Time the smallest real job
+
+In a big job, the start disappears behind the work. So take the smallest thing that your tool really does. `--version` isn't enough, because a program can answer it before the expensive part begins. For skim, that's a small file that it has read before: the result comes out of a cache, and there's hardly any work left.
+
+[hyperfine](https://github.com/sharkdp/hyperfine) runs a command many times and shows you the average. Run the job once as usual, and once with a part switched off that you suspect. If your tool has no switch for it, take the part out in a test build. With skim, the suspect is the statistics, where it notes how many tokens a file has and how many the agent got:
+
+```sh title="hyperfine 2"
+hyperfine --warmup 5 'skim src/main.rs'
+hyperfine --warmup 5 --env 'SKIM_DISABLE_ANALYTICS=1' 'skim src/main.rs'
+```
+
+The times of a read in this post don't come from hyperfine but from a small script: the median of 60 runs each on one Mac, with a file of 10 KB. The script starts the native program directly. If you install skim with npm, the `skim` command starts a small Node script first, and that adds about 33 ms to every run.
+
+With the statistics, the read took about 40 ms, and without them between 4 and 5. So about 35 ms went into something that the agent never sees.
+
+## The first suspect was the database
+
+The statistics go into a small database on your computer. If a run without them is so much faster, it's easy to think that the database is slow. The bug report said that a read spends most of its time on the statistics record, and the database in the test had grown to 152 MB. So it looked guilty.
+
+But a switch only tells you that the time is lost somewhere behind it. Two more checks tell you where:
+
+1. **Change the size of the suspect.** If a large database is the problem, an empty one has to be fast. It wasn't. With a new, empty file, the read took just as long.
+2. **Time each step behind the switch.** Opening the database, checking it, writing to it and closing it took about 2 ms together. Nearly all the rest was the step before the database, where skim counts the tokens.
+
+Even the counting itself wasn't slow. Getting ready to count was: a small program that did only that needed 32 to 35 ms.
+
+## 100,256 words, for one small file
+
+To count tokens, skim cuts a text the way GPT-4 does. It needs a fixed list for that, called `cl100k_base`, with 100,256 words and parts of words. The library that skim used brings the list along, but in packed form. At the start, it decodes every entry and builds three tables from them. Then skim counted one small file, ended, and threw it all away.
+
+In a program that runs for hours, nobody would notice, because it happens once. A command-line tool also does it once, but it's a new program every time you call it.
+
+So look for things that your tool builds at every start and that come out the same every time: a word list, a parsed settings schema, a set of search patterns, a pile of modules. In Python, [`python -X importtime`](https://docs.python.org/3/using/cmdline.html#cmdoption-X) shows how long each import takes.
+
+## First, the libraries that already exist
+
+Once you know what your tool builds at every start, look for a library that gets ready faster, before you write your own table. These are the start times of the Rust libraries that we measured for the same word list, on the same Mac:
+
+| Library | Version | Time to start |
+|---|---|---|
+| [tiktoken-rs](https://github.com/zurawiki/tiktoken-rs), the one in use | 0.7.0 | 32 to 35 ms |
+| tiktoken-rs, newer version | 0.12.1 | 30 ms |
+| [bpe-openai](https://github.com/github/rust-gems) | 0.3.3 | 16 ms |
+| [tiktoken](https://github.com/goliajp/rust-tiktoken) for Rust | 5.9.2 | 9 ms, or 22 ms with the first count |
+
+These times are only for the start of the library, while the 9 ms from the top are a whole read. The statistics may cost a read a few milliseconds and no more, and each of these libraries would have used that up before the first token was counted. The last one would also have needed a newer Rust version than skim uses.
+
+That's no fault of the libraries. In a server, 16 ms at the start don't matter, and they can do more than count. skim needs one word list, only counts with it, and starts again for each command.
+
+## Put the finished table into the program
+
+The word list never changes. So the table can be made once, when skim is built, and every start finds it ready.
+
+In Rust, a file called `build.rs` runs before the program is compiled. Here it reads the public word list and writes three files: all words in one long row, the place where each word ends, and a table that leads from a word to its number in the list. `include_bytes!` then puts the three files into the program as they are:
+
+```rust title="crates/rskim-tokens/src/cl100k.rs"
+static WORDS: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/words.bin"));
+static ENDS: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/ends.bin"));
+static SLOTS: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/slots.bin"));
+```
+
+There's nothing to unpack at the start, because skim searches these bytes where they are. The next block is the lookup: `rank` returns the number of a word, or nothing if the word isn't in the list. `first_slot` turns the word into a place in the table, and from there the search goes on until it finds the word or an empty place:
+
+```rust title="crates/rskim-tokens/src/cl100k.rs"
+fn rank(word: &[u8]) -> Option<u32> {
+    if word.len() > LONGEST_WORD {
+        return None;
+    }
+    let first = first_slot(word);
+    // Most slots are empty, so this ends after a few steps.
+    (first..SLOT_COUNT)
+        .chain(0..first)
+        .map(|slot| number(SLOTS, slot))
+        .take_while(|entry| *entry != 0)
+        .map(|entry| entry - 1)
+        .find(|rank| word_of(*rank as usize) == word)
+}
+```
+
+So a lookup takes a few steps, and nothing has to be built for it first. The build also notes the length of the longest word, so that anything longer is turned away at once.
+
+If you do this in your own tool, three things keep the table right:
+
+- **One `first_slot` for both sides.** The build fills the table with it and the program searches with it, so both use the same file. If there were two copies and one changed, the program would look for words in the wrong place.
+- **A build that stops on a wrong list.** If an entry is out of order or the list doesn't have 100,256 of them, the build fails. A test also compares the checksum of the list with the published one.
+- **The old library as the judge.** A test counts the same texts with both: words from the list, files from the repo, difficult texts and random ones. The counts have to be equal.
+
+For a small table in Rust, you don't have to write any of this. [phf](https://github.com/rust-phf/rust-phf) makes a finished map when you compile.
+
+## How much faster it got
+
+The small read went from about 40 ms to about 9. Without the statistics it's still between 4 and 5, and the rest is the database, the pattern that cuts the text into pieces, and the counting itself. In exchange, the program got 0.8% larger.
+
+Every command for which skim counts tokens ends about 30 ms sooner. Commands that it passes through as they are, such as `rg`, `ls` and `find`, don't need the counter, so they take as long as before. You get the faster start with version 3.20.0:
+
+```console
+$ npm install -g rskim
+```
+
+With Rust 1.89 or later, `cargo install rskim` gives you the native program without the Node script. If you've set skim up for your agent, run `skim init` again after the upgrade, with the same options as the first time.
+
+And your own tool, the one that your agent calls again and again? Time its smallest job twice, once as it is and once without the part you suspect. If the second run is much faster, don't rewrite that part yet. Time the steps inside it first, because the slow one can be the step that only gets things ready.
