@@ -68,6 +68,12 @@ test('a link card becomes a link, and a draft gives nothing', () => {
   assert.equal(text, `Before.\n\n[skim/2.9.0](${HOME}projects/skim/)\n\nAfter \`<LinkCard post="x" />\`.`);
 });
 
+test('a post from X becomes a plain quote with a link, and an unknown one stops the build', () => {
+  const text = toMarkdown('Before.\n\n<Tweet id="2135547173458911373" />\n\nAfter.', HOME);
+  assert.match(text, /^Before\.\n\n> A random argument .*…\n>\n> ashton kutcher \(@aplusk\), December 23, 2026: \[the whole post on X\]\(https:\/\/x\.com\/aplusk\/status\/2135547173458911373\)\n\nAfter\.$/);
+  assert.throws(() => toMarkdown('<Tweet id="1" />', HOME), /no post with the id "1"/);
+});
+
 test('code blocks stay as they are', () => {
   const code = "```tsx\nimport A from 'a';\n<Aside title=\"x\" />\n```";
   assert.equal(toMarkdown(`Text\n\n${code}\n`, HOME), `Text\n\n${code}`);

@@ -1,5 +1,6 @@
 /** Turns the body of a post into plain Markdown: no imports, no component tags, no drawings. The values in a component stay. */
 import type { CardRef } from '@/lib/cards';
+import { tweetMarkdown } from './tweets.ts';
 
 /** Gives the Markdown link for a LinkCard, or nothing for a draft. */
 type LinkTo = (ref: CardRef) => string;
@@ -37,6 +38,7 @@ const describe = (tag: string, linkTo: LinkTo): string => {
   if (name === 'LinkCard') {
     return linkTo({ post: quoted(tag, 'post'), release: quoted(tag, 'release'), project: quoted(tag, 'project') });
   }
+  if (name === 'Tweet') return tweetMarkdown(quoted(tag, 'id') ?? '');
   if (name === 'Variant') return `**${quoted(tag, 'name')}** (${quoted(tag, 'value')})`;
   const title = quoted(tag, 'title');
   const prefix = quoted(tag, 'prefix');
