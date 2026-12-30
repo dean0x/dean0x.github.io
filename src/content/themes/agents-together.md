@@ -22,7 +22,7 @@ Of the 21 agents that devflow installs by default, 8 run on Opus, 8 on Sonnet an
 
 - [Which model for which subagent](/posts/claude-code-subagent-model/)
 - [One subagent on an OpenAI model](/posts/run-a-claude-code-subagent-on-an-openai-model/)
-- [One subagent on Kimi, Cursor or DeepSeek](/posts/claude-code-subagent-on-kimi-cursor-or-together/)
+- [One subagent on Kimi, Grok or DeepSeek](/posts/claude-code-subagent-on-kimi-cursor-or-together/)
 
 ## Who decides what
 
