@@ -2,7 +2,7 @@
 title: "Which model for which Claude Code subagent: the choice for 21 agents"
 date: 2026-08-23
 written: 2026-12-23
-updated: 2026-12-27
+updated: 2026-12-30
 theme: agents-together
 related: [claude-code-opus-vs-sonnet, run-a-claude-code-subagent-on-an-openai-model, multi-agent-orchestration-claude-code]
 checkAgain: 2027-02-23
@@ -124,7 +124,7 @@ $ npx devflow-kit proxy --enable
 $ npx devflow-kit agents --set review --provider codex --model sol
 ```
 
-`sol` is a family name, so it moves when a new generation comes out. Kimi, Grok Build (formerly Cursor), Antigravity, Devin and GLM work the same way, [each with its own sign-in or key](/posts/devflow-agents-on-several-providers/). The provider names are `cursor` for Grok Build, `agy` for Antigravity and `zai` for GLM.
+`sol` is a family name, so it moves when a new generation comes out. Kimi, Grok, Antigravity, Devin and GLM work the same way, [each with its own sign-in or key](/posts/devflow-agents-on-several-providers/). As the provider, write `kimi`, `grok` or `devin`, and `agy` for Antigravity or `zai` for GLM. So `--provider grok --model grok` puts the review on Grok 4.7, through the Grok Build program that you've installed and signed in to.
 
 If the relay is off, your choice waits and the agent stays on its Claude model, here on Opus. `--list` shows you which ones are waiting, in the last column:
 

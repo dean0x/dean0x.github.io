@@ -2,9 +2,9 @@
 title: "Run each devflow agent on the provider you want"
 date: 2026-08-23
 written: 2026-12-24
-updated: 2026-12-28
+updated: 2026-12-30
 theme: agents-together
-related: [claude-code-subagent-model, run-a-claude-code-subagent-on-an-openai-model, antigravity-in-claude-code]
+related: [claude-code-subagent-model, claude-code-subagent-on-grok-build, run-a-claude-code-subagent-on-an-openai-model]
 checkAgain: 2027-02-24
 seoTitle: "Claude Code agents on Codex, Kimi, Grok or Antigravity"
 description: "Let Codex, Kimi, Grok Build or Antigravity review what Claude wrote. One command moves one devflow agent to another provider, and the rest of them stay on Claude."
@@ -25,9 +25,9 @@ Each provider in this table uses a sign-in that you may already have on your mac
 | --- | --- | --- | --- |
 | Codex | `codex login` | `sol`, `astra`, `terra`, `luna` | OpenAI |
 | Kimi | `kimi login` | `kimi`, `kimi-highspeed` | Moonshot AI |
-| Grok Build (formerly Cursor) | `agent login` | `composer`, `grok` | SpaceXSI |
+| Grok | `grok`, the Grok Build program | `grok`, `grok-4.7`, `grok-4.6`, `grok-4.5` | SpaceXSI |
 
-You only need the ones you want to use. The sign-in is all it takes, with no entry in a config file. In devflow's list and commands, Grok Build has the name `cursor`. [Antigravity, Devin and GLM](#antigravity-devin-and-glm) work too, and they have a few rules of their own.
+You only need the ones you want to use. The sign-in is all it takes, with no entry in a config file. [Antigravity, Devin and GLM](#antigravity-devin-and-glm) work too, and they have a few rules of their own.
 
 ## Move one agent
 
@@ -49,6 +49,22 @@ npx devflow-kit agents --set review --provider codex --model sol
 
 All other agents stay where they are. The code agent is three entries, `code`, `fix` and `refactor`, so set each one that you want to move. The only entry that can't leave Claude is `memory`, a background job.
 
+## Put the reviewer on Grok
+
+The same works with Grok, once its program is on your machine. Install [Grok Build](https://docs.grok.com/build/overview), version 2.0.25 or a later 2, start it once with `grok`, and sign in. If you already have it and `grok --version` starts with 1, run `grok update --channel unified` first. From then on, as long as the relay is on, devflow has Grok in its list, and one command moves the reviewer:
+
+```bash
+npx devflow-kit agents --set review --provider grok --model grok
+```
+
+`grok` stands for Grok 4.7 here. If you'd rather name a version, take `grok-4.6` or `grok-4.5`.
+
+devflow only looks if the program is there. It checks neither the version nor your sign-in, so if one of them is wrong, you'll hear it from the agent, as an error on its first request.
+
+A review on Grok can take longer, because you should plan for one tool call at a time, and a reviewer reads many files. A job has an hour and at most 256 tool calls, and the time you need to answer a permission prompt counts. Effort levels do nothing on this route. Grok also keeps its chats on your disk, in `~/.grok/sessions`, with the code that the agent has read.
+
+Grok is still experimental in devflow. The relay has passed its check against the real Grok Build, on a Mac. devflow's own side was only tested with stand-ins, so start with a review that you can compare with one from Claude.
+
 ## Antigravity, Devin and GLM
 
 You only see these three in devflow if you have them:
@@ -67,7 +83,7 @@ npx devflow-kit agents --set review --provider agy --model hydrogen
 
 Take `agy` from [Google's installer](https://antigravity.google/docs/getting-started?tab=cli), version 1.6.1 or later, because the one from Homebrew doesn't work here. Devin's CLI has to be 3000.17.27 or later. devflow doesn't check either version, so an old one only shows when the first request fails.
 
-All three are experimental. The relay has passed its check against the real Antigravity. Its check with Devin isn't complete, and the one with GLM hasn't been run. devflow's own side was only tested with stand-ins for all three, so a real request from the released devflow to Devin or GLM hasn't been checked. Start with a review that you can compare with one from Claude.
+All three are experimental too. The relay has passed its check against the real Antigravity. Its check with Devin isn't complete, and the one with GLM hasn't been run. devflow's own side was only tested with stand-ins for all three, so a real request from the released devflow to Devin or GLM hasn't been checked. A first review to compare with one from Claude makes sense here as well.
 
 On Devin and Antigravity, a tool call can't take long, and the time you need to answer a permission prompt counts too. Devin waits about 90 seconds, Antigravity 150. The whole job has 30 minutes on Devin and ten on Antigravity. An agent that runs a long test suite is better off somewhere else.
 
@@ -76,14 +92,17 @@ Look at the terms before you connect your account. Google's allow Antigravity [a
 If you accept that for GLM, this command of subswitch, the relay program, stores the key of your Coding Plan on a Mac:
 
 ```bash
-npx subswitch@0.18.0 login zai
+npx subswitch@0.19.0 login zai
 ```
 
 The next session finds it. Take the key of the plan and not a standard one, which can charge your Z.ai balance.
 
-Once the relay is on and you're signed in to Antigravity or Devin, any agent file can use them with a model name like `agy:hydrogen` or `devin:swe`, also one in a repo that you cloned. After devflow has found your GLM key, that goes for `zai:glm` too. If you don't want it, turn the provider off:
+## Turn a provider off
+
+Once the relay is on and you're signed in to Grok, Antigravity or Devin, any agent file can use them with a model name like `grok:grok`, `agy:hydrogen` or `devin:swe`, also one in a repo that you cloned. For Grok, a plain `model: grok` is enough. After devflow has found your GLM key, that goes for `zai:glm` too. If you don't want it, turn the provider off:
 
 ```bash
+npx devflow-kit proxy --provider grok --off
 npx devflow-kit proxy --provider agy --off
 npx devflow-kit proxy --provider devin --off
 npx devflow-kit proxy --provider zai --off
@@ -101,7 +120,7 @@ You don't need any of this to choose between Opus, Sonnet and Haiku. [That works
 
 An agent sends its whole conversation to its provider: its instructions, the files it reads, the results of its commands. With Codex, Kimi and GLM, that includes pictures. A reviewer on `sol` shows OpenAI your diff, and the code around it.
 
-One case is easy to miss. If you've picked a model for an agent and you aren't signed in at that provider, the choice waits. Sign in later, for some other reason, and devflow can switch it on by itself, and your code goes there from then on. `npx devflow-kit agents --list` shows every choice that's saved, the waiting ones included. Antigravity doesn't wait: devflow can't see whether you're signed in to it, so without a sign-in the first request fails.
+One case is easy to miss. If you've picked a model for an agent and you aren't signed in at that provider, the choice waits. Sign in later, for some other reason, and devflow can switch it on by itself, and your code goes there from then on. `npx devflow-kit agents --list` shows every choice that's saved, the waiting ones included. Grok and Antigravity don't wait for a sign-in, because devflow can't see whether you have one. It's enough that the program is installed, and without a sign-in the first request fails.
 
 Kimi has a rule about how you work, too. Its plan is [for interactive use only](https://www.kimi.ai/help/kimi-code/community-guidelines), so pick another provider for an agent in a run that a script starts.
 
@@ -125,11 +144,9 @@ The substitute can be a model from Codex or Kimi, up to three in a row, and it r
 
 ## What gets lost, and what it costs
 
-The models don't all take what Claude takes. Codex, Kimi and GLM get pictures too, but Grok Build, Antigravity and Devin refuse them. If your reviewer has to look at screenshots, don't put it on one of those three.
+The models don't all take what Claude takes. Codex, Kimi and GLM get pictures too, but Grok, Antigravity and Devin refuse them. If your reviewer has to look at screenshots, don't put it on one of those three.
 
-Grok Build is also the slow starter, because the relay runs its command-line program `agent` for each request. A new conversation takes about 6 to 9 seconds until the first word. For this you need `agent`, from the install script at [cursor.com/install](https://cursor.com/install), and not Grok Build's newer program `grok`. The relay was only checked with `agent`, on a Mac.
-
-The use counts against your plan at the provider, and `kimi-highspeed` needs a Kimi plan that has it. Grok Build can produce a bill: it sells some models only for extra money. Those are refused unless you write `allowPaidModels: true` into the config yourself. `composer` and `grok` use your plan. When that's used up, they can cost extra if your account has prepaid credit or on-demand use, and the relay can't stop it. Devin can cost extra too, if extra usage or auto-reload is on in your account.
+The use counts against your plan at the provider, and `kimi-highspeed` needs a Kimi plan that has it. Grok and Devin can cost you extra when the plan is used up, and the relay can't see that. On Grok, it depends on [credit, Auto Top-up and on-demand usage](/posts/claude-code-subagent-on-grok-build/#which-limit-it-uses) in your account. On Devin, it's extra usage or auto-reload.
 
 ## Back to Claude
 
