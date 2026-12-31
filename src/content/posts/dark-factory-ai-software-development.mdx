@@ -2,7 +2,7 @@
 title: "The dark factory in AI software development: one decision, from a person to a rule"
 date: 2026-12-23
 written: 2026-12-23
-updated: 2026-12-28
+updated: 2026-12-31
 theme: agents-together
 related: [ai-code-review-bottleneck, multi-agent-orchestration-claude-code, ai-kills-research-in-2027]
 seoTitle: "Dark factory AI software development: one decision"
@@ -38,9 +38,9 @@ After a review, devflow can sort the findings for you. The decision behind that:
 | Fix now | the file is part of this change, or the fix is isolated | |
 | Fix separately | it's real, but too wide for this change | |
 | Technical debt | it needs a complete redesign | "touches many files" doesn't count as a reason |
-| No effect | only the last check, below, gives this one | why normal use can't give a wrong result |
+| No effect | it's no real fault; by default, only the last check, below, gives this one | why normal use can't give a wrong result |
 
-By default, a second list then moves the less severe findings from "fix now" to "fix separately". The last check is for low and medium findings that the reviewer was less than 80% sure of, also when they stayed at "fix now": can normal use give a wrong result? If it can, the finding is fixed now. If it can't, it's "no effect", with no fix and no ticket. Security findings never move.
+By default, a second list then moves the less severe and the older findings from "fix now" to "fix separately". The last check is for low and medium findings from this change that the reviewer was less than 80% sure of: can normal use give a wrong result? If it can, a medium one is fixed now, and a low one is put off. If it can't, it's "no effect", with no fix and no ticket. Security findings never move.
 
 ## Four things that made it possible
 

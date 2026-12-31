@@ -2,7 +2,7 @@
 title: "Sort review findings by how sure the reviewer is"
 date: 2026-03-13
 written: 2026-12-23
-updated: 2026-12-28
+updated: 2026-12-31
 theme: review-and-quality
 related: [ai-code-review-false-positives, ai-code-review-bottleneck, multi-agent-orchestration-claude-code]
 description: "Each finding in a devflow code review has a confidence score. What happens at 59, 60, 79 and 80%, and what 237 reviews say about how well the number sorts."
@@ -54,7 +54,7 @@ The verdict counts blocking findings, the ones in lines you changed, and suggest
 
 `/devflow:resolve`, the command that fixes the findings, gets the suggestions as well. An agent called Triage gives each finding a verdict first. To call a finding a false positive it has to cite evidence, at 62% as much as at 95%. With the default settings, a valid suggestion marked HIGH in a file of your branch gets fixed, whatever its score.
 
-For a MEDIUM or LOW one, Triage looks for a case in normal use where someone gets a wrong result. If there is one, the finding gets fixed. If there isn't, the verdict is No Effect: no fix and no ticket. When the code leaves it open, a LOW one is put off. Security findings skip this question, and they're never put off. The numbers in this post don't include the No Effect verdict.
+For a MEDIUM or LOW one, Triage looks for a case in normal use where someone gets a wrong result. If there is one, a MEDIUM finding gets fixed, and a LOW one is put off. If there isn't, the verdict is No Effect: no fix and no ticket. [The level you set](/posts/which-code-review-findings-to-fix/) can change this. Security findings skip this question, and they're never put off. The numbers in this post don't include the No Effect verdict.
 
 ## A stricter limit wouldn't help much
 

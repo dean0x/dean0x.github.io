@@ -1,0 +1,115 @@
+---
+title: "Fix it now, or put it on a list? A rule for long code reviews"
+date: 2026-12-31
+written: 2026-12-31
+updated: 2026-12-31
+theme: review-and-quality
+related: [how-to-fix-code-review-findings-with-a-coding-agent, ai-code-review-false-positives, multi-agent-orchestration-claude-code]
+checkAgain: 2027-03-29
+seoTitle: "Code review severity: what to fix now, what can wait"
+description: "A rule that sorts review findings into three piles: repair now, put on a list, drop with a reason. And the devflow setting that decides how much your agent repairs."
+kind: feature
+project: devflow
+version: "3.39.0"
+tags: [devflow, claude-code, code-review]
+draft: false
+---
+
+import Aside from '@post/Aside.astro';
+
+The review of your branch is back, and it's long. One finding could cost a customer money, one wants a better name for a variable, and a dozen are somewhere in between. "Fix them all" is quick to type. "Only the bad ones" is too, but then somebody has to say which ones are bad, and what happens to the rest.
+
+Fixing them all isn't free. Whatever the label says, an agent has to read the code around the finding and change it, the checks have to run, and you get more changes to read. For a wrong refund, that's worth it. For the small stuff, I say: let's not waste tokens on resolving all faults if they're medium and low.
+
+So here's a rule that sorts the list into three piles, and you can use it by hand. If you use [devflow](https://github.com/dean0x/devflow), my set of commands and agents for Claude Code, its command `/devflow:resolve` sorts and repairs for you, and one setting says how far it goes.
+
+## The three piles
+
+**Fix now:**
+
+- a security problem, however small its label
+- anything critical or high that came with this branch
+- a medium one that gives a wrong result, loses data, hangs, or is a check that passes when it should fail
+- a medium one that only needs a change of text, a name or the style, because that doesn't touch the logic
+
+**Put on a list**, with the place and the reason: the other medium ones, the low ones, and whatever was already wrong before your branch. A complete redesign goes there too, and so does a wide change in files that you didn't touch. Only security never waits on the list.
+
+**Drop, and write down why:** the reviewer is wrong and you can show it, or a comment or document says that the code is meant to be like that. Some reviewers also say how sure they are, in percent. If yours was less than 80% sure of a medium or low finding that came with this branch, look for a wrong result in normal use. If there's none, drop it too. For a security finding, neither a comment nor a low percentage is enough: there you need proof that the fault doesn't exist.
+
+Here's the rule on a made-up review. The reviewer was at least 80% sure of a finding if the table doesn't say anything else. Look at the critical one:
+
+| Finding (example data) | Label | Pile |
+| --- | --- | --- |
+| A refund can be higher than the payment | high | fix now |
+| A customer's name goes into the page unescaped | low, security | fix now |
+| The test for declined cards still passes if nothing declines them | medium | fix now |
+| Two functions work out the tax in the same way | medium | list |
+| With no refunds, the total reads `NaN` | low | list |
+| If the upload of an order file breaks off, half of the orders stay in. Older than the branch | critical | list |
+| `amt` should be called `amount` | low, reviewer 65% sure | drop |
+
+A critical fault on a list may look wrong to you. It's there because it didn't come with this branch, so it gets a repair of its own. The `NaN` is a real fault too, but a low one, so it waits. All of that only works if somebody reads the list.
+
+Without devflow, [this recipe](/posts/how-to-fix-code-review-findings-with-a-coding-agent/) takes your agent through the work, and it shows you the verdicts before it repairs anything. It repairs more of the small faults than the rule here, so if you want the three piles, tell your agent.
+
+## How far devflow goes
+
+`/devflow:resolve` takes the findings of `/devflow:code-review`. One agent, Triage, gives each a verdict, and others do the repairs. Where the line runs depends on the gate level, devflow's setting for how much checking you want. There are three levels. The rule above is the one for `standard`, the default. `lean` sorts in the same way, and `full` repairs more:
+
+| Finding | `full` | `standard` and `lean` |
+| --- | --- | --- |
+| Security, any label, old or new | repaired, or handed to you | repaired, or handed to you |
+| The others under "Fix now" | repaired | repaired |
+| Other medium ones, and all low ones | repaired if it's a real fault, else dropped | on the list |
+| Older than the branch, in a file that it changes | repaired if it's a real fault | on the list, even a critical one |
+
+Only `standard` and `lean` ask the 80% question. If there is a wrong result, a medium finding from this branch gets repaired, and a low one stays on the list.
+
+Don't expect many findings in the last row. The reviewers only report a fault from before your branch if it's critical, or if it's still open from the last round.
+
+`full` doesn't repair everything, either. In the example, it would take the `NaN`, and the upload if your branch changes that file. It would drop the two tax functions, because duplicate code alone doesn't count as a fault. And some things go on the list at every level: a redesign, a wide change elsewhere, and what your pull request names under "Known limits" and leaves alone.
+
+## Where the list is
+
+The run ends with a count, and names up to 20 of the findings that weren't repaired. For the example, it looks like this, and the path is what you need:
+
+```text title="From the report, shortened (example data)" nonum wrap
+**Open**: 3 not repaired, all in /work/shop/.devflow/docs/reviews/feat-refunds/2026-12-29_1030/resolution-summary.md
+[...]
+### Not Fixed
+- Deferred: [LOW] With no refunds, the total reads NaN (src/total.ts:41): severity tier: DEFER (Tracked: local)
+- Deferred: [CRITICAL] If the upload of an order file breaks off, half of the orders stay in (src/upload.ts:88): pre-existing (Tracked: local)
+[...]
+```
+
+`Deferred` means that it's on the list, `severity tier: DEFER` that it was too minor for this level, and `local` that there's no ticket. The dropped findings are in the same file, each with its reason.
+
+<Aside kind="warning" title="Delete the worktree, and the list is gone">
+By default, that file is the only copy, in a folder that Git ignores. If you delete the worktree, you delete the list with it. So first copy what you want to keep into your issue tracker.
+</Aside>
+
+With compliance on, devflow's part for rules such as GDPR, the list also goes into one backlog issue. In a public repo, security and compliance findings [stay out of it by default](/posts/multi-agent-orchestration-claude-code/). A compliance finding can also land on the list when it's high, unless it only needs a small repair in the code.
+
+To work off the list on the same branch, set [the level](#what-each-level-costs-you) to `full` and run `/devflow:code-review` and `/devflow:resolve` again. If there's no new commit since the last review, the first command needs `--full`, which here means the whole branch and not the level. After three finished rounds, it also needs `--another-round`. The review reads the last summary and reports a `local` finding again, if the fault is still in the code and one of its reviewers covers that topic. A review of another branch doesn't read this list, so after the merge, work from your tracker.
+
+## What else can stay open
+
+The findings on the list are open on purpose. A severe one can also stay open because its repair didn't work. Then the agent undoes its own edits for that finding, and you find it under `Blocked`, with the reason. A security finding that needs your decision is under `Escalations`.
+
+At the end, devflow tells you if your pull request is ready to merge. With one of these two, it says `NOT_READY (open faults)`. It says the same if the last checks or the push fail, or if the security report of the review is missing. In that last case, the other findings are still worked on, and the report starts with the command that repeats the review.
+
+This verdict doesn't block the merge. And the findings on the list don't count for it, not even the critical one, so a `READY` doesn't mean that the list is empty.
+
+## What each level costs you
+
+How long the list gets is up to you. With devflow installed (`npx devflow-kit init`), this sets the level for your machine:
+
+```console
+$ npx devflow-kit gates --set full
+```
+
+The level also decides how many reviewers and other checks run. [Another post has the whole table](/posts/multi-agent-orchestration-claude-code/), and shows how to set a level for one repo.
+
+With `full`, the list gets short, but it takes more agent work, and you have a bigger diff to read. With `lean`, by default only three reviewers look at code. What they don't find isn't on any list, so the other angles are up to you.
+
+So when the next long review comes back, you don't have to choose between "all" and "only the bad ones". The refund gets repaired, the variable keeps its name, and for the ones in between that can wait, you have a list with reasons. Read it before you delete the worktree.
