@@ -2,7 +2,7 @@
 title: "Correct Claude Code twice, and have it remember the third time"
 date: 2026-12-18
 written: 2026-12-24
-updated: 2026-12-29
+updated: 2026-12-31
 theme: context
 related: [search-claude-code-session-history, devflow-decisions-and-pitfalls, devflow-rules-in-every-prompt]
 checkAgain: 2027-03-24
@@ -49,6 +49,8 @@ A tool that writes down everything gives you a second pile to read. So a note fr
 
 It becomes active when two different sessions support it and the newest support includes a message that you typed. Claude can't promote its own opinion just by repeating it. Each source has to be a real message in a stored session. The model can still get a message wrong, so read the list now and then.
 
+From version 0.3.0 on, archive also keeps [the sessions of other agents, such as Codex](/posts/share-history-between-coding-agents/), and curation learns from those too. Their files don't show whether a person typed a message. So a note that comes only from them needs more: the model has to point to your messages in two sessions at once.
+
 Claude Code's own memory stays as you set it, and the two can run side by side.
 
 Notes also leave again. One that hasn't been used for 90 days is retired, and so is one that two sessions contradict. At most 30 are active, so the start of your session doesn't grow with every week of work.
@@ -77,14 +79,14 @@ After a few days of work, see what it found, and correct it where it's wrong:
 
 The notes are also there for a tool of your own. Install `@dean0x/curation` 0.2.0 or later from npm, and its function `runNotesCommand` gives you the text that `archive notes` prints. The [API page](https://github.com/dean0x/archive/blob/main/docs/api.md#curation-api) shows how to call it.
 
-If you use [devflow](https://github.com/dean0x/devflow), archive comes with it, switched off. `npx devflow-kit archive --enable --project` turns it on for the project you're in, and the commands in the table then start with `npx devflow-kit archive`. In place of `archive init` and `archive uninstall`, use `--enable` and `--disable`. It starts with your next session, not with your old ones.
+If you use [devflow](https://github.com/dean0x/devflow), archive comes with it, switched off. `npx devflow-kit archive --enable --project` turns it on for the project you're in, and the commands in the table then start with `npx devflow-kit archive`. In place of `archive init` and `archive uninstall`, use `--enable` and `--disable`. It starts with your next session, not with your old ones, and it keeps only Claude Code sessions.
 
 devflow also has [a curation of its own](/posts/devflow-decisions-and-pitfalls/), off by default and only until devflow 4.0.0. One is enough for a project, so archive switches that one off there, without asking. It does that in `.devflow/config.json`. If that file is in Git, or already has a setting for curation, nothing changes, and then both can run.
 
 ## What it reads, and what that uses
 
 <Aside title="What it sends to the model">
-curation asks a model what's worth keeping. It sends selected parts of your sessions, earlier ones too, through your own Claude Code, after the secrets that archive recognizes are removed. That counts toward your usage. You can't turn it off on its own: only `archive uninstall` stops it, together with the archive.
+curation asks a model what's worth keeping. It sends selected parts of your sessions, earlier ones too, through your own Claude Code, after the secrets that archive recognizes are removed. From version 0.3.0 on, that includes your sessions with other agents, so Anthropic gets parts of those as well. That counts toward your usage. You can't turn it off on its own: only `archive uninstall` stops it, together with the archive.
 </Aside>
 
 It normally waits until you've written at least five new messages. Then it runs at most once in 30 minutes, and 10 times in 24 hours for each project.

@@ -72,13 +72,13 @@ const entries = {
     name: 'archive',
     repository: github('archive'),
     language: 'TypeScript',
-    summary: 'gives Claude Code a memory that lasts. Every session of your project, with its fixes and its lessons, stays on your machine, searchable and ready for the next one.',
+    summary: 'gives your coding agents one shared memory that lasts. Every session of your project, with its fixes and its lessons, stays on your machine, searchable and ready for the next one.',
   },
   curation: {
     name: 'curation',
     repository: github('archive'),
     language: 'JavaScript',
-    summary: 'teaches Claude Code your project from its own sessions. Built into archive: a correction you repeat becomes a lesson that the next session starts with.',
+    summary: 'teaches your coding agents your project from its own sessions. Built into archive: a correction you repeat becomes a lesson. Claude Code writes it, and your other agents get it too.',
   },
   mesh: {
     name: 'mesh',
