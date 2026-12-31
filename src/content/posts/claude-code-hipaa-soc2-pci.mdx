@@ -2,6 +2,7 @@
 title: "Claude Code under HIPAA, SOC 2 or PCI DSS: what you can show the auditor"
 date: 2026-12-29
 written: 2026-12-29
+updated: 2026-12-31
 theme: review-and-quality
 related: [devflow-test-plan-with-evidence, devflow-code-review-many-angles, claude-code-release-skill]
 checkAgain: 2027-01-29
@@ -112,7 +113,7 @@ The table is about the pull request. With the switch on, the plan also goes into
 
 A script sets the ticks in the test plan, not the model, and [it has its own post](/posts/devflow-test-plan-with-evidence/). For a test that ran on your machine, the script still relies on what the agent reported. Keep patient data out of all of these texts, because your BAA with Anthropic [doesn't cover what goes to GitHub](https://code.claude.com/docs/en/hipaa-setup).
 
-At the end, `/devflow:resolve` tells you if the pull request is ready. For that, every line of the test plan has to be verified, no check may be red or still running, no review thread or change request may be open, and somebody other than the author, with the right to push, must have approved. If your branch doesn't require a review in GitHub, that approval also has to be for the newest commit, so one more push means one more approval. `/devflow:resolve` only tells you, though. To block the merge, [use the branch protection of GitHub](/posts/devflow-test-plan-with-evidence/#let-github-block-the-merge).
+At the end, `/devflow:resolve` tells you if the pull request is ready. For that, every line of the test plan has to be verified, no check may be red or still running, no review thread, change request, failed fix or finding for you to decide may be open, the newest review needs its complete security report, and somebody other than the author, with the right to push, must have approved. If your branch doesn't require a review in GitHub, that approval also has to be for the newest commit, so one more push means one more approval. `/devflow:resolve` only tells you, though. To block the merge, [use the branch protection of GitHub](/posts/devflow-test-plan-with-evidence/#let-github-block-the-merge).
 
 Mind the last row of the table. Those reports are in a folder that Git ignores, and they're gone when you delete the worktree. HIPAA's Security Rule wants the documentation that it requires [kept for six years](https://www.ecfr.gov/current/title-45/section-164.316), counted from the day it was written or was last in effect, whichever is later. If your auditor counts the reports as part of that, copy them to a place that lasts.
 
