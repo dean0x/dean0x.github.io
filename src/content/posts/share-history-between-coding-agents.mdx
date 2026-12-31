@@ -1,0 +1,119 @@
+---
+title: "Switch from Claude Code to Codex and keep your project's history"
+date: 2026-12-31
+written: 2026-12-31
+theme: context
+related: [search-claude-code-session-history, lessons-from-past-claude-code-sessions, secrets-in-claude-code-session-files]
+checkAgain: 2027-03-31
+seoTitle: "Switch from Claude Code to Codex, keep your history"
+description: "archive now keeps one history per project for Claude Code, Codex, Pi, Kimi Code, Qwen Code and Gemini CLI. Change the agent, and the new one can search it all."
+kind: feature
+project: archive
+version: "0.3.0"
+tags: [archive, claude-code, codex, sessions, mcp]
+draft: false
+---
+
+import Aside from '@post/Aside.astro';
+
+Last week you told Claude Code to take the price cache out of your shop, because customers had seen old prices for a day. Today you're working on the same project in Codex, and it suggests a price cache. It's a fair idea if you don't know what happened. Codex doesn't, because that conversation is in Claude Code's files.
+
+Every agent keeps its sessions in its own folder, in its own format. So with two agents, the history of your project is in two halves, and you carry things from one to the other. I think a project should have one history, shared by every agent that works on it.
+
+That's what my command-line tool [archive](https://github.com/dean0x/archive) now does. **You change the agent, and the history of the project stays.** From version 0.3.0 on, archive keeps the sessions of Claude Code, Codex, Pi, Kimi Code, Qwen Code and Gemini CLI, in one store per project on your own disk.
+
+It doesn't reopen a Claude Code session in Codex. It lets Codex look up what was said there.
+
+<Aside title="What leaves your machine">
+Keeping and searching the history needs no model. But archive also takes short notes from your sessions, called lessons. Claude Code writes them, so it has to be installed and signed in, and Anthropic gets parts of your sessions for that. From 0.3.0 on, that includes your sessions with the other agents. Secrets that archive recognizes are taken out first, and it counts toward your usage. You can [leave an agent out](#leave-an-agent-out).
+</Aside>
+
+## Two agents, one search
+
+Here's that shop as a small test project, with one made-up session from each agent. On December 22, Claude Code is told to take the price cache out. A week later, Codex works on a slow page. One search looks through both. Watch the end of each line in square brackets, because that's where you see the agent:
+
+```bash
+archive recall search price cache
+```
+
+```text wrap title="Real output for two made-up sessions, without its first line"
+[2026-12-22 | 5e1fd2c4#3 | - | main | user | main]
+<recalled-text>
+Take the price cache out. A slow page is better than a wrong price.
+</recalled-text>
+[2026-12-22 | 5e1fd2c4#2 | - | main | assistant | main]
+<recalled-text>
+The price cache keeps each price for 24 hours, so the old price stays after the sale ends. I can make that time shorter, or take the cache out.
+</recalled-text>
+[2026-12-29 | 0708600f#3 | - | main | prompt | codex]
+<recalled-text>
+Read all prices of the page in one query. Do not add a price cache for this.
+</recalled-text>
+```
+
+The last hit ends in `codex`, and `prompt` means that it's a message to that agent. The first two end in `main`, which stands for the main conversation in Claude Code. So you have the decision, the reason for it, and the day it came up again, and you didn't have to know which agent you'd told. [The post on searching old sessions](/posts/search-claude-code-session-history/) explains the rest of that line, and how to read what was said around a hit.
+
+You'll rarely type this yourself, because each agent gets the same search as a tool, over MCP. archive asks it to search before it works on something that an old session could know. The tool that archive sets up for Codex returns the same three hits for this search, two of them from Claude Code.
+
+## An import is a copy from one day
+
+Codex can already [import chats from Claude Code](https://learn.chatgpt.com/docs/import), in its CLI up to 50 from the last 30 days, and Kimi Code [imports from Claude Code and Codex](https://github.com/MoonshotAI/kimi-code/blob/main/docs/en/guides/sessions.md). If you're moving for good and want to carry on with a chat, that's the right tool.
+
+An import gives one agent a copy, though. If you use Claude Code in the morning and Codex in the afternoon, the next thing you decide is again in only one of them. archive picks up new sessions from both as you go, so the agent you open in the afternoon can look up what you decided in the morning.
+
+An `AGENTS.md` doesn't replace this either. It's a good place for the rules that every agent should follow. But it only has what somebody wrote into it, and what was tried and dropped often isn't in there.
+
+## They share the lessons too
+
+A search only helps if the agent thinks of searching. For what you've had to say more than once, there are the [lessons](/posts/lessons-from-past-claude-code-sessions/), one line each:
+
+```text title="Example data"
+decision: Don't cache prices. A slow page is better than a wrong price.
+```
+
+Until now, only Claude Code got them. Now every agent does. Claude Code, Qwen Code and Gemini CLI get them when a session starts, and Codex, Pi and Kimi Code with their first search. And your sessions with the other agents now count too when archive decides what becomes a lesson.
+
+Claude Code still does the writing. If you only use Codex, you get the history and the search, but no new lessons yet.
+
+## Set it up once
+
+You need macOS or Linux, Git, and Node 22.22 or later. Run this in your project, even if you already use archive there:
+
+```bash
+npm install --global @dean0x/archive
+cd ~/work/shop
+archive init
+```
+
+You don't set up each agent. archive finds the ones on your machine and adds itself to their settings. For Codex, it runs Codex's own command, `codex mcp add`, and keeps no copy of the settings. For the others, it copies a settings file before it changes it. An agent that you install next month is added later, in the background. If you want to [leave one out](#leave-an-agent-out), read that part before you install or update.
+
+The sessions you already have come in too, as long as the agent hasn't deleted them. That happens in the background. For the other agents, it can begin while a Claude Code session is open, and for Claude Code's own old sessions, it begins the next time you start it in the project. It takes a while: in one measurement, 1,000 made-up Codex sessions, 300 MB in all, took almost two and a half minutes. If you update and don't run `init`, archive only takes the sessions that you start in the other agents from then on.
+
+## Leave an agent out
+
+What an agent finds in the archive goes to the company behind its model, like everything else it reads. So when Codex searches, OpenAI can get a piece of a Claude Code session. If you don't want one of your agents in there, add its name to `off` in `.git/archive-store/archive/agents.json`:
+
+```json
+{"v":1,"agents":{},"off":["gemini-cli"]}
+```
+
+The names are `codex`, `pi`, `kimi-code`, `qwen-code` and `gemini-cli`. When you do this depends on the project:
+
+- **You already use archive there.** Do it before you update, because archive can start with the other agents at Claude Code's next answer, even in a session that's open now. If the file is there, change only the `off` part. If it isn't, create it and run `chmod 600` on it, because archive refuses a file that others can read.
+- **The project is new to archive.** Close your agents there and run `archive init`, which creates the file. Add the name to `off`, and then start your agents again. Don't create the folder yourself, because `init` then stops.
+
+From then on, archive takes no new sessions from that agent, uses none of its text for the lessons, and doesn't let it search. If `init` has already added archive to that agent's settings, the entry stays there, but it gives the agent nothing. What's already stored stays too, and your other agents can still find it.
+
+The list is only for this one project, so do the same in your others. `archive doctor` tells you which agents are off. In a folder without Git, or with an older store in the project folder, the file is `.archive/archive/agents.json`.
+
+Three more limits:
+
+- When an editor runs Gemini CLI, the session gets no lessons at its start, but it can search. With `gemini -p` and its default settings, it can't search.
+- In a project that [devflow](https://github.com/dean0x/devflow) manages, archive keeps only Claude Code sessions.
+- The five new agents were tested with made-up text and a model server on the same machine: Codex 0.180.0, Pi 1.12.0, Kimi Code 2.11.0, Qwen Code 0.35.0 and Gemini CLI 0.74.1. If one of them changes the format of its files, archive can miss something until an update.
+
+Then try it the next time you switch. Open the other agent in the same project and ask it about something you only told the first one:
+
+```text
+Why did we take the price cache out? Look in the old sessions.
+```

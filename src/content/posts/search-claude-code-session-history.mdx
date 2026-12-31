@@ -2,9 +2,9 @@
 title: "Search your old Claude Code sessions, or let Claude do it"
 date: 2026-12-18
 written: 2026-12-24
-updated: 2026-12-29
+updated: 2026-12-31
 theme: context
-related: [claude-code-compact-vs-clear, devflow-decisions-and-pitfalls, lessons-from-past-claude-code-sessions]
+related: [share-history-between-coding-agents, claude-code-compact-vs-clear, lessons-from-past-claude-code-sessions]
 checkAgain: 2027-03-24
 seoTitle: "Search your Claude Code session history"
 description: "archive keeps a searchable copy of your Claude Code sessions on your own machine, with the secrets it finds taken out. You can search it, and so can Claude."
@@ -28,6 +28,8 @@ archive init
 ```
 
 From then on, every session in that project goes into a store on your own disk. At the next start of Claude Code there, archive also begins to pick up the earlier sessions that are still around. What Claude Code has already deleted is gone, so don't wait too long with `init`.
+
+Do you use Codex or Gemini CLI in the same project? From version 0.3.0 on, archive keeps those sessions too, and [one search finds the work of all your agents](/posts/share-history-between-coding-agents/).
 
 `init` also starts a small background job that takes notes from your sessions. It sends parts of them to the model, and [that counts toward your usage](#the-part-that-uses-tokens).
 
