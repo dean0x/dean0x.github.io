@@ -2,6 +2,7 @@
 title: "Your command-line tool starts slowly. Find the part that really takes the time"
 date: 2026-12-30
 written: 2026-12-31
+updated: 2027-01-01
 related: [skim-codex-cursor-copilot, the-connect-timeout-that-started-after-the-connection, skim-token-budget-cap-what-a-read-costs]
 seoTitle: "Find what makes a command-line tool slow to start"
 description: "A small read took 40 ms and now takes 9. How to find a slow start in your own command-line tool, why the first suspect was wrong, and how to build a finished table into the program."
@@ -27,7 +28,7 @@ hyperfine --warmup 5 'skim src/main.rs'
 hyperfine --warmup 5 --env 'SKIM_DISABLE_ANALYTICS=1' 'skim src/main.rs'
 ```
 
-The times of a read in this post don't come from hyperfine but from a small script: the median of 60 runs each on one Mac, with a file of 10 KB. The script starts the native program directly. If you install skim with npm, the `skim` command starts a small Node script first, and that adds about 33 ms to every run.
+The times of a read in this post don't come from hyperfine but from a small script: the median of 60 runs each on one Mac, with a file of 10 KB. The script starts the native program directly. After an install with npm, the `skim` command starts a small Node script first, and that adds about 33 ms to every run. The end of this post says how you get rid of it.
 
 With the statistics, the read took about 40 ms, and without them between 4 and 5. So about 35 ms went into something that the agent never sees.
 
@@ -115,6 +116,6 @@ Every command for which skim counts tokens ends about 30 ms sooner. Commands tha
 $ npm install -g rskim
 ```
 
-With Rust 1.89 or later, `cargo install rskim` gives you the native program without the Node script. If you've set skim up for your agent, run `skim init` again after the upgrade, with the same options as the first time.
+From version 3.21.0, `skim init` puts the native program in the place of the Node script. That needs a global npm install on macOS or Linux, an npm folder that you can write to, and at least one agent that it sets up, and it doesn't happen with `--project`. npm brings the script back with every update, so run `skim init` again after each one, with the same options as the first time. With Rust 1.89 or later, `cargo install rskim` gives you the native program without a script.
 
 And your own tool, the one that your agent calls again and again? Time its smallest job twice, once as it is and once without the part you suspect. If the second run is much faster, don't rewrite that part yet. Time the steps inside it first, because the slow one can be the step that only gets things ready.

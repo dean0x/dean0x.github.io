@@ -1,0 +1,168 @@
+---
+title: "Does your agent's code search find the right file? Ask it 25 questions"
+date: 2027-01-01
+written: 2027-01-01
+theme: context
+related: [where-is-the-code-that-does-this, claude-code-grep-vs-lsp, claude-code-large-codebase]
+seoTitle: "How to test code search for a coding agent"
+description: "How to build a small test for the search your coding agent uses: questions whose answer you know, a short Python script, and the traps that make a bad search look good."
+kind: guide
+project: skim
+version: "3.21.0"
+tags: [skim, code-search, testing, coding-agents]
+draft: false
+---
+
+A coding agent asks your repo a question and gets ten files back. It reads the first two or three and works with what's in there. If the right file is missing, nothing says so, because a list of wrong files looks just like a list of right ones. So the agent changes the wrong place, or it writes a function that you already have.
+
+You can find out how often that happens. You need some questions about your repo, the right answers, written down before you search, and a few lines of Python that compare the two. I'll show you the test, and the traps we met with my own search. That search got better, and in a large project it still misses more often than it hits.
+
+## Ten files, and the right one at place 33
+
+I build [skim](https://github.com/dean0x/skim), a command-line tool that agents use to find and read code. You can give its search a whole question, and in five projects, it named the right function for about half of our questions. Then we tried eight questions on Django, which has thousands of files, and it didn't get a single one.
+
+One of them was "where does it check that a password is too short". Look at the second file in the answer:
+
+```console title="skim 3.20.0, Django at e93b008b, only the file names"
+$ skim search "where does it check that a password is too short"
+django/contrib/admin/utils.py
+django/contrib/admin/static/admin/js/vendor/jquery/jquery.js
+tests/auth_tests/test_management.py
+[...]
+```
+
+That's jQuery, a JavaScript library that Django brings along, and it has nothing to do with the length of a password. The right file, `password_validation.py`, was at place 33, and skim lists ten.
+
+The reason was in the small words and in one capital letter. Files with every word exactly as typed came first, and jQuery is so long that it has them all somewhere, even "where" and "does". The right file has neither of these two, and it only has "Check" with a capital C. In a large project, enough files have all the words by chance to fill all ten places.
+
+I don't care how many results a search gives me, just that they're the right ones. Correctness is the most important part.
+
+## A question, and the answer you wrote down first
+
+To check that, you have to know the right place before you search. So each test question comes with its answer, in a file that you call `questions.toml`:
+
+```toml title="questions.toml"
+[[question]]
+ask = "where does it check that a password is too short"
+place = [
+  { path = "django/contrib/auth/password_validation.py", name = "MinimumLengthValidator" },
+]
+```
+
+Keep this file in a folder outside the repo, or the search finds your answers in it. In a try with seven questions on Django, the old search got four right with the file in the repo, and none with the file outside.
+
+Twenty-five questions are enough for a start, and an agent can write them, if it gets these rules:
+
+1. **Start with the code.** Pick something that the program does, find the place, and only then write the question.
+2. **Ask like somebody who doesn't know the code.** If the function is called `clear_expired`, don't write "clear expired". Write "where are old sessions deleted".
+3. **Never try a question on the search.** Whoever sees the results starts to write questions that work.
+4. **Let a second agent look for the answer too.** Often there's more than one right place. In our set of 120 questions, the second agent added one to 23 of them.
+
+Then decide what "right" means. We only count an answer if it names the right function, or the right section of a document, because a file can have a thousand lines.
+
+If your agent searches with grep, ask the agent and not grep, because grep would look for the whole sentence, and nobody wrote that into the code. For each question, open a new session in the repo, ask for the path and the name of the function, and compare them with your answer.
+
+If your search takes a whole question, this script looks for a line that has both the path and the name. It needs Python 3.11 or later:
+
+```python title="check_search.py"
+import re
+import shlex
+import subprocess
+import sys
+import tomllib
+
+tool = shlex.split(sys.argv[1])
+with open("questions.toml", "rb") as file:
+    questions = tomllib.load(file)["question"]
+
+
+def names(line, place):
+    rest = line.replace(place["path"], "")
+    return rest != line and re.search(rf"\b{re.escape(place['name'])}\b", rest)
+
+
+for question in questions:
+    run = subprocess.run([*tool, question["ask"]], capture_output=True, text=True, timeout=60)
+    if run.returncode > 1:
+        sys.exit(run.stderr)
+    lines = run.stdout.splitlines()
+    right = any(names(line, place) for line in lines for place in question["place"])
+    print("right" if right else "-----", question["ask"])
+```
+
+Save it next to `questions.toml` and start it there, with the command of your search in quotes, up to the place where the question goes. With skim, `--root` names the repo:
+
+```console title="skim 3.21.0, seven questions on Django, cut at [...]"
+$ python3 check_search.py "skim search --root ../django" > before.txt
+$ cat before.txt
+right where does it check that a password is too short
+----- how does it choose the language of the page
+[...]
+```
+
+Count the lines that start with `right`. After you've changed the search or its settings, run the script again, and `diff` shows you each question that was won or lost:
+
+```console
+$ python3 check_search.py "skim search --root ../django" > after.txt
+$ diff before.txt after.txt
+```
+
+## Four ways to fool yourself
+
+It's easy to get a nice number that means nothing. We met four ways:
+
+**The projects are too small.** Ours were, and we only noticed when we tried Django. Take a repo of the size that your agent really works in.
+
+**You test with the questions you've practiced on.** While you repair a search, you change it until the failed questions pass. After that, they only prove that you've repaired those. So we kept other sets away from the work, two of them about large projects. Then we changed how skim sorts its results (more on that below), and this is what it did:
+
+| Questions | Right answers, old search | Right answers, new search |
+|---|---:|---:|
+| 132 that we practiced on, five projects | 67 | 86 |
+| 135 kept away from the work, three projects (run before the last small change) | 60 | 83 |
+| 120 kept away from the work, three large projects | 14 | 29 |
+| 60 kept away from the work, three other large projects | 3 | 9 |
+
+The second row shows that the change also helps with questions we hadn't practiced on. The last two show how much is left in large projects. Size is a likelier reason for that than practice, because the second row is almost as good as the first. With only the first row, I'd believe that the search gets two out of three.
+
+So put a third of your questions away until you're done, and use them once. As soon as you've read which ones failed, they belong to the first row. That's why there's a set of 60: we made one last small change, and it needed new questions. A third of 25 is only eight, so write more if you want to prove a small step.
+
+**You only compare the totals.** From 14 to 29 sounds like 15 more right answers. In fact it was 16 more and one that got lost. For an agent that relied on it, that one is a step back, so count both. A small difference can also be luck, so write down before the run what you'd accept. For our 120, that was at least five new ones if none got lost, and at least seven if one did.
+
+**You follow the wrong number.** We also measure what share of the listed files has to do with the question. It went down in small projects, from 71% to 66%, although no right answer was lost there. If that share had been our goal, we'd have thrown away the better search. For me the right answer comes first, but the agent reads more, and that's the price: for the 120 new questions, the typical answer grew from about 5,200 to 6,100 characters.
+
+## What we changed, and what still fails
+
+The jQuery mistake came from the order of the files, so that's what we changed. skim now has two orders and takes one file from each in turn. The first is the old one. In the second, source code comes before tests and docs, capital letters and common words don't count, a rare word weighs more, and bundled libraries like jQuery go to the end. Here's the same question on Django, with the number of lines that have each word. Look at the last `def`:
+
+```console title="skim 3.21.0, Django at e93b008b, cut at each [...]"
+$ skim search "where does it check that a password is too short"
+[...]
+django/contrib/admin/utils.py  check=1 password=3 too=1 short=4
+[...]
+django/contrib/auth/password_validation.py  check=2 password=74 too=11 short=3
+def django/contrib/auth/password_validation.py:25-45: get_password_validators
+def django/contrib/auth/password_validation.py:106-137: MinimumLengthValidator, doc: password
+[...]
+```
+
+`MinimumLengthValidator` is the class that checks the length, and `doc:` means that "password" is in its docstring. Its file went from place 33 to place 2.
+
+Of the eight Django questions, two now get a right answer. And 29 of 120 is still not good, and 9 of 60 is worse. In these two sets, about four out of five questions get no right answer from the first search. Some of them would need a synonym, as this one does on Django: "how does it rename an uploaded file when the name is taken". The function is called `get_available_name`. Nobody wrote "rename" or "taken" there, and skim compares words, not meaning.
+
+An agent does know that a taken name isn't available. So tell it, in your `CLAUDE.md` or `AGENTS.md`, what to do after a miss:
+
+```md title="CLAUDE.md"
+If a code search doesn't show the place you need, don't conclude that it doesn't exist.
+Search again with two or three words that a programmer would use in the code.
+```
+
+## Start with five questions
+
+To try the new search, install skim and let it set up your agents. If you already have it, run both lines again, the second one with the same options as the first time:
+
+```console
+$ npm install -g rskim
+$ skim init
+```
+
+Then write your first five questions, about code that you know well, and ask them with whatever your agent uses today. Five can't prove that a search is good. But each one that misses is a function that your agent could have written a second time.

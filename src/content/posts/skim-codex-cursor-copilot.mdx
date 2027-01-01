@@ -2,6 +2,7 @@
 title: "Reduce token usage in Codex, Cursor and Copilot, and count what you saved"
 date: 2026-12-28
 written: 2026-12-29
+updated: 2027-01-01
 theme: context
 related: [skim-command-output-tests-builds-lint, claude-code-large-codebase, skim-search-definition-first]
 checkAgain: 2027-01-29
@@ -91,26 +92,31 @@ Now the agent knows what to do. Whether it does it, you can count.
 
 ## What `skim stats` counts
 
-When skim shows a file or runs a command, it notes the tokens before and after. Here are the counts after ten example commands on skim's repo: five files, two Git commands, two searches and one single function. The line to look at is "Tokens saved":
+When skim shows a file or runs a command, it notes the tokens before and after. Here are the counts after eleven example commands on skim's repo: five files, the first 200 lines of one of them (it has 1,068), two Git commands, two searches and one single function. Look at the two numbers for the file reads:
 
-```console title="Example commands, the first part of the output"
+```console title="skim 3.21.0, example commands, cut at each […]"
 $ skim stats
-…
-  Invocations:  7
-  Raw tokens:   26,140
-  Tokens saved: 15,781
+[…]
+  Tokens that skim did not send, compared with:
 
-  [██████████████████████████████░░░░░░░░░░░░░░░░░░░░]   60.4%
-…
+  SOURCE                  RUNS     THE FULL TEXT    THE TEXT THE AGENT WOULD GET
+  Commands                   2                 0                               0
+  Views after a run          0                 -                               -
+  File reads                 6            23,170                          15,774
+[…]
 ```
 
-Seven and not ten, because skim doesn't count searches or reads of a single function.
+Eight and not eleven, because skim doesn't count searches or reads of a single function. The two Git commands were short already, so skim saved nothing there. The line in the middle is for Claude Code, where a hook of skim can shorten the output of a command after the run.
 
-For a file, "raw" is the whole file. So the number is the most you can have saved: if your agent would've read only 200 lines, it was less. If it opened the whole file right after, you saved nothing, and skim can't see that.
+The first number, 23,170, compares with the whole file, also for the read of 200 lines. But whoever asks for 200 lines wouldn't have got the other 868 anyway. The second one, 15,774, compares with the text that your agent would've got, as far as skim knows, so that read adds nothing to it. For Codex, Cursor and Copilot, skim knows no limit on a long output and counts all of it. If you want to know whether skim is worth it for you, take the second one.
 
-For a failed `pytest` run, the count is a little low instead, because skim asks pytest for short error reports and compares with those.
+In Claude Code, the two can be even further apart. It gives the agent only a preview of a shell output above 30,000 characters, and two of the five files are longer than that. With the same commands there, the second number was -2,707: skim sent more than the agent would've got. That's because the preview has up to 2,000 characters, while skim's view lists the functions of the whole file. The size of the preview is an estimate. And Claude Code's own tool for reading files has another limit, so the number says nothing about reads with that tool.
 
-Further down, there are dollar amounts. They're the saved tokens at four fixed prices, from $1 to $15 per million, and not your bill. The tokens are an estimate too, counted the way GPT-4 splits text, whichever model you use.
+If your agent opened the whole file right after, you saved nothing, and skim can't see that.
+
+For a failed `pytest` run, the count is a little low, because skim asks pytest for short error reports and compares with those.
+
+Counts from before version 3.21.0 have only the first number, in a separate table. Further down, each line with runs has four dollar amounts: the second number at fixed prices from $1 to $15 per million tokens. They're not your bill. The tokens are an estimate too, counted the way GPT-4 splits text, whichever model you use.
 
 All of this stays on your computer, in one file with the commands, the project folder and the counts. Rows older than 90 days are deleted.
 
@@ -147,4 +153,4 @@ $ skim init --uninstall
 
 For a guide that you put into a project, run the last one there with `--project`. It finds the guide of every agent in that project.
 
-After a week, the second line tells you how often your agent took the short view, and how many tokens of those thousand-line files it left out.
+After a week, `skim stats` tells you how often skim ran, and how many tokens of those thousand-line files it left out.

@@ -2,7 +2,7 @@
 title: "Search for a name and get the definition first"
 date: 2026-11-13
 written: 2026-12-24
-updated: 2026-12-29
+updated: 2027-01-01
 theme: context
 related: [where-is-the-code-that-does-this, skim-symbol-read-one-declaration, claude-code-grep-vs-lsp]
 description: "skim search puts the definition first, then the calls. Don't know the name? A few words and a token limit get you the whole functions that fit, and a count of the rest."
@@ -70,24 +70,23 @@ With a plain list, an agent could read the wrong one of the two and not notice. 
 
 ## When you don't know the name
 
-Put a few words in quotes, and skim lists the files that have all of them, in upper or lower case. If fewer than three do, files with only some of the words follow. Words like "the" or "where" don't count, as long as two others are left. So it can also be a whole question, and [another post](/posts/where-is-the-code-that-does-this/) goes from such a question to the code.
+Put a few words in quotes, and skim lists the files that have them, in upper or lower case. A file that has them all doesn't always come first, because skim mixes in a second order, where rare words count more and source code comes before tests and docs. Words like "the" or "where" don't count, as long as two others are left. So it can also be a whole question, and [another post](/posts/where-is-the-code-that-does-this/) goes from such a question to the code.
 
 A function can have a name that says little and a comment that says what it does. So skim also reads the comment directly above a definition, and in Python the docstring. Here, neither word is in the name of the function:
 
-```console title="skim 3.19.0, the third file, cuts marked with [...]"
+```console title="skim 3.21.0, the second file, cuts marked with [...]"
 $ skim search "secret header" --limit 3
 [...]
-crates/mds-core/src/data/wire.rs  secret=37 header=32
-def crates/mds-core/src/data/wire.rs:237-249: to_canonical_json, doc: secret, header
-crates/mds-core/src/data/wire.rs:228: [top] /// `{"name", "value"}`. A secret header is `{"name", "secret", "prefix"}`: [...]
+crates/mds-core/src/data/step.rs  secret=34 header=99
+def crates/mds-core/src/data/step.rs:619-645: check_entry_module_rules, doc: secret, header
 [...]
 ```
 
 The words after `doc:` are in the comment and not in the name. skim doesn't check whether a comment is true, so your agent should read the code before it relies on that.
 
-Often you won't get the right function. In a test with 135 questions about three repos, the first search named a right definition for 60 of them, and for the other 75 it didn't. If the answer doesn't fit, try other words.
+Often you won't get the right function. In a test with 120 questions about three large projects, the first search named a right place for only 29 of them. If the answer doesn't fit, try other words.
 
-Pick words that are in the code or its comments, because skim compares text and not meaning. In this repo, `"lock file changes"` doesn't find `lock.rs`: the file says "differ", and never "changes".
+Pick words that are in the code or its comments, because skim compares text and not meaning. In this repo, `"lock file changes"` doesn't show `lock.rs` among the first ten files, because the file says "differ" and never "changes".
 
 A word also matches inside a longer one, so "lock" brings you "clock" too. `-w` takes whole words only, but then upper and lower case matter, and so does each "the".
 
