@@ -2,7 +2,7 @@
 title: "I wrote a runtime for Markdown that keeps the facts in your pages up to date"
 date: 2026-12-30
 written: 2026-12-30
-updated: 2026-12-30
+updated: 2027-01-01
 theme: prompts-as-code
 related: [mds-fetch-data-into-a-prompt, prompt-conditional-logic-dates-and-limits, mds-open-knowledge-format-pages]
 checkAgain: 2027-03-30
@@ -143,7 +143,7 @@ npx @mdscript/mds start ./notes --autostart
 
 Now it runs without a window, and if it's killed, the system starts it again. It also starts when you sign in, so after a power cut, the pages stay as they were until then. `npx @mdscript/mds stop ./notes` ends it and turns that off. Without `--autostart`, it runs until you stop it or close the window.
 
-For a script, there's a stricter way than `cat`. `npx @mdscript/mds read ./notes/oncall.md` asks the engine for the page, and if no engine runs for the folder, it prints no page and ends with exit code 6.
+For a script, there's a stricter way than `cat`. `npx @mdscript/mds read ./notes/oncall.md` asks the engine for the page, and if no engine runs for the folder, it prints no page and ends with exit code 6. From version 0.16.0, a Python or Node.js program doesn't need the command: [it reads the page with one call](/posts/read-live-markdown-from-python-node-and-mcp/), and an agent can ask for it through MCP while the engine runs.
 
 ## Before it asks the web, it asks you
 
@@ -167,7 +167,7 @@ In CI or in a container, there's no person to ask. With `--allow-net endoflife.d
 Three things help you decide if an address is a good source:
 
 - **Its answer can be a little old.** The template sets how long a value counts, with `cache: 1h` for example. On a live page, it's ten minutes without that line.
-- **It has to work without a key.** A live page only sends `GET` and `HEAD` requests, and it can't use a secret. For an API with a token, [fetch the data when you build the prompt](/posts/mds-fetch-data-into-a-prompt/).
+- **It can ask for a key, but it only gets `GET` and `HEAD` requests.** From version 0.16.0, [you set the key once in a terminal](/posts/read-live-markdown-from-python-node-and-mcp/#when-the-rota-is-behind-a-login). If the address needs another kind of request, [fetch the data when you build the prompt](/posts/mds-fetch-data-into-a-prompt/).
 - **Its words reach the model.** Markdown Script puts a value on one safe line, but it doesn't check what the words say. Take addresses that you'd trust in a prompt.
 
 ## Start with the page that names a person
