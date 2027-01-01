@@ -62,15 +62,32 @@ test('the real posts and releases build, drafts too, each link has a target, and
   checkSharing(join(copy, 'dist-drafts'));
 });
 
-test('on a server that acts like GitHub Pages, each page, each file and each address from before the move works', async () => {
+test('on a server that acts like GitHub Pages, each page, each file and each address from before the move works', async (t) => {
+  const alias = join(copy, 'dist-drafts', 'blog-sitemap.xml');
+  const original = existsSync(alias) ? readFileSync(alias) : undefined;
   const server = spawn(process.execPath, [join(root, 'tools/serve.mjs'), join(copy, 'dist-drafts'), '0'], { stdio: ['ignore', 'pipe', 'inherit'] });
   try {
     const [line] = (await once(server.stdout, 'data', { signal: AbortSignal.timeout(10_000) })) as [Buffer];
-    const { opened, problems } = await checkAddresses(new URL(line.toString('utf8').trim()).origin);
+    const host = new URL(line.toString('utf8').trim()).origin;
+    const { opened, problems } = await checkAddresses(host);
     assert.deepEqual(problems, []);
     assert.ok(opened > 400, `only ${opened} addresses opened`);
+
+    await t.test('the address check reports a missing second sitemap', async () => {
+      rmSync(alias, { force: true });
+      const { problems } = await checkAddresses(host);
+      assert.deepEqual(problems, [`${site.base}/blog-sitemap.xml answers 404 (sitemap)`]);
+    });
+
+    await t.test('the address check reports different sitemap bytes', async () => {
+      writeFileSync(alias, '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"/>\n');
+      const { problems } = await checkAddresses(host);
+      assert.deepEqual(problems, [`${site.base}/blog-sitemap.xml is not the same as ${site.base}/sitemap.xml`]);
+    });
   } finally {
     server.kill();
+    if (original) writeFileSync(alias, original);
+    else rmSync(alias, { force: true });
   }
 });
 
@@ -108,6 +125,28 @@ test('drafts stay out of the public build, in every file', () => {
       assert.ok(!readFileSync(join(copy, 'dist', file), 'utf8').includes(id), `${file} names the draft ${id}`);
     }
   }
+});
+
+test('the public build writes the same sitemap at both addresses', () => {
+  const second = join(copy, 'dist/blog-sitemap.xml');
+  assert.ok(existsSync(second), 'The public build has no blog-sitemap.xml');
+  const a = readFileSync(join(copy, 'dist/sitemap.xml'), 'latin1');
+  const b = readFileSync(second, 'latin1');
+  assert.ok(a === b, 'The two public sitemap files differ');
+});
+
+test('robots.txt lists both sitemap addresses in order', () => {
+  const robots = readFileSync(join(copy, 'dist/robots.txt'), 'utf8');
+  assert.deepEqual(robots.split('\n').filter((line) => line.startsWith('Sitemap:')), [
+    `Sitemap: ${site.origin}${site.base}/sitemap.xml`,
+    `Sitemap: ${site.origin}${site.base}/blog-sitemap.xml`,
+  ]);
+});
+
+test('the home page has the sitemap link in its head', () => {
+  const home = readFileSync(join(copy, 'dist/index.html'), 'utf8');
+  assert.ok(home.slice(0, home.indexOf('</head>')).includes(`<link rel="sitemap" type="application/xml" href="${site.base}/sitemap.xml">`),
+    'The home page head has no sitemap link');
 });
 
 test('the home page and indexes list only themes with public posts', () => {
@@ -165,7 +204,7 @@ test('a post links to its theme and public related articles and keeps its full h
   assert.match(html, /Related articles<\/h2>[\s\S]*?<a[^>]* href="[^"]*\/posts\/old-release\/"/);
 });
 
-test('a drafts build links to draft themes and related articles, but does not put them in the sitemap', () => {
+test('a drafts build links to draft themes and related articles, but does not put them in either sitemap file', () => {
   const { status, output } = build('--mode', 'drafts', '--outDir', 'dist-drafts');
   assert.equal(status, 0, output.slice(-2000));
   const read = (file: string) => readFileSync(join(copy, 'dist-drafts', file), 'utf8');
@@ -173,8 +212,18 @@ test('a drafts build links to draft themes and related articles, but does not pu
   assert.match(read('themes/safety/index.html'), /<meta name="robots" content="noindex">/);
   const html = read('posts/public-post/index.html');
   assert.match(html, /Related articles<\/h2>[\s\S]*?\/posts\/secret-draft\/[\s\S]*?\/posts\/old-release\//);
-  assert.ok(!read('sitemap.xml').includes('/themes/safety/'));
-  assert.ok(!read('sitemap.xml').includes('/posts/secret-draft/'));
+  for (const file of ['sitemap.xml', 'blog-sitemap.xml']) {
+    assert.ok(existsSync(join(copy, 'dist-drafts', file)), `The drafts build has no ${file}`);
+    const sitemap = read(file);
+    assert.ok(!sitemap.includes('/themes/safety/'), `${file} names the draft theme`);
+    assert.ok(!sitemap.includes('/posts/secret-draft/'), `${file} names the draft post`);
+  }
+});
+
+test('a noindex page has the sitemap link in its head', () => {
+  const html = readFileSync(join(copy, 'dist-drafts/themes/safety/index.html'), 'utf8');
+  assert.ok(html.slice(0, html.indexOf('</head>')).includes(`<link rel="sitemap" type="application/xml" href="${site.base}/sitemap.xml">`),
+    'The noindex page head has no sitemap link');
 });
 
 test('a post about an old release gives the reader both dates, and gives machines only the true one', () => {

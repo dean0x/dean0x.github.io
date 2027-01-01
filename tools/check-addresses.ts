@@ -1,6 +1,7 @@
 /**
  * Opens each address of a site that is online, and finds the ones that do not work: the pages of the sitemap,
  * each file that a page loads or links to, and each old address in `src/old-addresses.json`.
+ * Both sitemap addresses must answer 200 and return the same bytes.
  * Usage: node tools/check-addresses.ts <address of the host>, for example http://127.0.0.1:4321
  */
 import { readFileSync } from 'node:fs';
@@ -48,8 +49,14 @@ export const checkAddresses = async (host: string): Promise<{ readonly opened: n
     return status === 200 ? [] : [`${address} answers ${status} (${from})`];
   };
 
-  const sitemap = (await open(`${site.base}/sitemap.xml`)).body.toString('utf8');
-  const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, address = '']) => address);
+  const sitemapPath = `${site.base}/sitemap.xml`;
+  const secondSitemapPath = `${site.base}/blog-sitemap.xml`;
+  const ofSitemaps = (await Promise.all([sitemapPath, secondSitemapPath].map((address) => problemOf(address, 'sitemap')))).flat();
+  const sitemap = (await open(sitemapPath)).body;
+  if (ofSitemaps.length === 0 && !sitemap.equals((await open(secondSitemapPath)).body)) {
+    ofSitemaps.push(`${secondSitemapPath} is not the same as ${sitemapPath}`);
+  }
+  const listed = [...sitemap.toString('utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, address = '']) => address);
   const foreign = listed.filter((address) => !address.startsWith(`${site.origin}${site.base}/`)).map((address) => `the sitemap names ${address}`);
   const current = listed.map((address) => address.slice(site.origin.length));
 
@@ -81,7 +88,7 @@ export const checkAddresses = async (host: string): Promise<{ readonly opened: n
     return status === 404 && body.includes('There’s no page here.') ? [] : [`${address} does not show the 404 page of the site`];
   });
 
-  const problems = [...(current.length > 0 ? [] : ['the sitemap has no page']), ...foreign, ...[ofPages, ofParts, ofOldPages, ofOldFiles, unknown].flat(2)];
+  const problems = [...ofSitemaps, ...(current.length > 0 ? [] : ['the sitemap has no page']), ...foreign, ...[ofPages, ofParts, ofOldPages, ofOldFiles, unknown].flat(2)];
   return { opened: answers.size, problems };
 };
 
