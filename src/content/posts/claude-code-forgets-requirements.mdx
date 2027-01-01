@@ -1,0 +1,129 @@
+---
+title: "Say once what you want, and later Claude Code sessions start with it"
+date: 2027-01-01
+written: 2027-01-01
+updated: 2027-01-01
+theme: context
+related: [lessons-from-past-claude-code-sessions, share-history-between-coding-agents, search-claude-code-session-history]
+checkAgain: 2027-04-01
+seoTitle: "Claude Code forgets requirements? Say them once"
+description: "archive keeps what you want from your product. One clear sentence to Claude Code can be enough, a second look checks it, and one command shows you what it kept."
+kind: feature
+project: archive
+version: "0.4.0"
+tags: [archive, claude-code, memory, curation]
+draft: false
+---
+
+import Aside from '@post/Aside.astro';
+
+Claude Code is moving a color picker for you, and on the way you type: "The product must always work without an internet connection." It keeps to that, and the color picker is done. A week later, a new session builds the help page and loads the fonts from a server on the web.
+
+You were clear, and the first session did what you said. But the sentence was part of a task, and the task is over. Nothing had gone wrong, so you had nothing to correct and no reason to write the sentence down.
+
+You can tell Claude to remember such a sentence, or to add it to `CLAUDE.md`. For that, you have to notice in the middle of a color picker that this one should last. Claude Code's [auto memory](https://code.claude.com/docs/en/memory) may save it by itself, but Claude decides what's worth a note.
+
+My command-line tool [archive](https://github.com/dean0x/archive) goes through your sessions afterwards and looks for sentences like this. It puts them above its other notes, in the text that a new session starts with:
+
+```text title="Example data"
+The user wants: The product works without an internet connection.
+```
+
+To find them, it sends parts of your sessions to a model through your own Claude Code, and [that counts toward your usage](#set-it-up).
+
+## Does it outlive the task?
+
+Most of what you type to an agent is for the task at hand, and you wouldn't want all of that in a list. So the model gets one question for each sentence: when this task is finished, does the sentence still choose between two ways to build the product or to do the work? If it does, I call it a wish here. In archive's list, it stands under "What you want".
+
+| You type | What it is | A wish? |
+|---|---|---|
+| "The product must always work without an internet connection." | a demand that stays | yes |
+| "Every button needs a text label." | a request for all buttons, later ones too | yes |
+| "Leave the cover image out of this pull request." | an order for one run | no |
+| "Maybe we could add a sound to it." | a thought aloud | no |
+| "You can use four workers until tonight." | a permission for today | no |
+
+If you want a sentence to stay, say it that way, with "always", "every" or "from now on". These are the rules that the model gets, though, and it can still get a sentence wrong.
+
+## One sentence, then a second look
+
+For a correction, archive waits until [two sessions support it](/posts/lessons-from-past-claude-code-sessions/). With a wish, the second time may never come. The session that you told does what you want, and the next one doesn't know that there's anything to ask. So one clear message that you typed in Claude Code is enough.
+
+But if one message is enough, one misunderstanding would be too. That's why a new wish first waits for a second look. It's a separate call, at least half an hour later, that gets the note with your message next to it and has four questions:
+
+1. Did you say this, all of it?
+2. Does it still count when the task is over?
+3. Would a good agent do something else without it, and worse?
+4. Is it new, or does another note say the same?
+
+If all four get a yes, the note goes to your next sessions. If the text claims more than you said, this call can cut it down. It can also drop the note. And if it isn't sure, or gives no usable answer, the note waits, for up to 60 days, until you say it again or accept it yourself.
+
+All of this takes a while. The first call comes when about 24,000 characters of new text are waiting, or when your oldest new message is 12 hours old. So a session that you open right after this one won't have the wish yet. If it has to, ask Claude to add the sentence to `CLAUDE.md`.
+
+## See every note in plain words
+
+You don't have to guess what the model has made of your sentences. One command shows you the active notes and the waiting ones. Look at the last one, which no session has seen yet:
+
+```bash
+archive curation list
+```
+
+```text wrap title="Example data"
+What you want
+  7ad2  The product works without an internet connection.
+        You said it on 18 December 2026.
+Trap
+  03c9  Two migrations at the same time break the test database.
+        From 2 sessions, last on 27 December 2026.
+Waiting (not sent to sessions)
+  e41b  What you want: Every button has a text label.
+        You said it on 30 December 2026. Waits for the second look. Send it to sessions: archive curation accept e41b
+
+Remove a note: archive curation retire 7ad2     Details: archive curation show 7ad2
+```
+
+The four characters in front are the code of the note, and that's all you need to change something:
+
+| Command | What it does |
+|---|---|
+| `archive curation show 7ad2` | shows when the rule applies, the reason, and where it comes from |
+| `archive curation retire 7ad2` | takes the note out |
+| `archive curation accept e41b` | sends a waiting note to your sessions, without the second look, if there's a free place |
+| `archive curation list --removed` | shows what you or archive took out |
+| `archive curation restore 7ad2` | brings a removed note back |
+
+If two notes happen to have the same code, the command stops and shows you both. At most ten wishes are active at a time, and the next one waits for a free place.
+
+## When you change your mind
+
+A wish isn't for good. Say the product gets orders that somebody has to approve online. Then you type that too: "From now on, the product needs a connection, because orders are approved online."
+
+If the model sees that this goes against the old wish, the new one shows up under "Waiting", with `Replaces 7ad2` next to it. The old one stays until the second look agrees, or until you accept the new one. Then the two change places in one step. With `archive curation restore 7ad2` you change them back.
+
+A wish also leaves by itself if it hasn't been used for 90 days. Pin the ones that have to stay, with `archive curation pin 7ad2`. A pinned note isn't replaced by a new wish either, so unpin it first when you change your mind.
+
+## If something types for you
+
+The one message that's enough has to be yours, and archive can't always tell. A script or another agent that types into your Claude Code window looks like you. The model is told to leave out the orders in a message that says it's from somebody else, like "From the build coordinator: keep each export in one file." If the message doesn't say so, it can become a wish. So if something types for you, read the list more often.
+
+In your sessions with [Codex and the other agents](/posts/share-history-between-coding-agents/), nothing in the file proves that a person typed a message. A wish that comes only from those needs two sessions, or your `accept`. The finished notes do go to those agents too.
+
+## Set it up
+
+Do you use [devflow](https://github.com/dean0x/devflow)? Then look first if its archive is on in the project: `npx devflow-kit archive --status` tells you. The one in devflow 3.39.1 doesn't have these notes yet, so you have to wait there until devflow comes with archive 0.4.0. Until then, the new `archive` command can show you the notes of such a project, but if you try to change one, it stops with `UPGRADE_MANAGED`. Don't get around that with `archive init --stand-alone`, because devflow's copy can't read the notes after that.
+
+For a project without it, you need macOS or Linux, Node.js 22.22 or later, and a Claude Code that's signed in, version 2.1.286 or later. Run this in the project, which has to be in Git:
+
+```bash
+npm install --global @dean0x/archive
+cd ~/work/web
+archive init
+```
+
+If you already use archive 0.3 there, the first line is enough. In one of your next sessions, or when you change a note or run `archive init` again, archive then gives the notes a new format, and older versions can't read them after that. Commands that only show something, like `archive curation list`, leave the format alone.
+
+<Aside title="What it sends, and how often">
+archive sends your messages, Claude's last answer before each of them, the summaries and the notes it already has, after it has taken out the secrets that it recognizes. Earlier sessions and the ones with other agents are part of that. All of it goes where your Claude Code sends its requests: to Anthropic, unless you've set up another provider or a relay. There's no daily limit. What holds it back is the pace: at most one call in 30 minutes for each project. A piece of work whose calls keep failing is set aside, at the latest after the third one that used tokens. When your plan's limit is reached, archive waits. To stop the calls, you need `archive uninstall`, which also stops the archive.
+</Aside>
+
+After a day or two of work, run `archive curation list`. If your sentence about the internet connection is under "What you want", the next session that builds a page has it before it picks a font.
