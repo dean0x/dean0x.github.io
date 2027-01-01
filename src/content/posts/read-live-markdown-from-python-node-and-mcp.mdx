@@ -1,0 +1,155 @@
+---
+title: "Your script and your agent can read the same live Markdown page"
+date: 2027-01-01
+written: 2027-01-01
+theme: prompts-as-code
+related: [keep-markdown-files-up-to-date, mds-compile-prompts-from-javascript-and-python, mds-fetch-data-into-a-prompt]
+checkAgain: 2027-04-01
+seoTitle: "An MCP server for Markdown pages that stay up to date"
+description: "Read live Markdown pages from Python, Node.js or an agent through MCP. A page that has no answer says so, and one with old facts is marked as old."
+kind: feature
+project: mds
+version: "0.16.0"
+tags: [mdscript, markdown, mcp, python, nodejs, coding-agents]
+draft: false
+---
+
+import CodeGroup from '@post/CodeGroup.astro';
+
+Somewhere in your incident script, there's a constant with a name in it. It says who gets the call when something breaks, and it was right when somebody typed it. The team's page has the name too, and that's the one your agent reads. Then Ana hands over to Ben, somebody corrects the page, and the script still calls Ana.
+
+If the page were always up to date, the script could read it too, and you wouldn't need the constant. For that, I wrote [a runtime for Markdown](/posts/keep-markdown-files-up-to-date/). You start an engine on a folder, and it keeps the facts in your pages current, with no command that anybody has to remember. Until now, a program had to open the finished file or run a command. **From version 0.16.0, a Python, Node.js or Rust program gets the current page with one call, and an agent can ask for it through MCP**, the protocol that connects agents to tools.
+
+## The page that both will read
+
+The runtime is part of [Markdown Script](https://github.com/dean0x/markdown-script), my open-source compiler for Markdown templates. A live page has two parts: a source for the facts, and a template with the sentences around them. Here, the source is a small file in a folder `notes`:
+
+```json title="notes/_templates/rota.json"
+{ "name": "Ana", "phone": "ext. 204" }
+```
+
+The template has something that a constant in a script can't offer. Look at `ask:`, because support and operations don't do the same thing when something breaks:
+
+```text title="notes/_templates/escalate.mds"
+---
+ask:
+  team: [support, operations]
+data:
+  rota: ./rota.json
+---
+# Escalation for {{ask.team}}
+
+@if ask.team == "support":
+Call {{rota.name}} on {{rota.phone}}.
+@else:
+Open an incident, then call {{rota.name}} on {{rota.phone}}.
+@end
+```
+
+`escalate.mds` becomes the page `escalate.md`. It asks which team wants to know, and the text depends on the answer. The script knows its team, so it can send the answer along.
+
+## Your script reads it with one call
+
+Install the package with `pip install markdown-script` or `npm install @mdscript/mds`. The first call below reads the page once. The rest is for a program that keeps running and wants to hear about a change:
+
+<CodeGroup label="Read a page, then wait for its next version">
+
+```python title="Python"
+import markdown_script as m
+
+page = m.read("notes/escalate.md", team="operations")
+print(page.text)
+
+with m.Engine.open("notes") as engine:
+    first = engine.read("escalate.md", team="operations")
+    later = engine.wait("escalate.md", {"team": "operations"}, seen=first.version, timeout=60)
+    if later:
+        print(later.text)
+```
+
+```js title="Node.js"
+import { read, Engine } from '@mdscript/mds';
+
+const ask = { team: 'operations' };
+const page = await read('notes/escalate.md', { ask });
+console.log(page.text);
+
+const engine = await Engine.open('notes');
+const first = await engine.read('escalate.md', { ask });
+const later = await engine.wait('escalate.md', { ask, seen: first.version, timeoutMs: 60_000 });
+if (later) console.log(later.text);
+await engine.close();
+```
+
+</CodeGroup>
+
+With `seen`, you say which version you already have, and `wait` comes back when there's a newer one. In a test run, the text said "Open an incident, then call Ana on ext. 204." While `wait` was waiting, the name and the number in `rota.json` changed, and it came back with "call Ben on ext. 117". If nothing changes within the 60 seconds, you get `None` in Python and `null` in Node.js. Rust has the same calls in the crate `mds-runtime`. In Node.js, they need the package's native addon, and they don't work in the browser.
+
+Nobody ran `mds start` for this. If no engine runs for the folder, your program makes the page itself and leaves no page file behind. If one runs, the same call asks that engine. This matters when a fact comes from a web address, because without an engine, each `read` asks that address again. For many reads, open an `Engine` in your program, and for more than one reader, start one for the folder with `mds start`.
+
+### What the script gets when there's no answer
+
+A colleague may wonder about an old name, but a script just uses it. So **when a page has no text that you should use, the call raises an error**, and the error says who has to do something:
+
+| Error | What it means |
+|---|---|
+| `NoAnswerError` | There's no answer now. Read it again later. |
+| `NeedsValueError` | A question of the page, such as `team`, has no answer yet. The error has the question and its choices. |
+| `NeedsYesError` | A person has to do something first, for example allow a web address with `mds allow`. Your script can't do that for them. |
+
+A mistake in the template is an error too, with a code of its own. But always send the `team`: if you forget it while an engine runs for the folder, you can get the list of both answers, and no error.
+
+One case is left for you to decide. If a web address stops answering, a page that only reports a fact can still show its last text, and then `page.state` is `"old"` instead of `"now"`. For a phone number, that may be good enough. If it isn't, check the state before you use the text. The escalation page never shows an old value, because it has a question.
+
+## Your agent asks for it through MCP
+
+An agent that works in the folder can just open the file, and often that's enough. But a file can't ask back. `escalate.md` lists the answers for both teams, and the agent has to pick one. A page with two questions, or with one that takes free text, has no answer in its file at all. Through MCP, the agent sends its answers along and gets the finished text.
+
+For this, install the command `mds` with `npm install -g @mdscript/mds`, and keep an engine running for the folder, because the MCP server doesn't start one. Then add the server to Claude Code or Codex, with the full path of your folder:
+
+```bash
+mds start /path/to/notes --autostart
+claude mcp add mds -- mds mcp /path/to/notes
+codex mcp add mds -- mds mcp /path/to/notes
+```
+
+With `--autostart`, the engine also starts each time you sign in to the computer, until you run `mds stop` with the folder. The two `mcp add` lines are from the docs. Run the one for Claude Code in the project where the agent works, or add `--scope user` before `mds` to have it in all your projects.
+
+The agent now has two tools, and both can only read. `read_page` gets a page, and `wait_page` waits up to 50 seconds for a change. We tried the server with a page whose build number changes every ten seconds. Claude Code and Codex each gave the number that the source had at that moment. That was one run each, so it shows that the connection works, and not how often an agent thinks of using it.
+
+In another try, the page waited for a person to allow its web address. Both agents said that somebody has to start the folder again with that permission, and neither tried to do it. The server has no tool for it either.
+
+What a page says can come from a web address, and its words reach the model. So only use addresses that you'd trust in a prompt.
+
+## When the rota is behind a login
+
+Maybe your rota isn't a file, but sits in a service that wants a key. Until now, a live page couldn't send one. Now the template names the key, here `KEY`, and never contains it:
+
+```yaml title="In the template"
+data:
+  rota:
+    url: 'https://api.example/v1/rota'
+    headers: {Authorization: {secret: KEY, prefix: 'Bearer '}}
+```
+
+You set the key once, in a terminal. The command asks for the value and doesn't show it:
+
+```bash
+mds secret set KEY --for https://api.example
+```
+
+It goes to that one `https` address and nowhere else, and a folder can use it only after you've said yes to that, with `mds allow ./notes`. Until both are done, the page waits. What you should know before you set one: **the key is stored in a file of your account, and it isn't encrypted.** On macOS and Linux, no other account can read that file, but a program that runs as you can. And what the service answers is plain text on the page, like every other value.
+
+With a file, Git tells you when Ana became Ben. For values from a web address, `mds changes` does, as long as `mds start` keeps the folder and records them. This address needed no key:
+
+```console title="Example output from the docs"
+$ mds changes ./notes
+2026-12-30T12:34:10Z ./notes/oncall.md: roster from https://api.example
+  primary: "Ana" -> "Ben"
+```
+
+For a value that came with a key, it only says that it changed, and not from what to what.
+
+## The first constant to take out
+
+Start with the constant that hurts most when it's wrong, if its value is also on a page. The value goes into a data file, the sentence around it into a template, and the script reads the page. If it's one script that runs a few times a day, `read` is all it needs, and you don't have to keep an engine running. For the file that your team opens, you do. Then, when Ben hands over to the next person, somebody changes one line in `rota.json`, and the script calls the right one the next time something breaks.
