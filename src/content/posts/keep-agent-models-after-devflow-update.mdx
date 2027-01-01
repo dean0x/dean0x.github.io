@@ -1,0 +1,83 @@
+---
+title: "Update devflow, and your review agent stays on the GPT model you chose"
+date: 2027-01-01
+written: 2027-01-01
+theme: agents-together
+related: [devflow-agents-on-several-providers, claude-code-subagent-model, devflow-keep-your-own-version-of-a-skill]
+checkAgain: 2027-03-01
+seoTitle: "Keep your agents' models through a devflow update"
+description: "A devflow update keeps the model you chose for each agent. One command shows which agents use their choice, and what to do about one that doesn't."
+kind: feature
+project: devflow
+version: "3.39.1"
+tags: [devflow, claude-code, codex, models]
+draft: false
+---
+
+You've put your review agent on a GPT model, so that Claude doesn't check its own code. Then you update the package that the agent came with. The next review arrives as usual. But did GPT write it, or Claude?
+
+In [devflow](https://github.com/dean0x/devflow), my set of commands and agents for Claude Code, an update keeps the models you chose for your agents, as long as the provider, the company behind the model, still offers them. One command shows you which model each agent is set to. If a choice isn't in use yet, the list shows that, and usually the command that fixes it.
+
+## The new files get your old choice
+
+If an agent is on Claude although you once chose GPT for it, the update puts it back on GPT. From then on, OpenAI gets what that agent reads. If you don't want that any more, run this before you update, with the name of your agent:
+
+```bash
+npx devflow-kit agents --set review --model default
+```
+
+You update devflow with its install command. If it asks about external model routing, say yes, because "no" puts your agents on Claude. Then start a new Claude Code session:
+
+```bash
+npx devflow-kit@latest init
+```
+
+This replaces the agent files, but [your choices are in a file of their own](/posts/claude-code-subagent-model/), and from there they go back into the new ones. For a model from another company, [the relay](/posts/devflow-agents-on-several-providers/), a small program on your machine that passes on the requests, must be turned on, and you must be signed in. It can take a moment after the install.
+
+## Ask which model each agent has
+
+You don't have to take the update's word for it:
+
+```bash
+npx devflow-kit agents --list
+```
+
+Here, `review` and `code` are both set to `sol`, a GPT model. Look at the last column, and at the line under the table:
+
+```console title="Example data, shortened"
+AGENT                 DEFAULT            PROVIDER  MODEL             EFFORT            STATE
+...
+code                  sonnet             Codex     sol (signed in)   default (high)    saved-inactive
+...
+review                opus               Codex     sol (signed in)   default (high)    active
+...
+test                  sonnet             Claude    default           default (medium)  active
+...
+These agents do not use their saved model yet: code. Devflow tries again when a later session starts. To apply it now, run `devflow proxy --enable`.
+```
+
+So reviews are set to go to GPT, but `code` is still waiting. `test` has no choice of its own, so it uses the model in the `DEFAULT` column.
+
+## If a choice is still waiting
+
+The list tells you what's missing:
+
+| You see | What to do |
+| --- | --- |
+| the agent under the table, with `devflow proxy --enable` | Run `npx devflow-kit proxy --enable`. If you don't, devflow tries again when a later session starts. |
+| the agent under the table, with "choose again" | The provider doesn't have that model. Run `npx devflow-kit agents` and pick one that it has. |
+| `saved-inactive (proxy off)` | The relay is off. `proxy --enable` turns it on, and then your main conversation goes through it too. |
+| `signed out` or `sign-in expired` next to the model, or a line that says an agent waits for a sign-in | Sign in to the provider, for GPT with `codex login`. |
+| `sign-in stale` next to the model | The last sign-in check is old, and the agent may already be on your model. Devflow checks again when you start a session. |
+
+Then start a new session, and look at the list again.
+
+## When devflow says no on purpose
+
+The provider says which company you meant to send your code to. If your file says `sol` with the provider `kimi`, for example after an edit by hand, devflow can't know if you meant OpenAI or Moonshot AI. So it sends the code to neither of them, and the agent uses its default Claude model until you choose again:
+
+```bash
+npx devflow-kit agents --set review --provider codex --model sol
+```
+
+[Which model fits which agent](/posts/claude-code-subagent-model/) is a question of its own. But once you've chosen, look at the list after an update. If `review` is `active` on `sol`, your next review is set to go to GPT.
