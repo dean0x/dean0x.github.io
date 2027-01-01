@@ -2,6 +2,7 @@
 title: "What did this Claude Code session cost? Ask it, subagents included"
 date: 2026-12-29
 written: 2026-12-29
+updated: 2027-01-01
 theme: limits-and-cost
 related: [claude-code-pricing-what-a-task-costs, claude-code-weekly-limit-what-will-this-task-use, reduce-claude-code-token-usage]
 checkAgain: 2027-02-01
@@ -32,11 +33,11 @@ Run `tokenmeter cost` and tell me what this session cost.
 
 Both programs put the ID of the session into a variable for the commands they run, so tokenmeter knows who's asking. Look at the first line of the answer, and then at the row of the subagents:
 
-```text title="Example data from the docs, without the four token columns"
+```text title="Example data, without the four token columns"
 The session of this agent cost at least $13.20.
 Claude Code 5f2c9a7d01be, folder webapp.
 Started 2026-12-29 09:12. Last reply 2026-12-29 11:47.
-API list prices of 2026-12-29. This is not a bill.
+API list prices of 2027-01-01. This is not a bill.
 
                       Requests       Cost
 Main session                96      $9.56
@@ -101,7 +102,7 @@ Subagents are included, but an agent that yours started as a program of its own 
 You need Node 22 or later. Codex compresses some of its logs, and for those it has to be 22.15 or later.
 
 ```bash
-npm install --global @dean0x/tokenmeter@0.19.0
+npm install --global @dean0x/tokenmeter@0.20.0
 cd my-project
 tokenmeter cost
 ```

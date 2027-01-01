@@ -2,7 +2,7 @@
 title: "Does Haiku use less of your Claude Code weekly limit than Opus?"
 date: 2026-12-26
 written: 2026-12-26
-updated: 2026-12-29
+updated: 2027-01-01
 theme: limits-and-cost
 related: [claude-code-weekly-limit-what-will-this-task-use, claude-code-pricing-what-a-task-costs, claude-code-subagent-model]
 checkAgain: 2027-01-04
@@ -127,7 +127,7 @@ def share($all): . / $all * 1000 | round / 10;
 Then install tokenmeter. The third line prints the table, and the last one estimates your next task:
 
 ```console
-$ npm install --global @dean0x/tokenmeter@0.19.0
+$ npm install --global @dean0x/tokenmeter@0.20.0
 $ tokenmeter collect
 $ tokenmeter usage | jq -r -f models.jq | column -t
 $ echo '{"items":[{"key":"next","tags":{"repo":"my-repo"}}]}' | tokenmeter estimate
