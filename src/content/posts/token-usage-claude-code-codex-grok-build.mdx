@@ -1,0 +1,116 @@
+---
+title: "Count the tokens of Claude Code, Codex, Kimi and Grok Build from their own files"
+date: 2027-01-01
+written: 2027-01-01
+theme: limits-and-cost
+related: [what-did-this-claude-code-session-cost, claude-code-and-codex-limits-in-one-place, reduce-claude-code-token-usage]
+checkAgain: 2027-02-01
+seoTitle: "Token usage of Claude Code, Codex and Grok Build together"
+description: "tokenmeter now counts Grok Build next to Claude Code, Codex and Kimi. It reads the files that each agent saves anyway, with no proxy and no extra sign-in."
+kind: feature
+project: tokenmeter
+version: "0.20.0"
+tags: [tokenmeter, claude-code, codex, grok-build, tokens]
+draft: false
+---
+
+You started with Claude Code. Then Codex came in for second opinions, and lately Grok Build gets the small jobs. Did the third agent take work off the first one, or do you just use more now? Each of them knows its own sessions, so you'd have to add it up yourself.
+
+What you need for that is already on your computer, because each of these agents saves how many tokens it used. [tokenmeter](https://github.com/dean0x/tokenmeter), a command-line tool of mine, reads those files and adds them up by day, week and month. You install it, and it counts those of the agents that you already have. There's no proxy between you and them, no extra sign-in, and no other tool of mine that you need first. Grok Build and Devin CLI are new in this version. Claude Code, Codex and Kimi were there before.
+
+## Three weeks, four agents
+
+You need Node 22 or later, and 22.15 or later for Devin CLI. Install tokenmeter, and let it read what's there:
+
+```bash
+npm install --global @dean0x/tokenmeter@0.20.0
+tokenmeter collect
+```
+
+With a lot of old logs, one `collect` isn't enough. Run it again until `tokenmeter status` shows `ok` in `.data.collect.state`. Until then, some of your use is missing from the table.
+
+`tokenmeter status` prints the counts as JSON. To get a table of your weeks, save this filter for [`jq`](https://jqlang.org/), which adds input and output for each agent:
+
+```jq title="weeks.jq"
+["week", "claude", "codex", "kimi", "grok", "total"],
+(.data.periods.weeks[] | .start as $week | .subs
+  | [$week, (.claude, .codex, .kimi, .grok, .total | (.in // 0) + (.out // 0))])
+| @tsv
+```
+
+In the result, follow the `claude` and `grok` columns from top to bottom, and then look at the total:
+
+```console title="A real run on example data"
+$ tokenmeter status --week-start mon | jq -r -f weeks.jq | column -t
+week        claude   codex    kimi    grok     total
+2026-12-14  7227000  1264000  0       0        8491000
+2026-12-21  5840000  1415500  0       628100   7883600
+2026-12-28  3167000  910200   357200  2043900  6478300
+```
+
+Here, Grok Build starts in the second week. Claude goes down in that week and so does the total, so the new agent didn't come on top. The third week was still running, so it's too early to compare that one. The total also has use without a column here, such as Gemini through a proxy.
+
+These are tokens and not money. In this example, about nine tenths of them are earlier conversation that came from the cache, where a token costs less. For money, `tokenmeter cost` shows [what one session of Claude Code or Codex cost](/posts/what-did-this-claude-code-session-cost/) at API list prices, and it works for those two only. For a session of Grok Build, ask Grok itself, with `grok usage` and the ID of the session.
+
+If a week is too long, `.data.periods.days` has the same for each day. And `.data.rolling` has today, the last 7 days and the last 30, by agent and by model.
+
+## Where each number comes from
+
+A count is only as good as the file behind it, so here's what tokenmeter reads, and what isn't in there:
+
+| Agent | What it reads | What's missing |
+|---|---|---|
+| Claude Code | the session logs in `~/.claude/projects` | Claude Desktop |
+| Codex | the session logs in `~/.codex/sessions` | compressed and archived logs |
+| Kimi | the log of the main agent in `~/.kimi-code/sessions` | Kimi's other agents |
+| Grok Build | `usage.json` of each session in `~/.grok` | turns you stopped, and the requests that shorten a long chat |
+
+How far can you trust the two new counts? The one of Grok Build and the one of [Devin CLI](#devin-cli-counts-too), which comes further down, were tested on made-up data and not on real use. For Devin, the names of the tables and columns were also checked on one real database, but not the numbers in it. Neither maker documents the format of these files, so if yours look different, the count can be wrong. Some use can also be missing or count twice, and the limits page names the known cases [for Grok](https://github.com/dean0x/tokenmeter/blob/v0.20.0/docs/limits.md#known-limits-of-grok) and [for Devin](https://github.com/dean0x/tokenmeter/blob/v0.20.0/docs/limits.md#known-limits-of-devin).
+
+For Grok Build, tokenmeter opens one more small file per session, `summary.json`. It says if the session belongs to a subagent, whose tokens are already in the count of its parent. The chats and your sign-in stay closed, and nothing in the Grok folder is changed.
+
+You may also run Grok models inside Claude Code, through a proxy. Then one piece of work can be in two places: in Grok's files and in Claude's log. The two records share no ID, so tokenmeter takes the larger count of each day, and `left_out` in the `grok` entry says how much it left out. If those were two different pieces of work, the total of that day is too low.
+
+Gemini counts only if it ran through a local proxy, because then it's in Claude's log. And the old `cursor` row gets no new numbers. They used to come from subswitch, another tool of mine, so the row stayed empty for everyone who didn't have it. I don't want the two tied together. Cursor has been [the Grok Build desktop app](https://grok.com/news/cursor-is-now-grok-build) since November 30, but the `grok` row counts only the program in the terminal. The desktop app keeps no usable token counts on the computer, so nothing takes the place of the old Cursor numbers. What you've already stored stays.
+
+## What the Grok count can miss
+
+The count is for one computer, so runs in the cloud aren't in it. Months before September 2026 can be too low, because older Grok sessions can lack the file with the counts.
+
+When tokenmeter sees that something is missing, the `grok` entry says so:
+
+```console title="A real run on example data"
+$ tokenmeter status | jq -c '.data.rolling.d30.providers[] | select(.id == "grok") | {uncounted, note}'
+{"uncounted":false,"note":null}
+```
+
+With `true`, the count can be too low, and in rare cases too high. `note` says it in a sentence, or tells you that tokens were left out. But `false` is no promise, because some gaps leave no trace.
+
+If you already use tokenmeter, your past totals can change once after the update. They go up when it finds your old Grok sessions and your old use of Devin CLI, and down where Grok work was in two places.
+
+And how much of your Grok plan is left is a different question. That number comes from the `grok` program with its own sign-in, and [the post on limits](/posts/claude-code-and-codex-limits-in-one-place/) shows how to get it.
+
+## Devin CLI counts too
+
+If you use Devin CLI, you get one more row, again with nothing to set up. These are the last seven days of the same example, now with two replies from Devin in it. The columns are input and output:
+
+```console title="A real run on example data"
+$ tokenmeter status | jq -r '.data.rolling.d7.providers[] | select(.in + .out > 0) | [.id, .in, .out] | @tsv' | column -t
+claude  3129000  38000
+codex   900000   10200
+kimi    352000   5200
+devin   604000   7800
+grok    2020000  23900
+```
+
+The numbers come from Devin's own database, or from its session logs if it keeps those. No chat text is stored or printed. The first `collect` goes back up to 400 days. A day that already has Devin tokens from an older tokenmeter stays as it is.
+
+The database needs Node 22.15 or later, and on Node 23 it's 23.10. With an older Node, the Devin entry says `node_old` in the field `reason`. With a large database, it can say `backlog`, even if `.data.collect.state` is already `ok`. Then run `collect` again. Other problems with reading the files show up in the same field, for example `format` if the database doesn't have the expected tables, and as long as it has a value, the count can be too low. If only single replies can't be counted, `reason` stays empty and `uncounted` is `true`.
+
+Don't be surprised if tokenmeter shows more than Devin does: it also counts subagents, hidden sessions and the requests that shorten a chat. The Devin Desktop app and runs in the cloud aren't in it. There's no price and no limit for Devin, and to see it in the table of weeks, add `"devin"` and `.devin` to the filter.
+
+## Before you add the next agent
+
+The numbers are as fresh as the last `tokenmeter collect`. Let it run every five minutes, with [one line for cron](https://github.com/dean0x/tokenmeter/blob/main/docs/setup.md#keep-the-numbers-fresh). That line also runs `hud`, which asks for your limits. Leave that part out if you only want the counts.
+
+Then you have the weeks before the next agent as well as the weeks after. When it has been there for two or three of them, look at the total, and you'll see if it took over work or came on top.

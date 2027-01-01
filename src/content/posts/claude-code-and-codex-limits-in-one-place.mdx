@@ -2,7 +2,7 @@
 title: "Claude Code and Codex limits in one place, and whether each week will last"
 date: 2026-11-20
 written: 2026-12-24
-updated: 2026-12-29
+updated: 2027-01-01
 theme: limits-and-cost
 related: [claude-code-weekly-limit-what-will-this-task-use, claude-code-and-codex-together, reduce-claude-code-token-usage]
 checkAgain: 2027-02-24
@@ -63,9 +63,9 @@ The Claude percentage is as old as your last use of Claude Code on this machine.
 
 If you have several sessions open, one that sits idle goes on reporting its old percentage. So tokenmeter looks if a session has had a new answer from Claude since its last report. If it has, its number counts at once, also when it's lower, for example after a limit was reset early. If tokenmeter can't tell, a lower number has to wait until nothing has confirmed the higher one for 10 minutes.
 
-`status` can also show Grok Build (formerly Cursor), Gemini and Kimi. The small table leaves them out, because their percentages are only in the list `windows`. They also need `tokenmeter hud` to run regularly, since that's the command that asks for new numbers.
+`status` can also show Grok Build, Gemini and Kimi. The small table leaves them out, because their percentages are only in the list `windows`. They also need `tokenmeter hud` to run regularly, since that's the command that asks for new numbers.
 
-Grok Build is on by default, but it doesn't work on Windows. `hud` runs its `grok` program, version 2.0.0 or newer, at most once an hour, and you get the limit for the week or the month. If it doesn't show up, `tokenmeter doctor` has the result of the last try under `limits.grok`. Gemini and Kimi each have a switch that's off by default, for example `tokenmeter config kimi_limits on`. For Kimi, tokenmeter uses the sign-in that's already on your machine, and for Gemini it runs Google's `agy` program.
+Grok Build is on by default, but it doesn't work on Windows. `hud` runs its `grok` program, version 2.0.0 or newer, at most once an hour, and you get the limit for the week or the month. If the percentage doesn't show up, `tokenmeter doctor` has the result of the last try under `limits.grok`. Gemini and Kimi each have a switch that's off by default, for example `tokenmeter config kimi_limits on`. For Kimi, tokenmeter uses the sign-in that's already on your machine, and for Gemini it runs Google's `agy` program.
 
 The table has the limit for the whole plan. If your Claude plan also has a weekly limit for one model, as Max and Ultra have for Fable, look at that one in Claude Code. And use it with one Claude account per machine, because the readings don't say which account they belong to.
 
@@ -96,7 +96,7 @@ You can add `gemini` and `kimi`. If tokenmeter has no current percentage for one
 You need Node 22 or newer, and `jq` for the table.
 
 ```bash
-npm install --global @dean0x/tokenmeter@0.19.0
+npm install --global @dean0x/tokenmeter@0.20.0
 ```
 
 If you don't have a status line yet, this goes into the settings of Claude Code:
