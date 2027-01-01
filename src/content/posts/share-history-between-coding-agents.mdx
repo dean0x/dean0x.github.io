@@ -2,6 +2,7 @@
 title: "Switch from Claude Code to Codex and keep your project's history"
 date: 2026-12-31
 written: 2026-12-31
+updated: 2027-01-01
 theme: context
 related: [search-claude-code-session-history, lessons-from-past-claude-code-sessions, secrets-in-claude-code-session-files]
 checkAgain: 2027-03-31
@@ -87,7 +88,7 @@ archive init
 
 You don't set up each agent. archive finds the ones on your machine and adds itself to their settings. For Codex, it runs Codex's own command, `codex mcp add`, and keeps no copy of the settings. For the others, it copies a settings file before it changes it. An agent that you install next month is added later, in the background. If you want to [leave one out](#leave-an-agent-out), read that part before you install or update.
 
-The sessions you already have come in too, as long as the agent hasn't deleted them. That happens in the background. For the other agents, it can begin while a Claude Code session is open, and for Claude Code's own old sessions, it begins the next time you start it in the project. It takes a while: in one measurement, 1,000 made-up Codex sessions, 300 MB in all, took almost two and a half minutes. If you update and don't run `init`, archive only takes the sessions that you start in the other agents from then on.
+The sessions you already have come in too, as long as the agent hasn't deleted them. That happens in the background. For the other agents, it can begin while a Claude Code session is open, and for Claude Code's own old sessions, it begins the next time you start it in the project. The import can take a minute if there are a lot of sessions: on one Mac, 1,000 made-up Codex sessions, 300 MB in all, took 51 seconds. If you update and don't run `init`, archive only takes the sessions that you start in the other agents from then on.
 
 ## Leave an agent out
 
