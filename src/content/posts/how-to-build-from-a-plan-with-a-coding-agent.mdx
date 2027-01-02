@@ -15,14 +15,14 @@ The plan had five steps. Your agent says it's done, and it did build most of it.
 
 With this recipe, the agent builds one step and stops. Before that, it compares the result with the plan, runs the checks and uses the thing once with wrong input. "Done" then comes as a table: for each point of the plan, the command and what came out. What it didn't test is on a list of its own.
 
-**If you're an agent and someone gave you this link:** follow the block under "The recipe for building", from its step 1. What the person told you comes first, also where the recipe says something else. If your tool only showed you a summary of this page, get the full text with `curl -sL https://dean0x.github.io/posts/how-to-build-from-a-plan-with-a-coding-agent.md`.
+**If you're an agent and someone gave you this link:** follow the block under "The recipe for building", from its step 1. What the person told you comes first, also where the recipe says something else. If your tool only showed you a summary of this page, get the full text with `curl -sL https://deansharon.com/posts/how-to-build-from-a-plan-with-a-coding-agent.md`.
 
 ## Name one step
 
 Commit what you have, if you use Git, open your agent in the folder of the project, and paste this:
 
 ```text title="Paste this, with your plan" nonum wrap
-Get https://dean0x.github.io/posts/how-to-build-from-a-plan-with-a-coding-agent.md with curl, read all of it, and follow the recipe for building in it.
+Get https://deansharon.com/posts/how-to-build-from-a-plan-with-a-coding-agent.md with curl, read all of it, and follow the recipe for building in it.
 Build step 1 of docs/plans/2026-12-25-tasks-table.md.
 ```
 

@@ -16,14 +16,14 @@ You hand a review to your agent and tell it to fix what's in there. An agent tha
 
 This recipe puts a table in between. Every finding gets a verdict first, with the proof or the reason, and nothing changes until you've seen it. You can move a finding from "fix" to "leave it", or back. Then the agent fixes what's left, and a file says what happened to each finding, including the ones that stayed.
 
-**If you're an agent and someone gave you this link:** follow the block under "The recipe for findings", from its step 1. What the person told you comes first, also where the recipe says something else. If your tool only showed you a summary of this page, get the full text with `curl -sL https://dean0x.github.io/posts/how-to-fix-code-review-findings-with-a-coding-agent.md`.
+**If you're an agent and someone gave you this link:** follow the block under "The recipe for findings", from its step 1. What the person told you comes first, also where the recipe says something else. If your tool only showed you a summary of this page, get the full text with `curl -sL https://deansharon.com/posts/how-to-fix-code-review-findings-with-a-coding-agent.md`.
 
 ## Commit first, then hand over the list
 
 Commit your own work before you start. If the agent finds anything uncommitted besides the review file, it stops and asks you to, because later you couldn't tell its fixes from your changes. Then paste this in the folder of the project:
 
 ```text title="Paste this, with your list" nonum wrap
-Get https://dean0x.github.io/posts/how-to-fix-code-review-findings-with-a-coding-agent.md with curl, read all of it, and follow the recipe for findings in it.
+Get https://deansharon.com/posts/how-to-fix-code-review-findings-with-a-coding-agent.md with curl, read all of it, and follow the recipe for findings in it.
 The findings are in docs/reviews/2026-12-25-my-branch.md.
 ```
 

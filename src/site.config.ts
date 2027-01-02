@@ -1,10 +1,11 @@
 /**
- * The one place that holds the public address of the site.
+ * The public address of the site. The whole build reads it from here.
  *
- * To move to your own domain, change SITE_URL, for example to "https://example.com".
+ * SITE_URL has no slash at the end.
  * The base path, canonical links, feed, sitemap and share images all follow from it.
+ * The recipe articles also name it, in the text that a reader copies.
  */
-export const SITE_URL = 'https://dean0x.github.io';
+export const SITE_URL = 'https://deansharon.com';
 
 /** The start of each entry id in the feed. Never change it, or a feed reader shows all old articles as new. */
 export const FEED_IDS = 'https://dean0x.github.io/blog';
