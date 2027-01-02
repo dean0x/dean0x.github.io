@@ -1,8 +1,9 @@
 /**
- * The one place that holds the public address of the site.
+ * The public address of the site. The whole build reads it from here.
  *
  * SITE_URL has no slash at the end.
  * The base path, canonical links, feed, sitemap and share images all follow from it.
+ * The recipe articles also name it, in the text that a reader copies.
  */
 export const SITE_URL = 'https://deansharon.com';
 
