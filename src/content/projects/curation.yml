@@ -1,5 +1,5 @@
 lead: Say once what you want, and your next sessions can start with it.
-checked: 0.5.0
+checked: 0.5.1
 install:
   command: npm i -g @dean0x/archive && archive init
   note: Built into archive. It needs a signed-in Claude Code, and its calls count toward your usage. In a Git project, `archive init` turns it on, and Claude Code then sends excerpts of your sessions to its model.

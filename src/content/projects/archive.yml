@@ -1,5 +1,5 @@
 lead: Stop explaining your project again and again.
-checked: 0.5.0
+checked: 0.5.1
 install:
   command: npm i -g @dean0x/archive && archive init
   note: For Claude Code, Codex, Gemini CLI, OpenCode, Goose and six more agents. In a Git project, `archive init` also turns on the lessons. For those, Claude Code sends excerpts of your sessions to its model.
@@ -41,7 +41,7 @@ features:
           </recalled-text>
           ...
       proof:
-        text: A search of one million made-up events takes about 0.6 seconds in a process that already runs. The median of 15 warm runs was 540 to 580 ms, with the code of version 0.1.0. The search code is still the same.
+        text: A search of one million made-up events takes about 0.6 seconds in a process that already runs. With version 0.5.1, the median of 15 warm runs was 607 ms and the slowest was 616 ms, on a Mac that other programs used at the same time.
         link: Method and versions
         href: https://github.com/dean0x/archive/blob/main/docs/performance.md
     - title: Keep secrets out, or take a session out
