@@ -241,6 +241,7 @@
     "x/": "",
     "x/skim/": "projects/skim/",
     "x/devflow/": "projects/devflow/",
+    "x/mars/": "projects/mars/",
     "x/autobeat/": "https://github.com/dean0x/autobeat",
     "x/silo/": "https://github.com/dean0x/silo",
     "x/mino/": "https://github.com/dean0x/mino",
