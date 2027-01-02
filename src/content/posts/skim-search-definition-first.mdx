@@ -2,7 +2,7 @@
 title: "Search for a name and get the definition first"
 date: 2026-11-13
 written: 2026-12-24
-updated: 2027-01-01
+updated: 2027-01-02
 theme: context
 related: [where-is-the-code-that-does-this, skim-symbol-read-one-declaration, claude-code-grep-vs-lsp]
 description: "skim search puts the definition first, then the calls. Don't know the name? A few words and a token limit get you the whole functions that fit, and a count of the rest."
@@ -88,7 +88,7 @@ Often you won't get the right function. In a test with 120 questions about three
 
 Pick words that are in the code or its comments, because skim compares text and not meaning. In this repo, `"lock file changes"` doesn't show `lock.rs` among the first ten files, because the file says "differ" and never "changes".
 
-A word also matches inside a longer one, so "lock" brings you "clock" too. `-w` takes whole words only, but then upper and lower case matter, and so does each "the".
+A word also matches inside a longer one, so "lock" brings you "clock" too. `-w` takes whole words only, but then upper and lower case matter, and so does each "the". To see only which files have all of your words, add `-l`: `skim search "secret header" -l` prints their paths, in the order of the paths and not with the best one on top.
 
 ## Find a function without its exact name, within 1,500 tokens
 
@@ -130,7 +130,7 @@ The limit is for the whole answer, and `--tokens` works without `--def` too. ski
 
 ## Next to rg
 
-`-i`, `-w`, `-g` and `-t` do what they do in `rg`. In a list of words, `-i` and `-w` also make words like "the" count. The pattern is plain text, and `-E` turns it into a regex. Stay with `rg` for a list of exact lines or files, for several paths, or for anything with `-A`, `-B`, `-v` or a match over two lines.
+`-i`, `-w`, `-g` and `-t` do what they do in `rg`. In a list of words, `-i` and `-w` also make words like "the" count. The pattern is plain text, and `-E` turns it into a regex. Stay with `rg` for a list of exact lines, for several paths, or for anything with `-A`, `-B`, `-v` or a match over two lines.
 
 Five things work in another way than you may expect:
 
