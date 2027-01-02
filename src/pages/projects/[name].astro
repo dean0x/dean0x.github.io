@@ -31,8 +31,9 @@ type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { project, posts, releases } = Astro.props;
 const { key, name, summary, repository } = project;
 const latest = releases[0]?.data;
+const allPosts = await listPosts(); // a release can have its post in another project
 const entries = await Promise.all(
-  releases.map(async (release) => ({ ...release.data, post: postOf(release, posts), Content: release.body?.trim() ? (await render(release)).Content : undefined })),
+  releases.map(async (release) => ({ ...release.data, post: postOf(release, allPosts), Content: release.body?.trim() ? (await render(release)).Content : undefined })),
 );
 const years = [...Map.groupBy(entries, ({ date }) => date.getUTCFullYear())];
 const updated = [...posts.map(lastChange), ...(latest ? [latest.date] : [])].toSorted((a, b) => b.getTime() - a.getTime())[0];

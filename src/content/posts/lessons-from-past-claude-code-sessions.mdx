@@ -2,9 +2,9 @@
 title: "Correct Claude Code twice, and have it remember the third time"
 date: 2026-12-18
 written: 2026-12-24
-updated: 2026-12-31
+updated: 2027-01-01
 theme: context
-related: [search-claude-code-session-history, devflow-decisions-and-pitfalls, devflow-rules-in-every-prompt]
+related: [claude-code-forgets-requirements, search-claude-code-session-history, devflow-decisions-and-pitfalls]
 checkAgain: 2027-03-24
 seoTitle: "Make Claude Code learn from past sessions"
 description: "curation reads your finished Claude Code sessions and keeps the few things worth knowing: a trap, a decision, a way to work. The next session starts with them."
@@ -37,23 +37,24 @@ It's one line, because Claude reads it in every new session. The reason is store
 }
 ```
 
-## Three kinds of notes
+## Four kinds of notes
 
 - **A pitfall** is a trap that caused a real failure.
 - **A decision** is a choice about the code or its tools, so that the question isn't opened again by accident.
 - **A lesson** is a way to do the work, like the order of two steps in a release.
+- **A wish** is what you want from the product, also after the task. It has rules of its own, and [its own post](/posts/claude-code-forgets-requirements/). The rest of this post is about the other three.
 
 ## Once is an accident
 
 A tool that writes down everything gives you a second pile to read. So a note from a single session is only a candidate, and Claude doesn't see it at the start of a session.
 
-It becomes active when two different sessions support it and the newest support includes a message that you typed. Claude can't promote its own opinion just by repeating it. Each source has to be a real message in a stored session. The model can still get a message wrong, so read the list now and then.
+It gets its chance when two different sessions support it and the newest support includes a message that you typed. Claude can't promote its own opinion just by repeating it. Each source has to be a real message in a stored session. Then a second call compares the note with those messages, and asks if it would change what an agent does. The note becomes active if that call agrees, or if you accept it yourself. The model can still get a message wrong, so read the list now and then.
 
 From version 0.3.0 on, archive also keeps [the sessions of other agents, such as Codex](/posts/share-history-between-coding-agents/), and curation learns from those too. Their files don't show whether a person typed a message. So a note that comes only from them needs more: the model has to point to your messages in two sessions at once.
 
 Claude Code's own memory stays as you set it, and the two can run side by side.
 
-Notes also leave again. One that hasn't been used for 90 days is retired, and so is one that two sessions contradict. At most 30 are active, so the start of your session doesn't grow with every week of work.
+Notes also leave again, wishes too. One that hasn't been used for 90 days is retired, and so is one that two sessions contradict. At most 40 are active, ten of each kind, so the start of your session doesn't grow with every week of work.
 
 ## Get it with archive
 
@@ -69,38 +70,43 @@ After a few days of work, see what it found, and correct it where it's wrong:
 
 | Command | What it does |
 |---|---|
-| `archive notes` | lists the active notes, with their IDs |
+| `archive curation list` | lists the active and the waiting notes, each with a code of four characters |
+| `archive notes` | lists the active notes, with their full IDs |
 | `archive notes mock` | lists only those with this word |
 | `archive notes --full <id>` | shows one note with its reason |
 | `archive curation status` | shows today's calls and tokens, and why the last answer of the model, or a note in it, was refused |
-| `archive curation retire <id>` | takes it out |
-| `archive curation pin <id>` | keeps the background job from changing it |
-| `archive curation promote <id>` | makes it a skill for the project |
+| `archive curation accept <code>` | sends a waiting note to your sessions |
+| `archive curation retire <code>` | takes it out |
+| `archive curation pin <code>` | keeps the background job from changing it |
+| `archive curation promote <code>` | makes it a skill for the project, unless it's a wish |
 
-The notes are also there for a tool of your own. Install `@dean0x/curation` 0.2.0 or later from npm, and its function `runNotesCommand` gives you the text that `archive notes` prints. The [API page](https://github.com/dean0x/archive/blob/main/docs/api.md#curation-api) shows how to call it.
+The notes are also there for a tool of your own. Install `@dean0x/curation` from npm, 0.4.0 or later, because older versions can't read the notes of archive 0.4.0. Its function `runNotesCommand` gives you the text that `archive notes` prints. The [API page](https://github.com/dean0x/archive/blob/main/docs/api.md#curation-api) shows how to call it.
 
-If you use [devflow](https://github.com/dean0x/devflow), archive comes with it, switched off. `npx devflow-kit archive --enable --project` turns it on for the project you're in, and the commands in the table then start with `npx devflow-kit archive`. In place of `archive init` and `archive uninstall`, use `--enable` and `--disable`. It starts with your next session, not with your old ones, and it keeps only Claude Code sessions.
+If you use [devflow](https://github.com/dean0x/devflow), archive comes with it, switched off. `npx devflow-kit archive --enable --project` turns it on for the project you're in, and the commands in the table then start with `npx devflow-kit archive`, with the limits below. In place of `archive init` and `archive uninstall`, use `--enable` and `--disable`. It starts with your next session, not with your old ones, and it keeps only Claude Code sessions.
+
+devflow 3.39.1 comes with archive 0.2.5, which has other rules than the ones in this post. It knows three kinds of notes, without the wishes, the second call and the `list` and its codes, so the commands there need the full ID. At most 30 notes are active. It waits for five new messages from you, and stops at 10 calls in 24 hours and at 150,000 tokens per UTC day.
 
 devflow also has [a curation of its own](/posts/devflow-decisions-and-pitfalls/), off by default and only until devflow 4.0.0. One is enough for a project, so archive switches that one off there, without asking. It does that in `.devflow/config.json`. If that file is in Git, or already has a setting for curation, nothing changes, and then both can run.
 
 ## What it reads, and what that uses
 
 <Aside title="What it sends to the model">
-curation asks a model what's worth keeping. It sends selected parts of your sessions, earlier ones too, through your own Claude Code, after the secrets that archive recognizes are removed. From version 0.3.0 on, that includes your sessions with other agents, so Anthropic gets parts of those as well. That counts toward your usage. You can't turn it off on its own: only `archive uninstall` stops it, together with the archive.
+curation asks a model what's worth keeping. It sends selected parts of your sessions, earlier ones too, through your own Claude Code, after the secrets that archive recognizes are removed. From version 0.3.0 on, that includes your sessions with other agents, so parts of those go the same way: to Anthropic, unless you've set up another provider or a relay in Claude Code. That counts toward your usage. You can't turn it off on its own: only `archive uninstall` stops it, together with the archive.
 </Aside>
 
-It normally waits until you've written at least five new messages. Then it runs at most once in 30 minutes, and 10 times in 24 hours for each project.
+It waits until about 24,000 characters of new text have come together, or until your oldest new message is 12 hours old. Then it makes at most one call in 30 minutes for each project. The second call about a note counts too, and so does a review of the active notes, which is due after seven days, or sooner if many new ones have come in.
 
-There's a daily allowance for tokens too: 150,000 for each project, input and output together. Before each call, curation estimates what the call will use and adds that to what the project has already used that day. If the sum is over 150,000, the call waits for the next UTC day, and the messages it would have read wait with it. `archive curation status` tells you when that happens:
+There's no daily limit, but there's one for each call: 40,000 characters of your messages, Claude's last answer before each of them, the summaries and the notes it already has. If a call fails, curation waits an hour before it tries again, then six. After the third try that used tokens, at the latest, it sets that work aside. And when your plan's limit is reached, it waits. `archive curation status` shows what the day has used, and what's waiting:
 
-```text title="Two lines of the status (example data)"
-UTC today: 6/10 calls, 131400/150000 tokens
-The daily limit is reached. The curator goes on tomorrow (UTC).
+```text title="Three lines of the status (example data)"
+UTC today: 6 calls, 84200 tokens
+Next extract: 9120 waiting characters.
+The oldest waiting message reaches 12 hours at 2027-01-04T21:10:00.000Z.
 ```
 
-The curator is the background job that makes these calls. It still has tokens left here, but the next call wouldn't fit. The check rests on an estimate, so it's not a hard stop: a call that uses more than expected can take the day over 150,000. `archive doctor` shows the same under `dailyUsage`, and the calls and tokens of each day in its log. If you use archive through devflow, you get the allowance, and these lines in the status, from devflow 3.37.0 on. Run `npx devflow-kit@latest init` for the update.
+An extract is a call that looks for new notes. So here the next one comes at 24,000 characters, or after the time in the last line. `archive doctor` shows the calls and tokens of each day.
 
-From Claude Code 2.1.354 on, most calls take two turns and use about 2,000 more input tokens. A call with a correction uses about twice the input. You choose the model by its ID, for example:
+You choose the model by its ID, for example:
 
 ```bash
 archive init --curator-model claude-haiku-5-5
