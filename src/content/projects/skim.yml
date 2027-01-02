@@ -1,5 +1,5 @@
 lead: Your agent reads less and gets the answer just as right.
-checked: 3.22.0
+checked: 3.22.1
 install:
   command: npm install -g rskim && skim init
   note: For Claude Code, Codex, Cursor, Gemini, Copilot and more.
@@ -10,7 +10,7 @@ features:
       text: The source and tests of Hono are 707,623 tokens. Your agent gets the function signatures in 24,280, and then opens only the file it needs.
       example:
         title: 269 files, then one
-        source: skim 3.22.0 on the source of Hono 5.0.5
+        source: skim 3.22.1 on the source of Hono 5.0.5
         code: |
           $ skim src --mode signatures --show-stats
           ...
@@ -30,7 +30,7 @@ features:
       text: Your agent asks for a name and sees where it lives and who uses it. In Hono, this answer is 196 tokens. `rg -n compose .` returns 3,722.
       example:
         title: Search for a name
-        source: skim 3.22.0 on the source of Hono 5.0.5
+        source: skim 3.22.1 on the source of Hono 5.0.5
         code: |
           $ skim search compose
           def src/compose.ts:18-80: export const compose = <E extends Env = Env>(
@@ -46,7 +46,7 @@ features:
       text: Change `decodeHeader` in Hono, and you change the JWK middleware two calls away. Your agent knows that before the first edit.
       example:
         title: Callers, two calls away
-        source: skim 3.22.0 on the source of Hono 5.0.5
+        source: skim 3.22.1 on the source of Hono 5.0.5
         code: |
           $ skim graph callers decodeHeader --depth 2
           hop 1: javascript fn decodeHeader
