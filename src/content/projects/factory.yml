@@ -1,0 +1,68 @@
+lead: Your agents do the work, and only the decisions come to you.
+checked: 0.12.0
+install:
+  command: npm install --global @dean0x/factory
+  note: For Claude Code on macOS, Linux and WSL, with Node.js 22, git and tmux. The pull request commands use `gh`.
+features:
+  title: What your lead handles for you
+  items:
+    - title: It knows who needs it
+      text: Your lead hands out a task and ends its turn. `factory watch` wakes it when a session is done, has a question or is gone. The wait itself uses no tokens.
+      example:
+        title: An answer, then a question
+        source: the article "Let one Claude Code session wait for the others, so you don't have to", factory 0.11.0 on two made-up sessions
+        code: |
+          $ factory watch
+          CHANGED:
+          login-fix (%0) done
+            The return address survives a failed login now. All 48 tests pass.
+            Pull request 214 is open.
+          $ factory watch
+          CHANGED:
+          api-docs (%1) waits input needed | Does the page for v1 stay online?
+            The old page has links from outside.
+      proof:
+        text: A look at the whole team is just as short. On test data with three workers, the answer of `factory status` is about 42 tokens, counted as its characters divided by 4.
+        link: The size of each answer
+        href: https://github.com/dean0x/factory/blob/main/docs/token-budget.md
+    - title: From a task to a merged pull request
+      text: One command waits for the checks and merges the pull request. If the task is on your board with the name of its worker, it closes the task too. If a check fails, it merges nothing.
+      example:
+        title: One task, start to finish
+        source: the article "Run several Claude Code sessions, and talk to only one of them", factory 0.11.0 on example data
+        code: |
+          $ factory item add --title "Login page loses the return address"
+          Added B-1: Login page loses the return address
+          $ factory item update B-1 --field worker=alpha --stage building
+          Saved B-1: Login page loses the return address
+          $ factory pr merge 12 --wait
+          PR 12 at f029e8e13ab63d3c2780720a66eb093385694479: 1 check passed.
+          MERGED AND RECORDED
+    - title: Close a worker and keep its commits
+      text: Before a worker goes, you see what goes with it. A commit that no branch holds gets a name first, so you can bring it back later.
+      example:
+        title: Look before you close a worker
+        source: the article "Close Claude Code sessions, and see what goes with them", factory 0.12.0 on example data
+        code: |
+          $ factory dismiss alpha
+          ...
+          Would end the pane %3 of the worker alpha.
+          ...
+          Would keep 1 older commit that no branch holds, as refs/factory/kept/alpha/75274ab57717.
+          The removal deletes 2 ignored files: .claude/, .env.
+          ...
+          Nothing changed. Run "factory dismiss alpha --yes" to do it.
+use:
+  text: Run `factory init` in your Git repo, then `factory start`, and tell your lead what you want. It runs the commands for you, and you can run the same ones yourself.
+  commands:
+    - run: factory init
+      get: A factory in a new folder next to your repo
+    - run: factory start
+      get: Your lead on screen, and after a restart the whole team again
+    - run: factory look
+      get: Every open Claude Code session, and which ones wait for you
+    - run: factory board
+      get: Your workers, open questions and machine on one screen
+    - run: factory decide D-1 a
+      get: Your answer, on file for every session to read
+  docs: https://github.com/dean0x/factory/blob/main/docs/commands.md

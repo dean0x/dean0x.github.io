@@ -1,0 +1,59 @@
+lead: No more finding out on Thursday that the week is gone.
+checked: 0.20.0
+install:
+  command: npm install -g @dean0x/tokenmeter
+  note: Counts Claude Code, Codex, Kimi, Grok Build and Devin CLI. Needs Node.js 22 or later.
+features:
+  title: What you know before the week is gone
+  items:
+    - title: The price of a job, before it starts
+      text: Your agent lists the jobs that wait, and each one gets a range in percent of your Claude week. The ranges come from the jobs you finished before. I ran this one while an Anthropic offer counted use at half, so a normal week shows about twice as much.
+      example:
+        title: Four made-up jobs, in percent of my week
+        source: 'the article "Claude Code weekly limit: how much of it will this task use?", tokenmeter 0.16.0, my own finished tasks'
+        code: |
+          $ tokenmeter estimate < items.json | jq -r -f columns.jq | column -t
+          key        basis    from   low   typical  budget  high
+          new-flag   similar  files  0.1   0.26     0.53    0.88
+          crash-fix  wide     files  0.04  0.1      0.21    0.34
+          huge       wide     files  1.26  3.27     6.71    11.07
+          no-idea    wide     all    0.12  0.36     1.1     1.59
+    - title: See where your week will end
+      text: Claude and Codex were both at 80% here. At that speed, Claude had 15 hours left and Codex 27, and both weeks would end too early. You see it while you can still change the plan.
+      example:
+        title: Two plans, one table
+        source: 'the article "Claude Code and Codex limits in one place, and whether each week will last", tokenmeter 0.14.0, my own limits'
+        code: |
+          $ tokenmeter status | jq -r -f limits.jq | column -t
+          name    5h  at_reset  week  at_reset  runs_out_in
+          claude  -   -         80%   211%      15h
+          codex   -   -         80%   122%      27h
+    - title: All your agents in one count
+      text: Did the new agent take work off the first one, or do you just use more now? tokenmeter reads the files that your agents save anyway and adds them up by day, week and month. Your session text never appears in its output or in its files.
+      example:
+        title: Three weeks, four agents
+        source: 'the article "Count the tokens of Claude Code, Codex, Kimi and Grok Build from their own files", tokenmeter 0.20.0, example data'
+        code: |
+          $ tokenmeter status --week-start mon | jq -r -f weeks.jq | column -t
+          week        claude   codex    kimi    grok     total
+          2026-12-14  7227000  1264000  0       0        8491000
+          2026-12-21  5840000  1415500  0       628100   7883600
+          2026-12-28  3167000  910200   357200  2043900  6478300
+      proof:
+        text: It is fast, too. tokenmeter 0.14.0 read 100,000 replies in 1.7 seconds, from 149 MB of generated Claude logs on an Apple M1 Max.
+        link: How I measured it
+        href: https://github.com/dean0x/tokenmeter/blob/main/docs/data.md#speed
+use:
+  text: Make `tokenmeter statusline` your Claude Code status line, and run `tokenmeter collect` every five minutes. After a few finished sessions, your agents can ask for an estimate. `status`, `tasks` and `estimate` print JSON, and `jq` makes tables like the ones above.
+  commands:
+    - run: tokenmeter collect
+      get: Reads the new lines of your logs
+    - run: tokenmeter status
+      get: Limits, forecasts, tokens, tasks and queue, in one reply
+    - run: tokenmeter estimate < items.json
+      get: What each job in the list will take from your week
+    - run: tokenmeter tasks
+      get: Your latest tasks and the share of the week each one used
+    - run: tokenmeter cost
+      get: What one Claude Code or Codex session cost at API list prices
+  docs: https://github.com/dean0x/tokenmeter/blob/main/docs/commands.md

@@ -84,4 +84,56 @@ const themes = defineCollection({
   }),
 });
 
-export const collections = { posts, releases, themes };
+const https = z.string().regex(/^https:\/\/\S+$/, 'write a full https address');
+/** A text on a project page. `code` stands between backticks. */
+const passage = z.string().min(1).max(500).regex(/^[^\n]*$/, 'write one line');
+
+const showcases = defineCollection({
+  loader: glob({ base: './src/content/projects', pattern: '*.yml' }),
+  schema: z
+    .strictObject({
+      lead: line,
+      /** The newest release at the last check of the page. `source` of an example can name an older one. */
+      checked: version.optional(),
+      /** One command in each line, without "$". */
+      install: z.strictObject({ command: z.string().min(1).max(300), note: passage.optional() }).optional(),
+      features: z
+        .strictObject({
+          title: line,
+          items: z
+            .array(
+              z.strictObject({
+                title: line,
+                text: passage,
+                example: z.strictObject({
+                  title: line,
+                  lang: z.enum(['console', 'markdown', 'json', 'yaml', 'typescript']).default('console'),
+                  /** Long lines break, for prose in the box. */
+                  wrap: z.boolean().default(false),
+                  /** Real output. A line with only "..." is a cut. */
+                  code: z.string().min(1).max(2000),
+                  /** Where the output is from, with the version. The page does not show it. */
+                  source: line,
+                }),
+                proof: z.strictObject({ text: passage, link: line, href: https }).optional(),
+              }),
+            )
+            .min(2)
+            .max(3),
+        })
+        .optional(),
+      use: z
+        .strictObject({
+          text: passage,
+          commands: z.array(z.strictObject({ run: line, get: line })).min(3).max(5),
+          docs: https,
+        })
+        .optional(),
+    })
+    .refine((page) => page.checked || !(page.install || page.features || page.use), {
+      message: '"checked" must give the release that the install, the features and the commands were checked with',
+      path: ['checked'],
+    }),
+});
+
+export const collections = { posts, releases, themes, showcases };

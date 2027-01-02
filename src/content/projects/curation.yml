@@ -1,0 +1,61 @@
+lead: Say once what you want, and your next sessions can start with it.
+checked: 0.5.0
+install:
+  command: npm i -g @dean0x/archive && archive init
+  note: Built into archive. It needs a signed-in Claude Code, and its calls count toward your usage. In a Git project, `archive init` turns it on, and Claude Code then sends excerpts of your sessions to its model.
+features:
+  title: What your agents learn
+  items:
+    - title: One clear sentence can be enough
+      text: Type what you want from your product in Claude Code, and it can outlive the task. A second look, in a separate call, checks the note against your message before your next sessions see it.
+      example:
+        title: A note at the start of a session (example data)
+        lang: markdown
+        wrap: true
+        source: the article "Say once what you want, and later Claude Code sessions start with it", archive 0.4.0, example data
+        code: |
+          The user wants: The product works without an internet connection.
+    - title: Once is an accident, twice is a lesson
+      text: A pitfall, a decision or a way to work needs support from two sessions before it gets its second look. Your agents then read one line, and the reason is stored behind it.
+      example:
+        title: A pitfall with its reason (example data)
+        lang: json
+        source: the article "Correct Claude Code twice, and have it remember the third time", curation 0.4.0, example data
+        code: |
+          {
+            "type": "pitfall",
+            "title": "Mock stores hide real faults",
+            "line": "Run integration tests against the real store, not a mock.",
+          ...
+            "why": "A mock store passed in both sessions and the real store failed each time."
+          }
+    - title: You have the last word
+      text: One command lists the active and the waiting notes in plain words, each with a code of four characters. With that code, you take a note out, bring it back, or send a waiting one to your sessions.
+      example:
+        title: Every note in plain words (example data)
+        source: the article "Say once what you want, and later Claude Code sessions start with it", archive 0.4.0, example data
+        code: |
+          $ archive curation list
+          What you want
+            7ad2  The product works without an internet connection.
+                  You said it on 18 December 2026.
+          Trap
+            03c9  Two migrations at the same time break the test database.
+                  From 2 sessions, last on 27 December 2026.
+          Waiting (not sent to sessions)
+            e41b  What you want: Every button has a text label.
+          ...
+use:
+  text: curation works in the background of a Git project, and every agent except Cline and Aider gets its notes. At most once in 30 minutes for each project, it sends selected excerpts of your sessions to the model, through your own Claude Code. For a program of your own, install the library with `npm i @dean0x/curation`.
+  commands:
+    - run: archive curation list
+      get: The active and the waiting notes, with their codes
+    - run: archive curation accept <code>
+      get: A waiting note goes to your sessions
+    - run: archive curation retire <code>
+      get: A note is out, and `restore` brings it back
+    - run: archive curation pin <code>
+      get: A note stays as it is
+    - run: archive curation promote <code>
+      get: A lesson becomes a skill in `.claude/skills` and `.agents/skills`
+  docs: https://github.com/dean0x/archive/blob/main/docs/curation.md

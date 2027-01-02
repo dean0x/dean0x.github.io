@@ -1,0 +1,60 @@
+lead: Approve the plan. Come back to a reviewed pull request.
+checked: 3.39.1
+install:
+  command: npx devflow-kit init --recommended
+  note: For Claude Code. You need git, the gh command and Node.js 22.15 or later (not version 23).
+features:
+  title: What you get
+  items:
+    - title: The bug, before you merge it
+      text: Up to 20 reviewers, one job each, such as security, tests or performance. In a real pull request of mine, the review found that one unreadable file stopped every session task.
+      example:
+        title: A finding from a real review
+        wrap: true
+        source: the README of devflow 3.39.1, from pull request 46 of dean0x/tokenmeter
+        code: |
+          HIGH   src/collect.ts:1331
+                 one log file or folder that cannot be read stopped all session tasks
+                 Fixed in 85f37b8
+      proof:
+        text: The same review found 11 more blocking problems. All 12 were fixed before the merge.
+        link: The review on GitHub
+        href: https://github.com/dean0x/tokenmeter/pull/46#issuecomment-7932292134
+    - title: From one sentence to a pull request
+      text: Four commands plan, build, review and repair a change. You approve the plan at the start and read the result at the end. For this fix of devflow's own installer, the build, the review and the repairs are on record. It was merged about three hours after the issue was opened.
+      example:
+        title: One change, from issue to merge
+        source: times and counts from the article "From a request to a merged change", issue 658 and pull request 659 of dean0x/devflow
+        code: |
+          20:14  Issue 658 opened
+          21:03  Pull request 659 opened
+          21:43  3 blocking findings
+          22:47  9 fixes made
+          23:16  Merged, 8 files changed
+      proof:
+        text: The test results and the counts of the review are public.
+        link: Pull request 659
+        href: https://github.com/dean0x/devflow/pull/659
+    - title: The next agent knows the traps
+      text: devflow writes down how the parts of your code work and shares it with your team through git. The next plan starts from it. This rule saves an agent from a change that builds fine and never shows up.
+      example:
+        title: One rule about devflow's status line
+        lang: markdown
+        wrap: true
+        source: .devflow/features/hud-status-line/KNOWLEDGE.md in dean0x/devflow at v3.39.1, line 34
+        code: |
+          - **KB-AP-7** Adding a component to `COMPONENT_MAP` but not to `LINE_GROUPS`: TypeScript does not catch it and the component never shows, because `render` walks only `LINE_GROUPS`.
+use:
+  text: Open a new Claude Code session after the install. Have a branch open? Start with `/devflow:code-review` and see what your last review missed. It commits and pushes your work first, and opens a pull request if there is none.
+  commands:
+    - run: /devflow:plan
+      get: A plan that has survived a gap analysis and a design review
+    - run: /devflow:implement
+      get: From a plan, an issue or one sentence to an open pull request
+    - run: /devflow:code-review
+      get: Your whole review board, in one command
+    - run: /devflow:resolve
+      get: Every finding judged, the ones that matter fixed, verified and pushed
+    - run: /devflow:debug
+      get: The root cause, found by three to five competing theories
+  docs: https://github.com/dean0x/devflow/blob/main/docs/commands.md

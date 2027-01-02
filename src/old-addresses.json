@@ -236,5 +236,14 @@
     "rss.xml",
     "search.json",
     "sitemap.xml"
-  ]
+  ],
+  "moved": {
+    "x/": "",
+    "x/skim/": "projects/skim/",
+    "x/devflow/": "projects/devflow/",
+    "x/autobeat/": "https://github.com/dean0x/autobeat",
+    "x/silo/": "https://github.com/dean0x/silo",
+    "x/mino/": "https://github.com/dean0x/mino",
+    "mino/": "https://github.com/dean0x/mino"
+  }
 }

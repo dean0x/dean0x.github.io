@@ -1,0 +1,65 @@
+lead: Give each job to the model that does it best.
+checked: 0.19.0
+install:
+  command: npm install -g subswitch && codex login
+  note: Needs Claude Code with a Claude subscription, the Codex CLI, and Node.js 22.15 or later (not version 23).
+features:
+  title: What your team can do
+  items:
+    - title: Claude writes the code, GPT reviews it
+      text: A model from another lab reads your code with fresh eyes. It works through Claude Code itself, so your hooks and your permission rules stay in charge.
+      example:
+        title: .claude/agents/gpt-reviewer.md
+        lang: markdown
+        source: the README of subswitch 0.19.0
+        code: |
+          ---
+          name: gpt-reviewer
+          description: Reviews the current branch and reports real bugs.
+          model: sol
+          effort: high
+          ---
+
+          Review the changes on this branch. Report only bugs you can prove.
+    - title: Claude hits its limit, you keep working
+      text: Name a backup for the Claude model you use. When Claude says you have reached your limit, subswitch moves your session to the backup. So far, I tested this with a simulated limit reply. When Claude is ready again, your next message goes back to Claude.
+      example:
+        title: config.json
+        lang: json
+        source: the README of subswitch 0.19.0, loaded with subswitch 0.19.0
+        code: |
+          {
+            "modelRedirects": {
+              "claude-opus-5-6": {
+                "primary": "anthropic",
+                "fallbacks": [{ "target": "codex:sol" }]
+              }
+            }
+          }
+    - title: One short name for the newest model
+      text: Write `sol` in an agent file, and you get the newest Sol that your version of subswitch knows. Update subswitch, and your agent files stay the same.
+      example:
+        title: Names you can use in an agent file
+        source: subswitch 0.19.0 with no provider signed in
+        code: |
+          $ subswitch models
+          subswitch models
+            astra                →  gpt-6.3-astra                         codex     gen:6.3  enabled  (derived)
+            sol                  →  gpt-6.2-sol                           codex     gen:6.2  enabled  (derived)
+            terra                →  gpt-6.1-terra                         codex     gen:6.1  enabled  (derived)
+            luna                 →  gpt-6-luna                            codex     gen:6    enabled  (derived)
+          ...
+            kimi                 →  k3.1-pro                              kimi      gen:3.1  enabled  (derived)
+          ...
+use:
+  text: Connect a project once, start the relay, and open a new Claude Code session. Then ask for a GPT agent the way you ask for any other subagent. Requests for Claude still go to Claude, with your own sign-in.
+  commands:
+    - run: subswitch init --yes
+      get: Connects Claude Code in this project
+    - run: subswitch serve --detach
+      get: Starts the relay in the background, on macOS and Linux
+    - run: subswitch doctor
+      get: Checks your sign-in and your setup
+    - run: subswitch models
+      get: The model names that subswitch knows, and who serves each one
+  docs: https://github.com/dean0x/subswitch/blob/main/docs/cli.md

@@ -68,9 +68,9 @@ const iconProblems = (dist: string, home: string): readonly string[] => {
   return wrong.map(({ src, sizes }) => `the icon "${src}" is not a PNG of ${sizes}`);
 };
 
-/** The pages with content. A page below `blog/` only forwards an old address. */
+/** The pages with content. A page below `blog/`, `x/` or `mino/` only forwards an old address. */
 export const sitePages = (dist: string): readonly string[] =>
-  readdirSync(dist, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.html') && !file.startsWith('blog/'));
+  readdirSync(dist, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.html') && !/^(blog|x|mino)\//.test(file));
 
 export const sharingProblems = (dist: string): readonly string[] => {
   const pages = sitePages(dist);

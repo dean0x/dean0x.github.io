@@ -32,10 +32,29 @@ const valid =
 
 const note = (fields = '') =>
   `---\nproject: skim\nversion: 1.10.0\ndate: 2026-01-02\ntitle: "Reads \`code\` faster"\nurl: https://github.com/dean0x/skim/releases/tag/v1.10.0\ndraft: false\n${fields}---\n`;
-const oldAddresses = (pages: readonly string[]) => writeFileSync(join(copy, 'src/old-addresses.json'), JSON.stringify({ pages, files: ['rss.xml', 'og/about.png'] }));
+const moved = { 'x/': '', 'x/skim/': 'projects/skim/', 'mino/': 'https://github.com/dean0x/mino' };
+const oldAddresses = (pages: readonly string[]) => writeFileSync(join(copy, 'src/old-addresses.json'), JSON.stringify({ pages, files: ['rss.xml', 'og/about.png'], moved }));
 const card = (attribute: string) => `${post(valid)}\nimport LinkCard from '@post/LinkCard.astro';\n\n<LinkCard ${attribute} />\n`;
 const releases = join(copy, 'src/content/releases');
 const themes = join(copy, 'src/content/themes');
+const showcases = join(copy, 'src/content/projects');
+const showcase = `lead: Reads less.
+checked: 11.0.0
+install:
+  command: npm install -g rskim
+features:
+  title: What it does
+  items:
+    - &item
+      title: Small output
+      text: Use \`skim\`.
+      example: { title: One file, source: skim 11.0.0, code: "$ skim a.ts\\nline one" }
+    - *item
+use:
+  text: Three commands.
+  commands: [{ run: skim a, get: One }, { run: skim b, get: Two }, { run: skim c, get: Three }]
+  docs: https://github.com/dean0x/skim
+`;
 const release = (id: string, text: string) => {
   mkdirSync(join(releases, id, '..'), { recursive: true });
   writeFileSync(join(releases, `${id}.md`), text);
@@ -76,11 +95,13 @@ test('on a server that acts like GitHub Pages, each page, each file and each add
 
 test('drafts stay out of the public build, in every file', () => {
   // From here on the tests have their own content, so that a new post can not change their result.
-  for (const folder of [posts, releases, themes]) {
+  for (const folder of [posts, releases, themes, showcases]) {
     rmSync(folder, { recursive: true, force: true });
     mkdirSync(folder, { recursive: true });
   }
   oldAddresses(['', 'about/']);
+  writeFileSync(join(showcases, 'skim.yml'), showcase);
+  writeFileSync(join(showcases, 'mesh.yml'), 'lead: Agents that talk.\n');
   const theme = (name: string, question: string, more: string, body?: string) =>
     post(`name: ${name}\nquestion: ${question}\ndescription: "A description that is long enough for the schema of the blog."\n${more}`, body);
   writeFileSync(join(themes, 'safety.md'), theme('Safety', 'What can an agent break?', 'order: 5'));
@@ -242,6 +263,17 @@ test('an early project has its label, and no link to a repo', () => {
   }
 });
 
+test('a project page shows what its data file has, and no empty part', () => {
+  const read = (key: string) => readFileSync(join(copy, `dist/projects/${key}/index.html`), 'utf8');
+  const skim = read('skim');
+  assert.match(skim, /Reads less\./);
+  assert.match(skim, /<span class="l cmd">npm install -g rskim<\/span>/);
+  assert.match(skim, /<span class="l cmd">skim a\.ts<\/span><span class="l out">line one<\/span>/);
+  for (const id of ['features', 'use', 'articles', 'releases']) assert.ok(skim.includes(`<h2 id="${id}"`), `skim has no part "${id}"`);
+  assert.match(read('mesh'), /Agents that talk\./);
+  for (const key of ['mesh', 'archive']) for (const id of ['features', 'use']) assert.ok(!read(key).includes(`id="${id}"`), `${key} has an empty part "${id}"`);
+});
+
 test('a link card shows its target, on the page and in the Markdown file, but not a draft', () => {
   const html = readFileSync(join(copy, 'dist/posts/cards/index.html'), 'utf8');
   const cards = [...html.matchAll(/<a class="link-card" href="([^"]*)"/g)].map(([, href]) => href);
@@ -263,6 +295,16 @@ test('an old page takes the reader to its new address and shows the same card, a
   }
   assert.equal(read('blog/rss.xml'), read('rss.xml'));
   assert.ok(existsSync(join(copy, 'dist/blog/og/about.png')));
+});
+
+test('an old project page takes the reader to the page of the project, or to its repository', () => {
+  const read = (file: string) => readFileSync(join(copy, 'dist', file, 'index.html'), 'utf8');
+  const target = (html: string) => /location\.replace\("([^"]*)"/.exec(html)?.[1];
+  assert.equal(target(read('x')), `${site.base}/`);
+  assert.equal(target(read('x/skim')), `${site.base}/projects/skim/`);
+  assert.ok(read('x/skim').includes(`<link rel="canonical" href="${site.origin}${site.base}/projects/skim/">`));
+  assert.equal(target(read('mino')), 'https://github.com/dean0x/mino');
+  assert.ok(read('mino').includes('<link rel="canonical" href="https://github.com/dean0x/mino">'));
 });
 
 test('the feed has the new address of an article, and the id from before the move', () => {
@@ -407,6 +449,22 @@ test('an old address without a page stops the build', () => {
   assert.notEqual(status, 0);
   assert.match(output, /old-addresses\.json: "posts\/gone\/" is not in the build/);
 });
+
+for (const [name, file, text, message] of [
+  ['a page for an unknown project', 'nothing', 'lead: Text.\n', /there is no project "nothing"/],
+  ['an early project with an install', 'mesh', showcase, /mesh is early/],
+  ['a page that does not say which release it was checked with', 'skim', showcase.replace('checked: 11.0.0\n', ''), /"checked" must give the release/],
+] as const) {
+  test(`${name} stops the build`, () => {
+    writeFileSync(join(posts, 'public-post.md'), post(valid));
+    const path = join(showcases, `${file}.yml`);
+    writeFileSync(path, text);
+    const { status, output } = build();
+    rmSync(path);
+    assert.notEqual(status, 0);
+    assert.match(output, message);
+  });
+}
 
 test('a link card to a post that does not exist stops the build', () => {
   writeFileSync(join(posts, 'public-post.md'), post(valid));

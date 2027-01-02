@@ -4,6 +4,7 @@ import '@/styles/code.css';
 import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
 import { render } from 'astro:content';
 import Early from '@/components/Early.astro';
+import CodeBox from '@/components/CodeBox.astro';
 import Base from '@/layouts/Base.astro';
 import Line from '@/components/Line.astro';
 import PostList from '@/components/PostList.astro';
@@ -12,6 +13,7 @@ import { lastChange, listPosts } from '@/lib/posts';
 import { PROJECTS, projects } from '@/lib/projects';
 import { listReleases, postOf, releaseAnchor } from '@/lib/releases';
 import { projectSchema } from '@/lib/schema';
+import { showcaseOf } from '@/lib/showcases';
 import { shareCard } from '@/lib/share-cards';
 import { path, postPath, projectPath } from '@/lib/urls';
 
@@ -30,6 +32,7 @@ export const getStaticPaths = (async () => {
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { project, posts, releases } = Astro.props;
 const { key, name, summary, repository } = project;
+const { lead, install, features, use } = (await showcaseOf(key)) ?? {};
 const latest = releases[0]?.data;
 const allPosts = await listPosts(); // a release can have its post in another project
 const entries = await Promise.all(
@@ -51,7 +54,14 @@ const updated = [...posts.map(lastChange), ...(latest ? [latest.date] : [])].toS
     <div class="project">
       <header>
         <h1>{name}</h1>
+        {lead && <p class="headline lead"><Line text={lead} /></p>}
         <p><strong>{name}</strong> {summary}</p>
+        {install && (
+          <div class="install">
+            <div class="wrap"><CodeBox code={install.command.trimEnd().replace(/^/gm, '$ ')} title="Install" /></div>
+            {install.note && <p class="note"><Line text={install.note} /></p>}
+          </div>
+        )}
         {repository ? (
           <p class="links">
             <a class="out" href={repository}>Source on GitHub</a>
@@ -70,6 +80,36 @@ const updated = [...posts.map(lastChange), ...(latest ? [latest.date] : [])].toS
           </p>
         )}
       </header>
+      {features && (
+        <section aria-labelledby="features">
+          <h2 id="features">{features.title}</h2>
+          <div class="prose part">
+            {features.items.map(({ title, text, example, proof }) => (
+              <>
+                <h3>{title}</h3>
+                <p><Line text={text} /></p>
+                <CodeBox code={example.code.trimEnd()} lang={example.lang} wrap={example.wrap} title={example.title} />
+                {proof && <p class="note"><Line text={proof.text} /> <a class="out" href={proof.href}>{proof.link}</a></p>}
+              </>
+            ))}
+          </div>
+        </section>
+      )}
+      {use && (
+        <section aria-labelledby="use">
+          <h2 id="use">How to use it</h2>
+          <div class="prose part">
+            <p><Line text={use.text} /></p>
+            <div class="table" tabindex="0" role="region" aria-labelledby="use">
+              <table>
+                <thead><tr><th scope="col">Run this</th><th scope="col">What you get</th></tr></thead>
+                <tbody>{use.commands.map(({ run, get }) => <tr><td><Line text={`\`${run}\``} cell /></td><td><Line text={get} /></td></tr>)}</tbody>
+              </table>
+            </div>
+            <p><a class="out" href={use.docs}>All commands and options</a></p>
+          </div>
+        </section>
+      )}
       {posts.length > 0 && (
         <section aria-labelledby="articles">
           <h2 id="articles">Articles</h2>
@@ -140,6 +180,31 @@ const updated = [...posts.map(lastChange), ...(latest ? [latest.date] : [])].toS
     margin-top: 24px;
     color: var(--soft);
     letter-spacing: 0.15px;
+  }
+
+  header .lead {
+    color: var(--text);
+    letter-spacing: -0.026em;
+  }
+
+  .install {
+    margin-top: 32px;
+  }
+
+  .install :global(.cmd) {
+    text-wrap: balance;
+  }
+
+  .project .note {
+    margin-top: 12px;
+    color: var(--quiet);
+    font-size: 14px;
+    line-height: 1.65;
+  }
+
+  .note :global(code) {
+    color: var(--bright);
+    font: 400 0.92em/1.5 var(--mono);
   }
 
   header strong {
@@ -267,6 +332,19 @@ const updated = [...posts.map(lastChange), ...(latest ? [latest.date] : [])].toS
   }
 
   .more {
+    margin-top: 8px;
+  }
+
+  .project .part {
+    padding-block: 24px 0;
+    font-size: 16px;
+  }
+
+  .part h3:first-child {
+    margin-top: 8px;
+  }
+
+  .part h3 + p {
     margin-top: 8px;
   }
 </style>
