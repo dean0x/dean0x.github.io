@@ -1,0 +1,121 @@
+---
+title: "Find the packages in your monorepo that aren't really separate"
+date: 2027-01-02
+written: 2027-01-02
+updated: 2027-01-02
+theme: context
+related: [skim-heatmap-what-breaks-with-a-file, claude-code-large-codebase, find-circular-imports]
+checkAgain: 2027-04-01
+seoTitle: "Monorepo packages that always change together"
+description: "Git knows which packages keep changing in the same commits. One command finds the ones to look at, and a few lines of plain Git show what goes along with them."
+kind: feature
+project: skim
+version: "3.21.1"
+tags: [skim, git, monorepo, change-coupling]
+draft: false
+---
+
+A monorepo gets split into packages so that a change can stay in one of them. A year later, even a small feature goes through three: the library, the app that uses it and the one with the shared types. They have their own folders and their own version numbers, and you still can't change one without the others.
+
+Which of your packages are like that? The folders don't say, and the list of imports only tells you who uses whom. But Git has each commit, with every file that changed in it. So you can ask it which packages change together, and this post gives you two ways to do that: one command for an overview, and a few lines of plain Git for a closer look at one package.
+
+The overview comes from [skim](https://github.com/dean0x/skim), my command-line tool that shows coding agents the shape of a codebase for a fraction of the tokens. Here it is on its own repo, which has ten Rust crates, as packages are called there. The percentage is the share of a crate's commits that didn't change its code together with the code of another crate. The number next to it says how many commits that share is based on, and the lowest share comes first:
+
+```console title="The skim repo, January 2027"
+$ skim heatmap --detail modules
+Heatmap: skim 2026-05-17..2027-01-02, 200 commits, dual window (count)
+warning: coupling: 28 commits with more than 50 files not paired
+Modules (encapsulation, commits):
+    0%  33  crates/rskim-core
+    0%  11  crates/rskim-research
+    0%   5  crates/rskim-proxy
+   10%  10  crates/rskim-oracle
+   24%  37  crates/rskim-bench
+   36%  11  scripts
+   43%   7  crates/rskim-tokens
+   57% 129  crates/rskim
+  100%   8  .release
+  4 non-code folders left out (--include-docs)
+```
+
+So `rskim-core` had 33 commits, and each of them changed code in another place too. (The warning is about pairs of files, and there are none in this list.) skim takes each folder with a `Cargo.toml` or a `package.json` as a package. Everything else counts by its top folder, such as `scripts` or `.release`. In a Go or Python repo without these files, you only get the top folders.
+
+## What doesn't count as "together"
+
+If you just count which folders show up in the same commit, you blame the wrong packages. In 30 of these 200 commits, seven or more crates got a change in their `Cargo.toml`. Most of those are releases, which raise the version everywhere. By that count, nearly all the crates here belong together.
+
+Tests do the same in a smaller way. If yours are in a folder of their own, each tested change touches two places, and that's how it should be.
+
+So three kinds of files never tie two packages together here:
+
+- **Package files:** `Cargo.toml` and `package.json`.
+- **Tests:** whatever is in a folder called `tests`, `test`, `__tests__` or `spec`, and files with names like `cart.test.ts`.
+- **Docs and project folders:** Markdown and text files, and the top folders `docs` and `.github`, for example.
+
+Lock files and changelogs are left out from the start. The price is a blind spot: if two packages only ever change together in their `package.json`, say for a dependency that both need, this list doesn't show it.
+
+## Look at the number of commits too
+
+Releases would also spoil the number next to the percentage. So if a commit changes nothing in a package but its `Cargo.toml` or `package.json`, it doesn't count for that package at all. That's why only seven of the ten crates are in the list. `rskim-llm`, for example, got a change in 33 commits, but in 31 of them it was only the `Cargo.toml`. That leaves two, which is too few to say how separate the crate is. A package needs at least five to get a line.
+
+With five it does get one, but that's still not much. `rskim-proxy` is at 0%, and a single commit that stays inside it would bring it to 17%. I'd wait for more before I move any code because of that. A high number can flatter a package as well, because a commit that only changes its own tests or docs counts as one that stayed inside, even if it changes the code of another package too.
+
+`rskim-core`, the library under the `skim` command, is a different matter: 33 commits since May, and not one of them stayed inside. To see where they went, you need the second way.
+
+## Ask who goes along
+
+These lines take one package and count which others had changes in the same commits. They only look at files in a `src` folder, so releases and separate test folders stay out by themselves. Put your package in the first line, and a date with a time in the second. Without the time, Git takes the current hour of that day, so the counts could change from morning to evening:
+
+```bash
+pkg=crates/rskim-core
+since="2026-05-18 00:00"
+
+git log --no-merges --since="$since" --full-diff --name-only \
+    --format='@%h' -- "$pkg/src" |
+  awk -F/ '/^@/ { split("", seen) }
+           $3 == "src" && !seen[$1 "/" $2]++ { n[$1 "/" $2]++ }
+           END { for (p in n) print n[p], p }' |
+  sort -rn | head -5
+```
+
+The first line of the answer is the package itself, with the number of commits to its code. Compare the others with that:
+
+```text title="The same repo and the same 200 commits"
+33 crates/rskim-core
+32 crates/rskim
+9 crates/rskim-bench
+6 crates/rskim-search
+5 crates/rskim-research
+```
+
+In 32 of 33 commits, the library changed together with the command that's built on it. (`rskim-search` has been deleted, but Git remembers it.)
+
+The lines work for paths like `packages/ui/src/button.ts`, with the package in the second folder and the code in `src`. For another layout, change `$3 == "src"`, both `$1 "/" $2` and the `/src` after `$pkg`. If you want all pairs at once, with your own groups of folders, [Code Maat](https://github.com/adamtornhill/code-maat) can do that from a Git log.
+
+## When a low number is fine
+
+Now you know which packages go together, but not yet if that's bad. Often it isn't. Four of the low ones in the list above are there for a good reason:
+
+- **They measure something.** `rskim-bench` is the test bench for skim's search, and `rskim-oracle` and `rskim-research` supply it with right answers and test projects. When the search learns something new, the bench has to learn it too.
+- **They serve the whole repo.** `scripts` isn't a package at all. It changes with whatever it builds or releases.
+
+For a package that should stand on its own, as `rskim-core` should, look at how you commit first. In this repo, a pull request becomes one commit, so a feature that starts in the library and ends in the command always counts for both. If you merge without squashing, the same work can be three commits, and the number may come out higher.
+
+Then open a few of the shared commits and ask two questions:
+
+1. **Does anything else use this package?** If not, the two could be one, and you'd save a version number and a `package.json`.
+2. **Is it always the same spot that changes?** One type that gets a new field each time is a smaller problem than a package cut in the wrong place. Maybe only that type has to move. [The card for a single file](/posts/skim-heatmap-what-breaks-with-a-file/) shows what it changes with.
+
+And if they're going to stay two packages, tell your coding agent. "A change in `packages/ui` usually needs one in `apps/web`" is one line in its instructions, and the folders won't tell it.
+
+## Start with your lowest
+
+```console
+$ npm install -g rskim
+$ cd ~/work/your-monorepo
+$ skim heatmap --detail modules
+```
+
+By default, the list covers the last 90 days or the last 200 commits, whichever reaches further back. `skim heatmap --insights` ranks the packages under 60% together with the files that keep needing fixes, and shows the first 20 findings.
+
+Take the lowest one that has more than a handful of commits and isn't a test bench or a folder of scripts, and run the Git lines on it. Then you know which two or three packages your next small feature will probably go through, and if you still want them to be separate.

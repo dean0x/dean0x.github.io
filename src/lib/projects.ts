@@ -78,7 +78,7 @@ const entries = {
     name: 'curation',
     repository: github('archive'),
     language: 'JavaScript',
-    summary: 'teaches your coding agents your project from its own sessions. Built into archive: a correction you repeat becomes a lesson. Claude Code writes it, and your other agents get it too.',
+    summary: 'teaches your coding agents your project from its own sessions. Built into archive: a correction you repeat becomes a lesson. Claude Code writes it, and most of your other agents get it too.',
   },
   mesh: {
     name: 'mesh',

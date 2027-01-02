@@ -2,7 +2,7 @@
 title: "Correct Claude Code twice, and have it remember the third time"
 date: 2026-12-18
 written: 2026-12-24
-updated: 2027-01-01
+updated: 2027-01-02
 theme: context
 related: [claude-code-forgets-requirements, search-claude-code-session-history, devflow-decisions-and-pitfalls]
 checkAgain: 2027-03-24
@@ -50,7 +50,7 @@ A tool that writes down everything gives you a second pile to read. So a note fr
 
 It gets its chance when two different sessions support it and the newest support includes a message that you typed. Claude can't promote its own opinion just by repeating it. Each source has to be a real message in a stored session. Then a second call compares the note with those messages, and asks if it would change what an agent does. The note becomes active if that call agrees, or if you accept it yourself. The model can still get a message wrong, so read the list now and then.
 
-From version 0.3.0 on, archive also keeps [the sessions of other agents, such as Codex](/posts/share-history-between-coding-agents/), and curation learns from those too. Their files don't show whether a person typed a message. So a note that comes only from them needs more: the model has to point to your messages in two sessions at once.
+From version 0.3.0 on, archive also keeps [the sessions of other agents, such as Codex](/posts/share-history-between-coding-agents/), and curation learns from those too. Their files don't show whether a person typed a message. So a note that comes only from them needs more: the model has to point to your messages in two sessions at once. Messages to [Crush or Aider](/posts/search-opencode-goose-crush-cline-aider-history/#what-each-agent-can-do) don't count for that.
 
 Claude Code's own memory stays as you set it, and the two can run side by side.
 

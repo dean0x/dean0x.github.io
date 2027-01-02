@@ -1,0 +1,132 @@
+---
+title: "One search for your OpenCode, Goose, Crush, Cline and Aider sessions"
+date: 2027-01-02
+written: 2027-01-02
+updated: 2027-01-02
+theme: context
+related: [share-history-between-coding-agents, search-claude-code-session-history, lessons-from-past-claude-code-sessions]
+checkAgain: 2027-04-01
+seoTitle: "Search OpenCode, Goose, Crush, Cline, Aider history"
+description: "archive puts your OpenCode, Goose, Crush, Cline and Aider sessions into one history per project. Search it in the terminal, or let OpenCode, Goose and Crush do it."
+kind: feature
+project: archive
+version: "0.5.0"
+tags: [archive, opencode, goose, crush, cline, aider]
+draft: false
+---
+
+import Aside from '@post/Aside.astro';
+
+The migration hangs, and OpenCode is looking for the reason. Two weeks ago it hung in the same place, and you found the cause with Aider. That answer is still in your project, in a long Markdown file that Aider writes and OpenCode knows nothing about. If all your agents shared one history, OpenCode could look it up.
+
+But each agent keeps its sessions in its own place and its own form. OpenCode and Goose each have a database in your home folder, Crush usually has one in the project, and Cline has a folder of files. So what you work out in one of them is missing in the next.
+
+My command-line tool [archive](https://github.com/dean0x/archive) brings them together, in one store per project on your own disk. **One search goes through your sessions with OpenCode, Goose, Crush, Cline and Aider**, and through those with Claude Code, Codex and [four more agents](/posts/share-history-between-coding-agents/). OpenCode, Goose and Crush can run that search themselves. For Cline and Aider, you run it in the terminal.
+
+<Aside title="What leaves your machine">
+The store is local, and the search needs no model. But archive also takes short notes from your sessions, called lessons. Claude Code writes them, so Anthropic gets excerpts of the stored sessions, also of those with these five agents. Secrets that archive recognizes are taken out first, and it counts toward your usage. And what an agent finds in the archive goes to the company behind its model. If you don't want that for one of them, [leave it out before you update](#keep-one-of-them-out).
+</Aside>
+
+## What comes back
+
+Here's the migration again. You search for two words that must have been in the text, and the end of each line in square brackets tells you which agent it was:
+
+```bash
+archive recall search migration lock
+```
+
+```text wrap title="Example data, without the first line of the output"
+[2026-12-30 | 87a7dafb#1 | - | - | prompt | opencode]
+<recalled-text>
+The migration hangs again. Find out what holds the lock.
+</recalled-text>
+[2026-12-16 | 8675fdbe#2 | - | - | assistant | aider]
+<recalled-text>
+The migration hangs because the nightly report holds a lock on the orders table. Let the report finish first, then run the migration.
+</recalled-text>
+```
+
+The first hit, marked `prompt`, is your question to OpenCode, and the second is the answer from Aider. The two dashes stand for the commit and the branch, which archive doesn't have for these sessions. And a hit from Aider shows the day when the session began, because Aider writes down no other time.
+
+With the address `8675fdbe#2`, you can [read what was said around it](/posts/search-claude-code-session-history/#or-look-yourself). In OpenCode, you don't have to type any of this, because the model has the search as a tool. How much of that you get depends on the agent.
+
+## What each agent can do
+
+archive reads the sessions of all five. The difference is what you get inside the agent:
+
+| Agent | Tested version | Searches by itself | Gets the lessons |
+|---|---|---|---|
+| OpenCode | 1.19.6 and 2.7.0 | yes | yes |
+| Goose | 1.64.0 | yes, once `archive init` has added it | yes, once it's added |
+| Crush | 1.2.1 | yes, and it asks you first | yes |
+| Cline | CLI 3.0.77 | no | no |
+| Aider | 0.86.2 | no | no |
+
+**OpenCode, Goose and Crush** get two tools over MCP, one to search and one to read on. archive asks the model to search before it works on something that an old session could know. The [lessons](/posts/lessons-from-past-claude-code-sessions/) come when a session starts, as many as fit into a short text, or with the first search.
+
+**Cline** gets no search, because it starts one MCP server for all your projects, and then a session could get text from another project. **Aider** has no MCP server and no hooks that archive could use. In both cases, open a terminal in the project folder and run `archive recall search` there.
+
+Cline and Aider also don't tell archive when there's something new. Their text comes in the next time you use Claude Code in the project, or another agent that archive is connected to. So you need one of those next to them: if you only ever use Cline or Aider in a project, nothing new gets into its archive.
+
+The lessons can come from all five, but what you say there counts for less than what you type in Claude Code. In OpenCode, Goose or Cline, a message needs support from a second session before its note can reach an agent, and the first message of an OpenCode or Goose session doesn't count. What you say in Crush or Aider doesn't count as support at all. So a note that only comes from those two waits until your sessions with the other agents support it, or until you accept it yourself.
+
+## Keep one of them out
+
+This part comes before the installation, because after an update, archive can start with the new agents at Claude Code's next answer, even in a session that's open now. In a project that already uses archive, open `.git/archive-store/archive/agents.json`. Add the agent to the list `off`, and leave the rest of the file as it is:
+
+```json title="Example: without Aider and Goose"
+{"v":1,"agents":{},"off":["aider","goose"]}
+```
+
+The names are `opencode`, `goose`, `crush`, `cline` and `aider`. archive then takes no new sessions from that agent, uses none of its text for the lessons and doesn't let it search. The list counts for this one project, so do the same in your others.
+
+If the project is new to archive, the file isn't there yet, or the project isn't in Git, [the steps are a little different](/posts/share-history-between-coding-agents/#leave-an-agent-out).
+
+## Add archive to a project
+
+You need macOS or Linux, Git, and Node 22.22 or later. For the lessons, you also need a Claude Code that's signed in. Without it, you get the history and the search, and nothing is sent to Anthropic for lessons. If [devflow](https://github.com/dean0x/devflow) manages the archive of a project, leave that project out, because the archive there keeps only Claude Code sessions, and `archive init` stops without a change. In your other projects, run this, also if you already use archive there:
+
+```bash
+npm install --global @dean0x/archive
+cd ~/work/orders
+archive init
+```
+
+`init` finds the agents on your machine and adds the search to OpenCode, Goose and Crush. If OpenCode or Crush has no settings folder yet, `init` tells you to start that agent once and then run `archive init` again. It also lets the older sessions of all five in, as far as they're still there. They come in the background, when you next use Claude Code or one of the connected agents in the project. If you update and don't run `init`, archive only takes the sessions that you start after Claude Code has next run in the project, and Goose gets no search.
+
+## When an agent needs a hand
+
+For OpenCode, that's usually all. In the other four, a setting or a file can be in the way.
+
+### Goose: comments in config.yaml
+
+When Goose finds the file that archive adds for it, Goose writes its own `config.yaml` new, and the comments in there are lost. So if archive finds a `#` in that file, or can't be sure that all your settings stay, it adds nothing and tells you:
+
+```text wrap title="One line of archive init (example data)"
+Goose has no search entry: Goose would write its config.yaml new, and the comments in it would be lost, and if Goose can not read the file, all settings in it too. To add the entry anyway, make a copy of that file first, then run: archive init --add-entry goose
+```
+
+Your Goose sessions are stored either way, and the other agents can find them. If you want the search in Goose too, make the copy first and then run the command from that line. If archive didn't find a `config.yaml` and you don't have one, skip the copy:
+
+```bash
+cp ~/.config/goose/config.yaml ~/goose-config-copy.yaml
+archive init --add-entry goose
+```
+
+If you install Goose later, run `archive init` again, because archive doesn't add it by itself. The desktop app of Goose wasn't tested.
+
+### Crush and Aider: the history is in your project
+
+These files are usually in your project folder, and archive only reads them if the project uses Git and Git doesn't track them. Aider [offers to add its files to `.gitignore`](https://aider.chat/docs/config/options.html). If you've committed one anyway, or keep the Crush sessions of all projects in one database, archive leaves it alone. `archive doctor` names the files that it doesn't read, and says why.
+
+Crush asks you before each search, except in `crush run` or when you start it with `-y`. What it finds goes to the company behind its model, so the question is also your chance to say no. If you'd rather not be asked, add `mcp__archive__search` and `mcp__archive__show` to `permissions.allowed_tools` in `~/.config/crush/crush.json`. The first name covers the search, the second one reading on from a hit.
+
+For Aider, the history has to have its normal name, `.aider.chat.history.md`, in the top folder of the project or of a worktree. The last answer comes in once Aider has written something after it.
+
+### Cline: the folder of the CLI
+
+archive looks in `~/.cline/data/sessions`, or where the variables of Cline move that folder. It doesn't read tasks from Cline's older `tasks` folder. The VS Code extension and the desktop app weren't tested.
+
+The docs have the rest, such as forks and sessions that move to another folder: one page for [OpenCode and Goose](https://github.com/dean0x/archive/blob/main/docs/opencode-goose.md), and one for [Cline, Crush and Aider](https://github.com/dean0x/archive/blob/main/docs/cline-crush-aider.md). The tests ran on macOS with the real programs, made-up sessions and a model server on the same machine.
+
+So the next time the migration hangs, it doesn't matter which agent you had open two weeks ago. In OpenCode, Goose or Crush, ask "Why did the migration hang last time? Look in the old sessions." In Cline or Aider, search in the terminal and give the agent what you find.

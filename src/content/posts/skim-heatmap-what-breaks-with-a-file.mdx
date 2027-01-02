@@ -2,7 +2,7 @@
 title: "Ask git what usually breaks with a file, before an agent edits it"
 date: 2026-05-08
 written: 2026-12-23
-updated: 2026-12-28
+updated: 2027-01-02
 theme: context
 related: [claude-code-grep-vs-lsp, claude-code-large-codebase]
 description: "Know which files change together, which ones keep needing fixes, and which test you're about to forget. skim heatmap reads it from your git history."
@@ -76,7 +76,7 @@ Before you edit a file: skim heatmap <file>
 
 Look at fix risk. The base rate in this repo is 20%, and `watch.rs` sits at 10 out of 23, a bit more than twice that. It's also the second row under hotspots, with 13,027 lines.
 
-`--diff main` cuts the same view down to the files your branch changed.
+`--diff main` cuts the same view down to the files your branch changed. For whole packages instead of files, there's another view: it shows [which ones rarely change alone](/posts/monorepo-packages-that-change-together/).
 
 ## What gets a file on the list
 
