@@ -1,1 +1,73 @@
-lead: Your agents stop asking what you already decided.
+lead: Your agents can look up what you already decided.
+checked: 0.4.0
+install:
+  command: npm install -g @dean0x/decided && decided init --write
+  note: The second command is for Claude Code. For other agents, run `decided init` and paste its text into their `AGENTS.md`. Needs Node.js 22 or later, on macOS or Linux.
+features:
+  title: What your agents can look up
+  items:
+    - title: The answer is already there
+      text: A new session wants to know which database to use. It searches the log first and finds your answer with your reason, so it doesn't have to ask you again.
+      example:
+        title: One search (made-up data)
+        source: decided 0.4.0 from npm, a made-up log in a scratch folder
+        code: |
+          $ decided search database
+          ...
+          dec_27CBSMAADKWS5S46A1PZDRR587  2027-01-02  shop  answered
+            Which database do we use for the shop?
+            -> B: SQLite
+            Reason: One server is enough this year
+            Decided by: user. An agent says so
+            Found in: question
+    - title: The whole decision, not only the answer
+      text: A page can have the question, every option, what the agent recommended, your answer and your reason. An agent saves it with `decided log`. Questions in Claude Code's question dialog are saved by themselves, and there your note is the reason.
+      example:
+        title: One page (made-up data)
+        source: decided 0.4.0 from npm, a made-up log in a scratch folder
+        code: |
+          $ decided show shop:database
+          ...
+          ## Question
+          > Which database do we use for the shop?
+
+          > A: PostgreSQL (recommended)
+          >    One more service to run
+          > B: SQLite
+
+          > Why recommended: A second server comes in May
+          ...
+          ## Answer
+          > B: SQLite
+
+          > Reason: One server is enough this year
+          ...
+    - title: Change your mind, keep the history
+      text: The new decision gets its own page, and the old one stays as it was. If your agent links the two, `decided search` and `decided list` name the new one next to the old one, and who decided it.
+      example:
+        title: The old page names the new one (made-up data)
+        source: decided 0.4.0 from npm, a made-up log in a scratch folder
+        code: |
+          $ decided search sqlite
+          ...
+          dec_27CBSMAADKWS5S46A1PZDRR587  2027-01-02  shop  answered
+            Which database do we use for the shop?
+            -> B: SQLite
+            Reason: One server is enough this year
+            Decided by: user. An agent says so
+            Replaced by dec_4QCWVW8S21YDCM1RXEN73N2FRS. Decided by: user. An agent says so
+            Found in: options, answer
+use:
+  text: Run `decided init` once more without an option. It prints the hook, which you have already, then a text for your `CLAUDE.md` and one for `AGENTS.md`. These tell your agents to search before they ask. The agent that searches sees the decisions of all your projects.
+  commands:
+    - run: decided init --write
+      get: The hook for Claude Code's question dialog
+    - run: decided search <words>
+      get: Decisions of all your projects that match
+    - run: decided list --open
+      get: Questions that still wait for your answer
+    - run: decided answer <id or key>
+      get: Your answer on a page, in your own terminal window
+    - run: decided stats
+      get: How often you took the recommended option
+  docs: https://github.com/dean0x/decided/blob/main/docs/pages.md

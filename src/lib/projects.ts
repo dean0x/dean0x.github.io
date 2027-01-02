@@ -86,15 +86,16 @@ const entries = {
     language: 'Shell',
     summary: 'lets a coding agent work on several Git repos from one folder. One command gives them the same branch, one table shows where each repo is, and tags pick the repos that a task needs.',
   },
+  decided: {
+    name: 'decided',
+    repository: github('decided'),
+    language: 'TypeScript',
+    summary: 'hands every agent your judgment. Decide once, and they can all look up what you chose and why.',
+  },
   mesh: {
     name: 'mesh',
     stage: 'early',
     summary: 'unlocks peer-to-peer communication between agents, across machines and networks. Create self-evolving swarms.',
-  },
-  decided: {
-    name: 'decided',
-    stage: 'early',
-    summary: 'hands every agent your judgment. Decide once, and they all know what you chose and why.',
   },
 } as const satisfies Readonly<Record<string, Released | Early>>;
 
