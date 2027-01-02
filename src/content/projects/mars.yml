@@ -1,0 +1,78 @@
+lead: Your agent sees the whole change, even across three repos.
+checked: 0.1.3
+install:
+  command: npm install -g @dean0x/mars
+  note: One Bash script that needs only Git. Works on macOS out of the box.
+features:
+  title: Several repos, handled as one
+  items:
+    - title: See what your agent touched
+      text: Your agent changes the type, the API and the page in one session. `mars status` shows the branch and the state of each repo, so you see which one is still missing before you open a diff.
+      example:
+        title: One line for each repo
+        source: >-
+            the article "One change in three repos: one branch name, and one table that shows where you are", mars 0.1.3 on four made-up repos
+        code: |
+          $ mars status
+          ...
+          │  Repository              Branch              Status      Sync
+          │  ──────────────────────────────────────────────────────────────────────
+          │  backend                 delivery-date       dirty       no upstream
+          │  frontend                delivery-date       clean       no upstream
+          │  shared                  delivery-date       dirty       no upstream
+          │  infra                   main                clean       synced
+          ...
+    - title: One question, and every repo answers
+      text: Give your repos tags, and a command goes only where it makes sense. One failure doesn't stop the others, and the last line adds up the answers.
+      example:
+        title: The tests of three repos
+        source: the article "Run a command in some of your Git repos, and get one line that says if it worked", mars 0.1.3 on made-up repos and tests
+        code: |
+          $ mars exec "npm test --silent" --tag node
+          ...
+          ◆  Running in: backend
+          │
+          │  1 of 14 tests failed: order keeps its delivery date
+          ▲  Failed (exit 1): backend
+          │
+          ◆  Running in: frontend
+          │
+          │  all tests passed
+          ◇  Success: frontend
+          ...
+          └  2 succeeded, 1 failed
+    - title: Your team gets the same folder
+      text: Your repos and their tags are in one file. Keep it in Git, and a teammate clones that repo, runs `mars clone` and has the same workspace.
+      example:
+        title: mars.yaml
+        lang: yaml
+        source: the README of mars 0.1.3
+        code: |
+          version: 1
+
+          workspace:
+            name: "my-project"
+
+          repos:
+            - url: git@github.com:org/frontend.git
+              tags: [frontend, web]
+            - url: git@github.com:org/backend.git
+              path: api                    # optional folder below repos/
+              tags: [backend, api]
+
+          defaults:
+            branch: main
+use:
+  text: Run `mars init` in a new, empty folder and add your repos. Then start your agent in that folder, and it can work in all of them.
+  commands:
+    - run: mars init
+      get: A workspace in an empty folder
+    - run: mars add URL --tags node
+      get: A repo on the list, with its tag
+    - run: mars clone
+      get: All your repos in `repos/`
+    - run: mars sync
+      get: The latest changes of the current branch in every repo
+    - run: mars branch delivery-date --tag node
+      get: The same branch in every repo with the tag
+  docs: https://github.com/dean0x/mars/blob/main/README.md#commands

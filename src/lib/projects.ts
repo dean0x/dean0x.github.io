@@ -80,6 +80,12 @@ const entries = {
     language: 'JavaScript',
     summary: 'teaches your coding agents your project from its own sessions. Built into archive: a correction you repeat becomes a lesson. Claude Code writes it, and most of your other agents get it too.',
   },
+  mars: {
+    name: 'mars',
+    repository: github('mars'),
+    language: 'Shell',
+    summary: 'lets a coding agent work on several Git repos from one folder. One command gives them the same branch, one table shows where each repo is, and tags pick the repos that a task needs.',
+  },
   mesh: {
     name: 'mesh',
     stage: 'early',

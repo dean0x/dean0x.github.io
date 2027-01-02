@@ -1,0 +1,111 @@
+---
+title: "Run a command in some of your Git repos, and get one line that says if it worked"
+date: 2026-02-21
+written: 2027-01-02
+theme: agents-together
+related: [one-branch-across-several-repos, one-agents-md-for-several-repos, claude-code-says-tests-passed]
+checkAgain: 2027-04-02
+seoTitle: "Run a command in multiple Git repositories by tag"
+description: "Give your repos tags, and run the tests, a search or a Git command only where it makes sense. One answer at the end, and an exit code that a script can use."
+kind: feature
+project: mars
+version: "0.1.2"
+tags: [mars, git, multi-repo, cli]
+draft: false
+---
+
+The shared package has a new version, and two other repos use it. Do the tests of all three still pass? You could open three folders. Or you write a shell loop over all of them, and then it also runs `npm test` in the Terraform repo, and the one real failure is somewhere in the middle of the output.
+
+The loop is missing two things: it doesn't know which repos belong to the question, and it doesn't add up the answers. [mars](https://github.com/dean0x/mars), my small command-line tool for working on several repos from one folder, has both. You give each repo one or more tags, and every command can take a tag.
+
+## Tags are in one file
+
+You set them when you add a repo. Make the workspace in a new, empty folder first. `mars init` asks for a name, so run this part on its own:
+
+```bash
+npm install -g @dean0x/mars
+mars init
+```
+
+Then add the repos, each with its tags:
+
+```bash
+mars add git@github.com:acme/backend.git --tags server,node
+mars add git@github.com:acme/frontend.git --tags web,node
+mars add git@github.com:acme/shared.git --tags node
+mars add git@github.com:acme/infra.git --tags server
+mars clone
+```
+
+Good tags answer "where does this command make sense?". Here, `node` stands for the repos that have an `npm test`, and `server` for what runs on a server. A repo can have both.
+
+## One question, three repos
+
+```bash
+mars exec "npm test --silent" --tag node
+```
+
+The quotes belong to it, because mars takes the command as one piece. This is the answer from a test run with invented repos and tests. Look at the last line first:
+
+```text title="mars exec"
+◆  Running in: backend
+│
+│  1 of 14 tests failed: order keeps its delivery date
+▲  Failed (exit 1): backend
+│
+◆  Running in: frontend
+│
+│  all tests passed
+◇  Success: frontend
+│
+◆  Running in: shared
+│
+│  all tests passed
+◇  Success: shared
+│
+│
+└  2 succeeded, 1 failed
+```
+
+The failure in `backend` didn't stop the other two, so you have all the answers after one run. `infra` isn't in there, because it has no `node` tag. mars itself also ends with exit code 1 if one of them failed, which means that a script or a coding agent doesn't have to read the output to know it.
+
+The repos take their turn one after the other, so three slow test suites take as long as all three together. With `--quiet`, mars leaves out what the command itself prints.
+
+## "Failed" can be an answer
+
+mars only looks at the exit code of your command. That matters for a search, because `git grep` ends with 1 when it finds nothing:
+
+```bash
+mars exec "git grep -n moment -- package.json" --tag node
+```
+
+Here, "Success" means that this repo still has `moment`, an old date library, in its `package.json`, and "Failed (exit 1)" means that it's gone. So for once, three failures are what you want.
+
+Because the command is anything that Bash can run, be careful with the ones that change something. Try them on one repo first, and if Claude Code may run some commands without asking you, don't put `mars exec` on that list.
+
+## A tag for one task
+
+Some groups only exist for a week. For a change that touches `backend` and `shared`, open `mars.yaml` and add a word to the tags of both:
+
+```yaml title="mars.yaml"
+repos:
+  - url: git@github.com:acme/backend.git
+    tags: [server, node, delivery-date]
+  - url: git@github.com:acme/frontend.git
+    tags: [web, node]
+  - url: git@github.com:acme/shared.git
+    tags: [node, delivery-date]
+```
+
+From then on, the task has a name that every command knows:
+
+```bash
+mars branch delivery-date --tag delivery-date
+mars status --tag delivery-date
+```
+
+Your coding agent can use it as well. Tell it "only the repos with the tag `delivery-date`", and `mars list --tag delivery-date` gives it the list. When the work is merged, take the word out again.
+
+A command takes one tag, so "node but not web" needs a tag of its own. If you want to combine tags, run many repos at the same time or save whole tasks, look at [mani](https://github.com/alajmo/mani), which does a lot more and has a bigger config file for it.
+
+For the new version of the shared package, one tag is enough: one command, three repos, and a last line that says 2 succeeded, 1 failed.

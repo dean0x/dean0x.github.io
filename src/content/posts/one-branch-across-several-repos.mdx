@@ -1,0 +1,99 @@
+---
+title: "One change in three repos: one branch name, and one table that shows where you are"
+date: 2026-01-31
+written: 2027-01-02
+theme: agents-together
+related: [one-agents-md-for-several-repos, run-a-command-in-several-git-repos, claude-code-multiple-repos]
+checkAgain: 2027-04-02
+seoTitle: "One change across multiple Git repos with one agent"
+description: "Put the repos of a change into one folder, give them the same branch with one command, and see in one table what your coding agent touched."
+kind: feature
+project: mars
+version: "0.1.0"
+tags: [mars, git, multi-repo, coding-agents]
+draft: false
+---
+
+Orders in your shop get a delivery date. The type is in one repo, the API that sends it is in a second one, and the page that shows it is in a third. You give the change to a coding agent in the API repo, and it does its part well. But it can't see the type, so it guesses. And when you've done the other two by hand, you go through three folders to find out which branch you're on and what isn't committed yet.
+
+An agent can do all three parts if it starts in a folder that has all three repos in it. What you need then is a way to handle them together: the same branch everywhere, and one place that says where each repo is. I built [mars](https://github.com/dean0x/mars) for that. It's a small command-line tool, one Bash script that needs only Git, and it keeps a list of your repos and runs Git in all of them.
+
+They stay normal repos. Each one keeps its own history, its own remote and its own pull requests.
+
+## Put the repos into one folder
+
+Start in a new folder. `mars init` asks you for a name, so run this part on its own:
+
+```bash
+npm install -g @dean0x/mars
+mkdir shop && cd shop
+mars init
+```
+
+Then add the repos, with the addresses of your own, and clone them:
+
+```bash
+mars add git@github.com:acme/backend.git --tags node
+mars add git@github.com:acme/frontend.git --tags node
+mars add git@github.com:acme/shared.git --tags node
+mars add git@github.com:acme/infra.git
+mars clone
+```
+
+The clones are now in `shop/repos/`, and the list is in `shop/mars.yaml`. The word after `--tags` is a label that you choose. The fourth repo, `infra`, has nothing to do with the delivery date, so it doesn't get the label, and the next command can leave it out.
+
+## The same branch in each of them
+
+Give the three repos with the label a branch for the change:
+
+```bash
+mars branch delivery-date --tag node
+```
+
+This makes the branch `delivery-date` in the three repos that have the label. If one of them already has a branch with that name, mars checks it out. Each new branch starts from the commit that the repo is on, so do this before the agent changes anything.
+
+Now start your agent in `shop`, and not in one of the repos. From there, it has all of them below it, and you don't have to name the others with `--add-dir`:
+
+```text title="Paste this" nonum wrap
+Orders get a delivery date. Add the field to the order type in repos/shared, send it from repos/backend, and show it in repos/frontend. Each folder in repos/ is its own Git repo, and the branch is already there. Run the tests of each repo that you change. Don't commit and don't push.
+```
+
+One session now knows the whole change, so the page can use the field under the name that the type gives it. But it also works in three places at once, and that's the part that you want to check.
+
+## What did it touch?
+
+`mars status` gives you one line for each repo. This one is from a test run with invented repos. Look at the column `Status`:
+
+```text title="mars status"
+│  Repository              Branch              Status      Sync
+│  ──────────────────────────────────────────────────────────────────────
+│  backend                 delivery-date       dirty       no upstream
+│  frontend                delivery-date       clean       no upstream
+│  shared                  delivery-date       dirty       no upstream
+│  infra                   main                clean       synced
+```
+
+There are changes in `backend` and `shared`, and none in `frontend`. So the page doesn't show the date yet, and you know it before you've opened a single diff. To see the files as well, run a Git command in all three:
+
+```bash
+mars exec --tag node "git status --short"
+```
+
+`Sync` compares your branch with its branch on the remote. The new branch isn't there yet, so the column says `no upstream`. Once you've pushed it with `-u`, `↑1` is a commit that you still have to push, and `↓1` is one that you don't have yet. It goes by what Git last fetched, so for a fresh answer, run `mars exec "git fetch"` first.
+
+If you let Claude Code run commands without asking, keep `mars exec` out of that list. It runs any command that it gets, and in every repo.
+
+## Three pull requests, and back to main
+
+From here on, it's Git as you know it. Commit in each repo that has changes, push the branch with `git push -u origin delivery-date`, and open a pull request there. mars has no command for that, and it doesn't know which one has to go in first, so write the order into the pull requests. For the delivery date, that's the type, then the API, then the page.
+
+When all of them are merged, bring the whole folder up to date:
+
+```bash
+mars checkout main
+mars sync
+```
+
+`checkout` leaves a repo alone if it has changes that aren't committed, and says so. `sync` runs `git pull` in each repo and prints one line for each, so you see right away if one of them didn't work, and why. If you've had mars for a while, update it before you do this: with the Bash that comes with macOS, a plain `mars sync` needs version 0.1.3.
+
+One agent for three repos is enough for a change like this one. If the work keeps several repos busy for days, you may want [a worker for each repo](/posts/claude-code-multiple-repos/) instead. But the next time a field goes from a type to a page, it's one folder, one prompt and one branch name, and a table tells you which repo is still missing.

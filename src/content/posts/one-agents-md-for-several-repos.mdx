@@ -1,0 +1,97 @@
+---
+title: "One AGENTS.md for several repos, and why the folder you start in matters"
+date: 2026-01-31
+written: 2027-01-02
+theme: context
+related: [one-branch-across-several-repos, claude-code-multiple-repos, edit-agent-instructions-keep-updates]
+checkAgain: 2027-04-02
+seoTitle: "Share one AGENTS.md or CLAUDE.md across repos"
+description: "Write a rule once in the folder above your repos. What Claude Code and Codex read from there, and what they only see if you start them in that folder."
+kind: feature
+project: mars
+version: "0.1.0"
+tags: [mars, agents-md, claude-code, codex, multi-repo]
+draft: false
+---
+
+"Never remove a field from the API in the same release that stops using it." You told the agent that in the backend repo, and it's written down there. Then you have the frontend changed, in another repo, and the agent there has never heard of it. So you copy the rule. With four repos you have four copies, and a month later somebody improves one of them.
+
+A rule that's true for all your repos can sit above them, once. Claude Code and Codex both read it from there, as long as you start them in the right folder. Here's what each of them takes from the folder above, and how to get to such a folder without moving to a monorepo.
+
+## Start above the repos, not inside one
+
+Say your repos are in `shop/repos/`, and the shared files are in `shop/`. This is what an agent gets from `shop/` at the start of a session:
+
+| In `shop/` | Start in `shop/` | Start in `shop/repos/backend/` |
+| --- | --- | --- |
+| `CLAUDE.md`, in Claude Code | yes | yes |
+| `.claude/settings.json`, with its hooks | yes | no |
+| Skills and subagents in `.claude/` | yes | no |
+| `AGENTS.md`, in Codex | yes | no |
+| `AGENTS.md`, in Claude Code | yes, without a `CLAUDE.md` there or above | yes, without a `CLAUDE.md` there or above |
+
+The right column is the trap, because there the answer depends on the file. Claude Code goes up through all the folders above you for `CLAUDE.md`, but for [skills](https://code.claude.com/docs/en/skills#discovery-from-parent-and-nested-directories) and [subagents](https://code.claude.com/docs/en/sub-agents) it stops at the root of the Git repo, and it takes the [settings](https://code.claude.com/docs/en/large-codebases#choose-where-to-start-claude) only from the folder that you start in. [Codex](https://learn.chatgpt.com/docs/agent-configuration/agents-md) usually begins at the root of the Git repo and goes down, so it never looks above it.
+
+In the left column, all of it is there. The agent can also work in every repo from that folder, without `--add-dir`. So that's where to start.
+
+## Which name for the file
+
+Start in `shop/`, and one file called `AGENTS.md` is enough for both. Claude Code reads it too, from version 2.1.277 on, but [only if there's no `CLAUDE.md`](https://code.claude.com/docs/en/memory#agents-md) or `CLAUDE.local.md` in that folder or above it. Your personal one in `~/.claude/` doesn't count.
+
+That rule also works the other way round. If you put a `CLAUDE.md` into `shop/`, Claude Code stops reading the `AGENTS.md` files of your repos. To have both, type `/config` in Claude Code and set **Project instructions** to `claude-md-and-agents-md`.
+
+What's left is the folder itself, with the same repos in it for everybody on the team.
+
+## A folder that holds the repos
+
+[mars](https://github.com/dean0x/mars), a small command-line tool of mine, makes that folder. It keeps a list of your repos in one file and clones them into `repos/`. Start in a new folder. `mars init` asks for a name, so run this part on its own:
+
+```bash
+npm install -g @dean0x/mars
+mkdir shop && cd shop
+mars init
+```
+
+Then add your repos and clone them:
+
+```bash
+mars add git@github.com:acme/backend.git
+mars add git@github.com:acme/frontend.git
+mars clone
+```
+
+Then write the shared file. It has the rules that are true everywhere, and it says how the folder works, because an agent that starts here can't know that every folder in `repos/` is a Git repo of its own:
+
+```markdown title="shop/AGENTS.md" wrap
+Each folder in repos/ is its own Git repo, with its own branch and its own
+pull request. Run Git and the tests inside the repo, never in this folder.
+
+Before you change a file in repos/NAME, read repos/NAME/AGENTS.md or
+repos/NAME/CLAUDE.md if it's there. It wins over this file.
+
+Never remove a field from the API in the same release that stops using it.
+```
+
+The second paragraph is for Codex, which doesn't go down into the repos for their files when you start above them. Claude Code loads the file of a repo by itself when it reads something in there.
+
+What's only true for one repo stays in that repo: how to run its tests, and what never to touch. Someone who clones just the backend still gets that part.
+
+## Give it to the team
+
+`mars.yaml` has the addresses of the repos, and the `.gitignore` keeps out `repos/`. So the folder can be a small Git repo too, with three files in it:
+
+```bash
+git init
+git add .gitignore mars.yaml AGENTS.md
+git commit -m "Shared rules for the shop repos"
+```
+
+Push it to an empty, private repo. Whoever joins then clones that one, runs `mars clone` in it, and has the same repos below the same rules.
+
+To check that it works, start your agent in `shop/` and ask it, before any real work:
+
+```text title="Paste this" nonum wrap
+Which instruction files have you loaded, and what do they say about removing a field from the API?
+```
+
+In Claude Code, `/context all` also has the list, under "Memory files" (from version 2.1.280 on). If the rule is there, and everybody starts in `shop/`, delete the copies in the repos. The next time somebody improves it, there's only one place to do it.

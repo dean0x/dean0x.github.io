@@ -107,7 +107,7 @@ const terminalLine = (line: Element): Element => {
 };
 
 /** The programs whose commands appear in titles. */
-const PROGRAMS = ['bash', 'cargo', 'claude', 'codex', 'decided', 'devflow', 'factory', 'git', 'mds', 'npm', 'npx', 'skim', 'subswitch', 'tokenmeter', 'townhall'];
+const PROGRAMS = ['bash', 'cargo', 'claude', 'codex', 'decided', 'devflow', 'factory', 'git', 'mars', 'mds', 'npm', 'npx', 'skim', 'subswitch', 'tokenmeter', 'townhall'];
 
 /** The code in a title. Each line finds one kind. */
 const CODE_IN_TITLE = new RegExp(
