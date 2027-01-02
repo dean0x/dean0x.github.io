@@ -1,0 +1,71 @@
+lead: Fix a rule once, and every agent that shares it is fixed.
+checked: 0.16.0
+install:
+  command: npm install -g @mdscript/mds
+  note: Needs Node.js 22.12 or later. Also on pip and cargo.
+features:
+  title: What your prompts can do now
+  items:
+    - title: Shared rules, written once
+      text: Put the rules that all your agents need in one file, and import it. Each agent still gets one finished Markdown file, with the rules already in it.
+      example:
+        title: agents/reviewer.mds
+        lang: markdown
+        source: a made-up agent file from the README, compiled with mds 0.16.0
+        code: |
+          ---
+          name: reviewer
+          description: Finds bugs before a merge
+          ---
+          @import "./_rules.mds" as rules
+
+          Review the change. Report the worst bug first.
+
+          @include rules
+    - title: See what one edit does to a prompt
+      text: You add a line to the shared rules and commit it. `mds diff` shows what that commit changed in the finished prompt of an agent you never opened. It needs Git 2.45 or later.
+      example:
+        title: The tester prompt, before and after
+        source: mds 0.16.0 on two made-up agents in a Git repository
+        code: |
+          $ mds diff agents/tester.mds --rev HEAD~1 --rev HEAD
+          --- agents/tester.mds (HEAD~1)
+          +++ agents/tester.mds (HEAD)
+          @@ -7,3 +7,4 @@
+           
+           - Run the tests before you say you're done.
+           - Never push to main.
+          +- Ask before you delete a file.
+          Differences: agents/tester.mds
+    - title: Broken prompts never ship
+      text: Misspell a variable, and the build fails before a model ever sees the prompt. The message shows the line and the word.
+      example:
+        title: One misspelled variable
+        source: mds 0.16.0 on a made-up agent file
+        code: |
+          $ mds check agents/reviewer.mds
+          mds::undefined_var
+
+            × undefined variable 'langauge'
+             ╭─[agents/reviewer.mds:7:13]
+           6 │ 
+           7 │ Review this {{langauge}} change. Report the worst bug first.
+             ·             ────┬───
+             ·                 ╰── not defined
+           8 │ 
+             ╰────
+            help: define 'langauge' in frontmatter or imports
+use:
+  text: Write a prompt as an `.mds` file, and build it into the Markdown that your agent reads. It still reads like Markdown, and you add variables, conditions, loops and imports when you need them.
+  commands:
+    - run: mds init
+      get: A small template to start from
+    - run: mds build agents --out-dir .claude/agents
+      get: A finished file for each agent in the folder
+    - run: mds watch agents
+      get: A rebuild on every save, for each prompt that imports the file
+    - run: mds build agents --tokens
+      get: A token estimate for each prompt
+    - run: mds start ./notes
+      get: Markdown pages that stay current while the command runs
+  docs: https://github.com/dean0x/markdown-script/blob/main/docs/cli-reference.md

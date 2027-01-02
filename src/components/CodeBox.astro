@@ -1,0 +1,23 @@
+---
+/** A code box outside an article, with the same look and the same copy button. `console` turns lines that start with "$ " into commands. */
+import { Code } from 'astro:components';
+import type { ComponentProps } from 'astro/types';
+import { codeTheme, codeTransformer } from '@/markdown/code';
+
+type Language = NonNullable<ComponentProps<typeof Code>['lang']>;
+
+interface Props {
+  readonly code: string;
+  readonly lang?: Language | 'console';
+  readonly title?: string | undefined;
+  readonly wrap?: boolean;
+}
+
+const { code, lang = 'console', title, wrap = false } = Astro.props;
+const meta = [title && `title="${title}"`, wrap && 'wrap'].filter(Boolean).join(' ');
+---
+
+<Code code={code} lang={lang as Language} meta={meta} theme={codeTheme} transformers={[codeTransformer]} />
+<script>
+  import '@/scripts/post';
+</script>

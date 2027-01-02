@@ -1,0 +1,70 @@
+lead: Your agent reads less and gets the answer just as right.
+checked: 3.21.0
+install:
+  command: npm install -g rskim && skim init
+  note: For Claude Code, Codex, Cursor, Gemini, Copilot and more.
+features:
+  title: What your agent sees
+  items:
+    - title: A whole codebase at once
+      text: The source and tests of Hono are 707,623 tokens. Your agent gets the function signatures in 24,280, and then opens only the file it needs.
+      example:
+        title: 269 files, then one
+        source: skim 3.21.0 on the source of Hono 5.0.5
+        code: |
+          $ skim src --mode signatures --show-stats
+          ...
+          [skim] 707,623 tokens → 24,280 tokens (96.6% reduction) across 269 file(s)
+          $ skim src/utils/jwt/jwt.ts --mode signatures --show-stats
+          ...
+          export const sign = async (
+            payload: JWTPayload,
+            privateKey: SignatureKey,
+            alg: SignatureAlgorithm = 'HS256'
+          ): Promise<string> =>
+          ...
+          export const decodeHeader = (token: string): TokenHeader =>
+
+          [skim] 2,465 tokens → 267 tokens (89.2% reduction)
+    - title: The definition first, then every call
+      text: Your agent asks for a name and sees where it lives and who uses it. In Hono, this answer is 196 tokens. `rg -n compose .` returns 3,722.
+      example:
+        title: Search for a name
+        source: skim 3.21.0 on the source of Hono 5.0.5
+        code: |
+          $ skim search compose
+          def src/compose.ts:18-80: export const compose = <E extends Env = Env>(
+          calls: 40 lines in 3 files (line numbers only; --full adds the text)
+          src/middleware/combine/index.ts:106
+          src/hono-base.ts:239,390
+          ...
+      proof:
+        text: In my trials with Claude Sonnet agents, 39 of 42 answers were right with a pre-release of skim 3.0.0, and the same with ripgrep. On average, a run took 3,030 tokens with skim and 5,420 with ripgrep. The median was 2,997 with skim and 3,257 with ripgrep. The trials were 14 tasks on real Rust and TypeScript projects, three runs each.
+        link: Method and versions
+        href: https://github.com/dean0x/skim/blob/main/docs/performance.md
+    - title: Know what breaks before you touch it
+      text: Change `decodeHeader` in Hono, and you change the JWK middleware two calls away. Your agent knows that before the first edit.
+      example:
+        title: Callers, two calls away
+        source: skim 3.21.0 on the source of Hono 5.0.5
+        code: |
+          $ skim graph callers decodeHeader --depth 2
+          hop 1: javascript fn decodeHeader
+          src/utils/jwt/jwt.ts:228: [verifyWithJwks] (def 300) const header = decodeHeader(token)
+          ...
+          hop 2: javascript fn verifyWithJwks
+          ...
+          src/middleware/jwk/jwk.ts:144: [jwk] (name_only) payload = await Jwt.verifyWithJwks(
+          ...
+use:
+  text: Run `skim init` once, and your agents know how to read and search with skim. You can run the same commands yourself.
+  commands:
+    - run: skim init
+      get: Finds your agents and sets them up
+    - run: skim src --mode signatures
+      get: Every function signature in a folder
+    - run: skim cargo test
+      get: Failures and counts, not a wall of green
+    - run: skim stats
+      get: How many tokens skim did not send to your agent
+  docs: https://github.com/dean0x/skim/blob/main/docs/usage.md

@@ -32,6 +32,20 @@ test('lists each overdue file, check date, and days late, and exits zero', () =>
   assert.equal(stdout, 'src/content/posts/first.md\t2026-12-01\t22 days late\nsrc/content/posts/draft.mdx\t2026-12-21\t2 days late\n');
 });
 
+test('lists a project page that was checked with an older release', () => {
+  const file = (path: string, text = '') => {
+    mkdirSync(join(copy, 'src/content', path, '..'), { recursive: true });
+    writeFileSync(join(copy, 'src/content', path), text);
+  };
+  for (const version of ['3.9.0', '3.10.0']) for (const key of ['skim', 'mds']) file(`releases/${key}/${version}.md`);
+  file('projects/skim.yml', 'lead: Text\nchecked: 3.9.0\n');
+  file('projects/mds.yml', 'lead: Text\nchecked: 3.10.0\n');
+  file('projects/mesh.yml', 'lead: Text\n');
+  const { status, stdout, stderr } = run('--today=2026-01-01');
+  assert.equal(status, 0, stderr);
+  assert.equal(stdout, 'src/content/projects/skim.yml\tchecked with 3.9.0\tnewest release 3.10.0\n');
+});
+
 test('rejects a day that does not exist', () => {
   const { status, stderr } = run('--today=2026-02-30');
   assert.notEqual(status, 0);

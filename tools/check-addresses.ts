@@ -10,7 +10,12 @@ import { site } from '../src/site.config.ts';
 
 const AT_ONCE = 8;
 const FORWARD = /<script>location\.replace\("([^"]+)" \+ location\.search \+ location\.hash\)<\/script>/;
-const { pages, files } = JSON.parse(readFileSync(new URL('../src/old-addresses.json', import.meta.url), 'utf8')) as Record<'pages' | 'files', readonly string[]>;
+const { pages, files, moved } = JSON.parse(readFileSync(new URL('../src/old-addresses.json', import.meta.url), 'utf8')) as Record<'pages' | 'files', readonly string[]> & { readonly moved: Readonly<Record<string, string>> };
+/** Each old page, with the address that it must forward to. */
+const forwards: readonly (readonly [from: string, to: string])[] = [
+  ...pages.map((page) => [`/blog/${page}`, `${site.base}/${page}`] as const),
+  ...Object.entries(moved).map(([from, to]) => [`/${from}`, to.startsWith('https://') ? to : `${site.base}/${to}`] as const),
+];
 
 interface Answer {
   readonly status: number;
@@ -63,13 +68,14 @@ export const checkAddresses = async (host: string): Promise<{ readonly opened: n
   const parts = new Map((await Promise.all(current.map(async (page) => addressesIn((await open(page)).body.toString('utf8')).map((part) => [part, page] as const)))).flat());
   const ofParts = await inTurns([...parts], ([part, page]) => problemOf(part, `on ${page}`));
 
-  const ofOldPages = await inTurns(pages, async (page) => {
-    const { status, body } = await open(`/blog/${page}`);
+  const ofOldPages = await inTurns(forwards, async ([from, target]) => {
+    const { status, body } = await open(from);
     const to = FORWARD.exec(body.toString('utf8'))?.[1];
-    if (status !== 200 || !to) return [`/blog/${page} answers ${status}${to ? '' : ' and does not forward'}`];
-    if (to !== `${site.base}/${page}`) return [`/blog/${page} forwards to ${to}`];
+    if (status !== 200 || !to) return [`${from} answers ${status}${to ? '' : ' and does not forward'}`];
+    if (to !== target) return [`${from} forwards to ${to}`];
+    if (to.startsWith('https://')) return []; // Another site: this check opens only the own host.
     const next = await open(to);
-    return next.status === 200 && !FORWARD.test(next.body.toString('utf8')) ? [] : [`/blog/${page} forwards to ${to}, which is not a page`];
+    return next.status === 200 && !FORWARD.test(next.body.toString('utf8')) ? [] : [`${from} forwards to ${to}, which is not a page`];
   });
   const ofOldFiles = await inTurns(files, async (file) => {
     const [old, now] = [await open(`/blog/${file}`), await open(`${site.base}/${file}`)];
@@ -93,7 +99,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   } else {
     const { opened, problems } = await checkAddresses(host.replace(/\/$/, ''));
     problems.forEach((line) => console.error(line));
-    console.log(`${opened} addresses opened, ${problems.length} problems. Old: ${pages.length} pages and ${files.length} files.`);
+    console.log(`${opened} addresses opened, ${problems.length} problems. Old: ${forwards.length} pages and ${files.length} files.`);
     process.exitCode = problems.length === 0 ? 0 : 1;
   }
 }

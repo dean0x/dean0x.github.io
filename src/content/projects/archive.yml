@@ -1,0 +1,75 @@
+lead: Stop explaining your project again and again.
+checked: 0.5.0
+install:
+  command: npm i -g @dean0x/archive && archive init
+  note: For Claude Code, Codex, Gemini CLI, OpenCode, Goose and six more agents. In a Git project, `archive init` also turns on the lessons. For those, Claude Code sends excerpts of your sessions to its model.
+features:
+  title: What your agents can look up
+  items:
+    - title: Switch agents, keep the history
+      text: What you told Claude Code last week, Codex can look up today. One search finds the work of eleven coding agents in your project. Here, the first hit comes from Claude Code and the last one from Codex.
+      example:
+        title: Two agents, one search (made-up sessions)
+        source: the article "Switch from Claude Code to Codex and keep your project's history", archive 0.3.0
+        code: |
+          $ archive recall search price cache
+          ...
+          [2026-12-22 | 5e1fd2c4#3 | - | main | user | main]
+          <recalled-text>
+          Take the price cache out. A slow page is better than a wrong price.
+          </recalled-text>
+          ...
+          [2026-12-29 | 0708600f#3 | - | main | prompt | codex]
+          <recalled-text>
+          Read all prices of the page in one query. Do not add a price cache for this.
+          </recalled-text>
+    - title: “Didn't we already decide this?”
+      text: Your agent can check. Each hit has its date, its branch and a citation, and `archive recall show` opens the moment around it. Claude Code deletes old sessions after 30 days by default. archive keeps its own copy.
+      example:
+        title: Two sessions of a test project
+        source: the README of archive 0.5.0
+        code: |
+          $ archive recall search mock
+          ...
+          [2026-12-14 | 0b7c2f1e#3 | - | main | user | main]
+          <recalled-text>
+          The mock store hid the fault again, so please stop using a mock for the store.
+          </recalled-text>
+          [2026-12-14 | f7347f14#3 | - | main | user | main]
+          <recalled-text>
+          Always run integration tests against the real database, never a mock.
+          </recalled-text>
+          ...
+      proof:
+        text: A search of one million made-up events takes about 0.6 seconds in a process that already runs. The median of 15 warm runs was 540 to 580 ms, with the code of version 0.1.0. The search code is still the same.
+        link: Method and versions
+        href: https://github.com/dean0x/archive/blob/main/docs/performance.md
+    - title: Keep secrets out, or take a session out
+      text: Capture and search send nothing over a network. Before archive stores a text, it replaces each secret that its rules find, 222 of them from Gitleaks. If one still gets through, find the session with a piece of the key and delete it from the archive.
+      example:
+        title: Find a session, then forget it (made-up session)
+        source: the article "You pasted a key into Claude Code. Find every session that has it", archive 0.2.0
+        code: |
+          $ archive forget --match "$PART"
+          session 5d2e9a47-6b1c-4f08-9a3e-2c4d6e8f0a1b
+          The source transcript keeps the text until Claude Code deletes it.
+          $ archive forget 5d2e9a47-6b1c-4f08-9a3e-2c4d6e8f0a1b
+          forgot 1 session
+          The source transcript keeps the text until Claude Code deletes it.
+          $ archive forget --match "$PART"
+          clean
+          The source transcript keeps the text until Claude Code deletes it.
+use:
+  text: Run `archive init` once in each project, then work as before. Every agent except Cline and Aider gets the search as a tool, and you can run the same commands yourself. You need Node.js 22.22 or later and Git, on macOS or Linux.
+  commands:
+    - run: archive init
+      get: The archive, the search tools and the curator, in one step
+    - run: archive recall search <term>
+      get: The moments in your past sessions that match
+    - run: archive recall show <citation> --context 5
+      get: One moment, with what came before and after
+    - run: archive forget <session id>
+      get: A session removed for good from the archive
+    - run: archive doctor
+      get: One check of the whole setup
+  docs: https://github.com/dean0x/archive/blob/main/docs/commands.md

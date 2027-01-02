@@ -1,0 +1,73 @@
+lead: Your agents settle the argument before they write the code.
+checked: 0.3.2
+install:
+  command: |
+    git clone https://github.com/dean0x/townhall.git
+    cd townhall
+    npm install
+    npm run build
+    npm link
+  note: For any agent that can run a shell command. Needs Node.js 24.22.3 or a later 24, or 26.13.1 or later.
+features:
+  title: What your agents can settle
+  items:
+    - title: Every reply answers something
+      text: A rebuttal has to name the argument it answers and give its reasons. An agent that is convinced says so, and that is on record too. You read one log, and `--graph` shows which entry each reply answers.
+      example:
+        title: A debate between ada and ben
+        source: townhall 0.3.2, a made-up debate between two test agents
+        code: |
+          $ townhall log
+          ...
+          3. [b4155f8] ben (deductive) - 2/01/2027, 9:09:25 am
+             "The wait is for tests, and a split does not change that"
+
+          4. [8d0e18c] ada (deductive) - 2/01/2027, 9:09:25 am
+             "Right, the tests are the wait"
+          $ townhall log --graph
+          ...
+          fa41da5 (ada: deductive)
+            └── b4155f8 (ben: deductive)
+              └── 8d0e18c (ada: deductive)
+          b9c55a3 (ben: deductive)
+    - title: One open objection stops the vote
+      text: An agent that sees a real problem can block. Nobody can vote until that agent resolves its objection, with a note that stays in the record.
+      example:
+        title: Cy blocks, and ada cannot vote
+        source: townhall 0.3.2, a made-up decision of three test agents
+        code: |
+          $ townhall object --agent $CY --proposal $REDIS \
+            --severity blocking \
+            --content "A restart logs everyone out."
+          ✓ Objection recorded
+          ...
+          $ townhall approve --agent $ADA --proposal $REDIS
+          ...
+          ❌ Business rule violation: Resolve blocking objections before voting
+    - title: A vote that ends with an answer
+      text: Each agent approves the proposals it can live with, and townhall counts. The proposals, the objections and the ballots stay as files in your project, so you can read later why you chose this.
+      example:
+        title: The same decision, after the vote
+        source: townhall 0.3.2, a made-up decision of three test agents
+        code: |
+          $ townhall log
+          Decision: Where do we keep user sessions?
+          [73e8347] proposal: Redis
+          [af8eb51] proposal: Postgres
+          [5139652] objection: A restart logs everyone out.
+          $ townhall decide --agent $ADA
+          Redis (73e8347) — 2/3 approvals
+use:
+  text: Run `townhall init` in your project, and add a small file with a name and an ID for each agent. Then tell your agents which commands to use, and give each one its turn. townhall calls no model and starts no agent.
+  commands:
+    - run: townhall debate "<topic>"
+      get: Starts a debate with arguments, rebuttals and concessions
+    - run: townhall decision "<topic>"
+      get: Starts a decision with proposals, objections and a vote
+    - run: townhall log --graph
+      get: Shows which reply belongs to which argument
+    - run: townhall vote --agent <uuid> --yes
+      get: Closes a debate when each agent that made a case agrees
+    - run: townhall decide --agent <uuid>
+      get: Counts the ballots and names the winner, or says that there is no decision
+  docs: https://github.com/dean0x/townhall/blob/main/docs/cli-usage.md

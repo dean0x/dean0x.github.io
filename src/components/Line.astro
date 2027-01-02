@@ -1,15 +1,18 @@
 ---
 /** One line from the front matter: plain text, with `code` between backticks. */
 import { typeset } from '@/lib/posts';
-import { codeParts, SHORT, textParts } from '@/markdown/names';
+import { cellParts, codeParts, SHORT, textParts } from '@/markdown/names';
 
 interface Props {
   text: string;
+  /** The narrow column of a table: a command can break between its words and after its colon. */
+  cell?: boolean;
 }
-const pieces = Astro.props.text.split('`').map((text, index) => {
+const { text: source, cell = false } = Astro.props;
+const pieces = source.split('`').map((text, index) => {
   const code = index % 2 === 1;
-  const short = code && text.length <= SHORT;
-  return { code, short, parts: short ? [{ text }] : code ? codeParts(text) : textParts(typeset(text)) };
+  const short = code && !cell && text.length <= SHORT;
+  return { code, short, parts: short ? [{ text }] : code ? (cell ? cellParts : codeParts)(text) : textParts(typeset(text)) };
 });
 ---
 
