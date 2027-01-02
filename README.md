@@ -1,6 +1,6 @@
 # dean0x.github.io
 
-The source of [Dean Sharon's blog](https://dean0x.github.io/): a static [Astro](https://astro.build) site on GitHub Pages.
+The source of [Dean Sharon's blog](https://deansharon.com/): a static [Astro](https://astro.build) site on GitHub Pages.
 
 This repo has the code of the site and the published articles. GitHub builds and publishes the site after each push to `main`.
 

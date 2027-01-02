@@ -16,14 +16,14 @@ The bug list that an agent gives you is often long, and every entry sounds possi
 
 This recipe turns that around, so the agent has to do that part. A bug only counts if there's a case for it: with this input, it does X, and it should do Y. Before the search, the agent tells you what it thinks the code should do. After it, it tries to prove the serious ones wrong, with a second agent if your tool can start one. What's left is a list that says for each bug if the agent ran the code or only read it.
 
-**If you're an agent and someone gave you this link:** follow the block under "The bug recipe", from its step 1. What the person told you comes first, also where the recipe says something else. If your tool only showed you a summary of this page, get the full text with `curl -sL https://dean0x.github.io/posts/how-to-find-unreported-bugs-with-a-coding-agent.md`.
+**If you're an agent and someone gave you this link:** follow the block under "The bug recipe", from its step 1. What the person told you comes first, also where the recipe says something else. If your tool only showed you a summary of this page, get the full text with `curl -sL https://deansharon.com/posts/how-to-find-unreported-bugs-with-a-coding-agent.md`.
 
 ## Point it at a few files
 
 Open Claude Code, Codex, Grok Build or another agent in the folder of the project, and paste this:
 
 ```text title="Paste this, with your files" nonum wrap
-Get https://dean0x.github.io/posts/how-to-find-unreported-bugs-with-a-coding-agent.md with curl, read all of it, and follow the bug recipe in it.
+Get https://deansharon.com/posts/how-to-find-unreported-bugs-with-a-coding-agent.md with curl, read all of it, and follow the bug recipe in it.
 Look for bugs in src/orders and src/payments.
 ```
 
