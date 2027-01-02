@@ -3,11 +3,11 @@ title: "What an agent needs to see from a test, a build or a red run on GitHub"
 seoTitle: "Shorter test, build and CI output for coding agents"
 date: 2026-03-27
 written: 2026-12-24
-updated: 2026-12-29
+updated: 2027-01-02
 theme: context
 related: [claude-code-hooks-example, reduce-claude-code-token-usage, skim-token-budget-cap-what-a-read-costs]
 checkAgain: 2027-01-15
-description: "For your coding agent, a clean test run becomes one line, and a failed one keeps the message, the values and the position. A line that skim doesn't know stays."
+description: "For your coding agent, a clean test run becomes two short lines, and a failed one keeps the message, the values and the position. A line that skim doesn't know stays."
 kind: feature
 project: skim
 version: "2.0.0"
@@ -17,10 +17,13 @@ draft: false
 
 Thirty tests pass, `cargo test` prints a line for each of them, and your agent reads them all. This is the same run through skim, a command-line tool:
 
-```console title="skim 3.18.2, December 2026"
+```console title="skim 3.22.1, January 2027"
 $ skim cargo test
+[skim] compressed output (exit 0). SKIM_PASSTHROUGH=1 for full output.
 pass: 30 fail: 0 skip: 0
 ```
+
+The last line is the result, and the one before it says how to get the full text.
 
 With [skim](https://github.com/dean0x/skim), your agent reads what a command found out, without the noise around it. You put `skim` in front of a test, build or lint command. It runs the command, reads the result and prints a shorter one if it knows what it leaves out. The exit code stays the same.
 
@@ -118,9 +121,11 @@ If you want to see what skim took out, put one variable in front:
 $ SKIM_PASSTHROUGH=1 cargo build
 ```
 
-This also works with the hook, which needs no `skim` in the command. It leaves a command with this variable alone, and also one with a pipe, such as `cargo test | tail -5`.
+The command runs again for that, because skim doesn't keep the text of the first run. So think twice before you repeat a slow build this way.
 
-Sometimes the original comes without the variable, and not only because of lines that skim doesn't know. skim also compares sizes before it prints, and if its own version isn't smaller, you get the tool's. A very short result can still come out a little longer, because of the line that says it's compressed.
+The variable also works with the hook, which needs no `skim` in the command. The hook leaves a command with this variable alone, and also one with a pipe, such as `cargo test | tail -5`.
+
+Sometimes the original comes without the variable, and not only because of lines that skim doesn't know. skim also compares sizes before it prints, and if its own version isn't smaller, you get the tool's. The line that names the variable counts too, so a very short run can stay as it is.
 
 ## The commands it knows
 
@@ -139,4 +144,4 @@ In the other modes, the hook puts `skim` in front of the command. That way, and 
 $ npx rskim discover
 ```
 
-`discover` reads the stored sessions of your agents from the last day and shows which kinds of commands skim could have shortened. `--since` sets another time. It changes nothing, so it's a good first look before you [install the hook](/posts/claude-code-hooks-example/). After that, thirty passed tests are one line for your agent, too.
+`discover` reads the stored sessions of your agents from the last day and shows which kinds of commands skim could have shortened. `--since` sets another time. It changes nothing, so it's a good first look before you [install the hook](/posts/claude-code-hooks-example/). After that, thirty passed tests are only a few lines for your agent, too.
